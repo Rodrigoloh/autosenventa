@@ -1,4 +1,4 @@
-﻿export type SpotCategory = "museum" | "track" | "venue" | "shop" | "other";
+export type SpotCategory = "museum" | "track" | "venue" | "shop" | "other";
 export type SpotStatus = "draft" | "submitted" | "in_review" | "changes_requested" | "approved" | "rejected";
 export type SpotReportReason = "privacy" | "incorrect" | "spam" | "rights" | "other";
 export type SpotContent = {
@@ -17,7 +17,6 @@ export type SpotCommand =
   | { operation: "submit" | "claim"; spotId: string }
   | { operation: "approve" | "request_changes" | "reject"; spotId: string; payload: { revisionId: string; note?: string } }
   | { operation: "hide" | "restore"; spotId: string; payload: { note: string } }
-  | { operation: "attach_media"; spotId: string; payload: { path: string; altText: string; sortOrder: number } }
   | { operation: "detach_media"; spotId: string; payload: { mediaId: string } }
   | { operation: "favorite"; spotId: string; payload: { active: boolean } }
   | { operation: "report"; spotId: string; payload: { reason: SpotReportReason; details?: string } }
@@ -29,6 +28,8 @@ export type SpotWriteResult =
 export const spotErrors = [
   "SPOT_AUTH_REQUIRED", "SPOT_FORBIDDEN", "SPOT_NOT_FOUND", "SPOT_INVALID_STATE", "SPOT_INVALID_INPUT",
   "SPOT_CONFLICT", "SPOT_NOTE_REQUIRED", "SPOT_INVALID_MEDIA",
+  "SPOT_MEDIA_FILE_REQUIRED", "SPOT_MEDIA_TOO_LARGE", "SPOT_MEDIA_UNSUPPORTED_TYPE",
+  "SPOT_MEDIA_DIMENSIONS", "SPOT_MEDIA_INVALID_IMAGE",
 ] as const;
 export type SpotError = typeof spotErrors[number] | "SPOT_UNAVAILABLE";
 export type SpotResult<T> = { ok: true; data: T } | { ok: false; error: SpotError };

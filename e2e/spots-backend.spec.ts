@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import pg from "pg";
+import { normalizeSpotImage } from "../src/lib/spot-image-normalization";
 import { adminClient, anonymousClient, createConfirmedUser, deleteUsers, e2eEnv, setRolePrivileged } from "./support";
 
 test("spots serialize competing claims and expose only approved media through the Data API", async () => {
@@ -27,16 +28,25 @@ test("spots serialize competing claims and expose only approved media through th
     expect(created.error).toBeNull();
     spotId = created.data.spotId;
     const revisionId = created.data.revisionId;
-    path = `${revisionId}/${crypto.randomUUID()}.png`;
+    path = `${revisionId}/${crypto.randomUUID()}.webp`;
     const bytes = Buffer.from(readFileSync("e2e/fixtures/pixel.png.base64", "utf8").trim(), "base64");
     const bucket = "spot-media";
     const anon = anonymousClient();
-    expect((await ownerClient.storage.from(bucket).upload(path, bytes, { contentType: "image/png" })).error).toBeNull();
+    expect((await ownerClient.storage.from(bucket).upload(path, bytes, { contentType: "image/webp" })).error).not.toBeNull();
+    const normalized = await normalizeSpotImage(bytes);
+    if (!normalized.ok) throw new Error(normalized.error);
+    expect((await admin.storage.from(bucket).upload(path, normalized.data.bytes, { contentType: "image/webp" })).error).toBeNull();
     expect((await anon.storage.from(bucket).download(path)).error).not.toBeNull();
     expect((await admin.rpc("get_public_spot_media_path", { target_media_id: crypto.randomUUID() })).data).toBeNull();
     expect((await ownerClient.rpc("mutate_spot", { operation: "attach_media", target_spot_id: spotId,
       payload: { path, altText: "Track entrance", sortOrder: 0 },
-    })).error).toBeNull();
+    })).error?.message).toBe("SPOT_INVALID_MEDIA");
+    const attachment = {
+      actor_id: owner.id, target_spot_id: spotId, target_revision_id: revisionId,
+      object_path: path, alt_text: "Track entrance", sort_order: 0,
+    };
+    expect((await ownerClient.rpc("attach_normalized_spot_media", attachment)).error).not.toBeNull();
+    expect((await admin.rpc("attach_normalized_spot_media", attachment)).error).toBeNull();
     expect((await ownerClient.rpc("mutate_spot", { operation: "submit", target_spot_id: spotId })).error).toBeNull();
     const queue = await staffClients[0].from("spots").select("id,spot_revisions!spot_revisions_spot_id_fkey!inner(id,status)")
       .eq("id", spotId).in("spot_revisions.status", ["submitted", "in_review"]).single();
