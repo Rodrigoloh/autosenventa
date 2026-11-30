@@ -45,6 +45,7 @@ const appPort = parsedAppUrl.port || (parsedAppUrl.protocol === "https:" ? "443"
 
 export default defineConfig({
   testDir: "./e2e",
+  outputDir: process.env.E2E_OUTPUT_DIR ?? "test-results",
   fullyParallel: false,
   workers: 1,
   timeout: 90_000,
