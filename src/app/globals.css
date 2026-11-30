@@ -22,9 +22,12 @@
   --font-mono: var(--font-geist-mono);
 }
 
-* { border-color: #e7e5e4; }
+/* En la capa base para que las utilidades de Tailwind puedan sobrescribirlas. */
+@layer base {
+  *, ::before, ::after { border-color: #e7e5e4; }
+  a, button, input { outline-color: var(--accent); }
+}
 body { background: var(--background); color: var(--foreground); }
-a, button, input { outline-color: var(--accent); }
 ::selection { background: #fed7aa; }
 html { overflow-x: clip; }
 button, select { cursor: pointer; }
