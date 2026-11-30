@@ -18,8 +18,9 @@ export const dynamic = "force-dynamic";
 
 const listingFields = "id,category_id,brand_id,model_id,variant,year,city,state_region,price_mxn,mileage_km,exterior_color,interior_color,body_style,transmission,drivetrain,fuel_type,engine,owner_description,ownership_history,maintenance_history,modifications,known_issues,sale_reason,status";
 
-export default async function EditListingPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditListingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ rich?: string }> }) {
   const viewer = await requireUser();
+  const result = (await searchParams).rich;
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const supabase = await createClient();
@@ -79,6 +80,7 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
       </div>
       {status === "draft" || status === "changes_requested" ? <ListingSubmissionPanel listingId={id} readinessCodes={(readiness.data as string[] | null) ?? []} /> : null}
       <ListingForm listing={data} categories={categories ?? []} brands={brands ?? []} models={models ?? []} />
+      {result === "error" ? <p role="alert">No se pudo guardar la ficha. Los datos anteriores se conservaron. Revisa los valores e intenta de nuevo.</p> : result === "saved" ? <p role="status">Ficha enriquecida guardada.</p> : null}
       <RichListingForm listingId={id} data={{ownership:ownership.data,documentation:documentation.data,equipment:equipment.data??[],modifications:modifications.data??[],flaws:flaws.data??[],serviceRecords:serviceRecords.data??[],includedItems:includedItems.data??[],videos:videos.data??[]}} />
     </section>
   );
