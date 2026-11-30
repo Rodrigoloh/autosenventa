@@ -26,8 +26,7 @@ Un reporte de staff contiene `id`, `spot_id`, `reason`, `details`, `status`, `cr
 | --- | --- | --- |
 | `create` | Miembro, contenido + `slug`, sin ID | Crea spot y revisión draft. Slug único, minúsculas ASCII separadas por guiones, hasta 100 caracteres. |
 | `edit` | Propietario, contenido completo | Actualiza draft/changes_requested o crea draft si no existe una revisión abierta. La revisión publicada conserva su contenido hasta aprobar la nueva. |
-| `attach_media` | Propietario, `path`, `altText`, `sortOrder` | Vincula objeto ya cargado a la revisión editable. |
-| `detach_media` | Propietario, `mediaId` | Quita el vínculo de la revisión editable. |
+| `detach_media` | Propietario, `mediaId` | Quita el vínculo de la revisión editable. El archivo privado entra en la limpieza de huérfanos. |
 | `submit` | Propietario, sin payload | Draft/changes_requested a submitted. |
 | `claim` | Staff/admin, sin payload | Submitted a in_review, asignado al actor. |
 | `approve`, `request_changes`, `reject` | Staff asignado o admin, `revisionId`, `note?` | In_review a approved, changes_requested o rejected. Aprobar cambia la revisión pública vigente sin alterar la visibilidad del spot. Nota obligatoria salvo aprobación. |
@@ -40,7 +39,24 @@ Las demás operaciones devuelven `{spotId,revisionId,revisionStatus,hidden,publi
 
 Contenido: `title` (1–120), `description` (1–4000), `category` (museum, track, venue, shop, other), `city` y `region` (1–100), `address?` (hasta 250), `latitude?` (−90 a 90) y `longitude?` (−180 a 180). Las coordenadas se envían juntas o se omiten juntas. Proponer únicamente ubicaciones públicas. Motivos de reporte: privacy, incorrect, spam, rights, other. Detalles y notas admiten hasta 1000 caracteres.
 
-Para medios, el propietario carga con su sesión al bucket privado `spot-media` en `<revisionId>/<uuid>.jpg|png|webp` antes de llamar a `attach_media`. El bucket limita MIME y tamaño a 10 MiB. El texto alternativo tiene 1–200 caracteres y el orden admite 0–7 sin duplicados. Una revisión nueva empieza sin medios y el propietario debe volver a adjuntar los que quiera publicar. Desvincular conserva el archivo privado. La limpieza de huérfanos y validación binaria en servidor quedan pendientes antes de abrir la carga a producción.
+## Carga de imágenes
+
+Llamar a `uploadSpotMediaAction(formData)` desde `@/app/spots/actions` con `spotId`, `revisionId`, `altText` (1–200 caracteres), `sortOrder` (texto «0» a «7») y `file` (un archivo). El propietario puede cargar en draft o changes_requested. La posición es única y el servidor valida de nuevo la revisión bajo bloqueo después de subir el objeto.
+
+Devuelve `{ok:true,data:{spotId,revisionId,mediaId,width,height}}` con las dimensiones finales. Un error devuelve `{ok:false,error}`. El frontend debe limitar el archivo a 4 MiB antes de invocar la acción. Solicitudes completas por encima de 5 MiB pueden ser rechazadas por Next antes de llegar a la acción. Si ocurre, mostrar el mensaje de tamaño.
+
+Se aceptan JPEG, PNG y WebP estáticos por firma binaria y decodificación. El límite de entrada es 6000 px por lado, 25 MP y 4 MiB. El servidor aplica la orientación EXIF y genera WebP sRGB de hasta 2400 px por lado, sin EXIF/GPS, XMP ni el perfil de color original. Guarda únicamente esa salida. El nombre y el Content-Type del archivo del cliente no determinan el formato. Se bloquean la subida directa al bucket y `attach_media` desde el cliente. Una revisión nueva empieza sin medios.
+
+## Limpieza de medios
+
+El mecanismo elegido es un script manual para operación autorizada, con simulación por defecto. No se agenda cron en esta fase. Usar credenciales de servicio de la instancia revisada en un entorno seguro. `SPOT_CLEANUP_SUPABASE_URL` y `SPOT_CLEANUP_SERVICE_ROLE_KEY` se leen del entorno.
+
+    node scripts/spot-media-cleanup.mjs
+    node scripts/spot-media-cleanup.mjs --apply --confirm-origin=https://<instancia>.supabase.co
+
+La simulación muestra hasta 100 candidatos con su motivo. `unlinked` indica un objeto de más de 24 horas sin fila en `spot_media`. Incluye subidas fallidas y archivos desvinculados. `rejected` indica un medio de revisión rechazada cuando el rechazo y el objeto superan los 90 días. `rejected_missing` recupera un borrado previo del objeto pendiente de retirar su vínculo. Las cargas nuevas sólo pueden adjuntarse durante su primera hora, dentro del margen de 24 horas. La ejecución elimina mediante la API de Storage, y sólo retira la fila de un rechazo vencido tras comprobar que el objeto ya no existe. Conserva revisiones y eventos para auditoría. Repetir el script para más lotes. Los borradores activos, los medios publicados y las revisiones aprobadas históricas conservan sus vínculos.
+
+Antes de aplicar esta migración a una instancia que ya aceptó imágenes con el flujo preliminar, revisar sus adjuntos existentes. La migración aborta si detecta filas heredadas para evitar servir originales sin normalizar. En un esquema nuevo se aplican ambas migraciones en orden.
 
 | Error | Significado |
 | --- | --- |
@@ -53,3 +69,8 @@ Para medios, el propietario carga con su sesión al bucket privado `spot-media` 
 | `SPOT_NOTE_REQUIRED` | Falta el motivo obligatorio. |
 | `SPOT_INVALID_MEDIA` | Objeto inexistente o ajeno a la revisión. |
 | `SPOT_UNAVAILABLE` | Error inesperado de infraestructura o de consulta. |
+| `SPOT_MEDIA_FILE_REQUIRED` | Selecciona una imagen no vacía. |
+| `SPOT_MEDIA_TOO_LARGE` | Usa una imagen de hasta 4 MiB. |
+| `SPOT_MEDIA_UNSUPPORTED_TYPE` | Usa un JPEG, PNG o WebP estático válido. |
+| `SPOT_MEDIA_DIMENSIONS` | Usa una imagen de hasta 6000 px por lado y 25 megapíxeles. |
+| `SPOT_MEDIA_INVALID_IMAGE` | La imagen está dañada o no se pudo decodificar. Exporta el archivo otra vez. |
