@@ -58,6 +58,6 @@ export default async function AutoPage({ params }: { params: Promise<{ slug: str
     </div>
     <div className="px-5 sm:px-4"><RichListingSections rich={(richResult.data ?? { ownership:null,documentation:null,equipment:[],modifications:[],flaws:[],serviceRecords:[],includedItems:[],videos:[] }) as RichListingData} mileageKm={listing.mileage_km} transmission={listing.transmission} /></div>
     <div className="grid gap-x-10 px-5 sm:px-4 lg:grid-cols-2">{listing.maintenance_history ? <Story title="Mantenimiento" body={listing.maintenance_history} /> : null}{listing.modifications ? <Story title="Modificaciones" body={listing.modifications} /> : null}{listing.known_issues ? <Story title="Problemas conocidos" body={listing.known_issues} /> : null}{listing.sale_reason ? <Story title="Seller notes" body={listing.sale_reason} /> : null}</div>
-    <div className="px-5 sm:px-4"><ListingComments listingId={id} comments={(commentsResult.data ?? []) as PublicComment[]} viewerId={viewer?.id ?? null} /></div>
+    <div className="px-5 sm:px-4"><ListingComments listingId={id} comments={(commentsResult.data ?? []) as PublicComment[]} signedIn={Boolean(viewer)} /></div>
   </article></main>;
 }

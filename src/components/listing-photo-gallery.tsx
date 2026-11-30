@@ -8,6 +8,8 @@ import { MAX_LISTING_PHOTOS } from "@/lib/listing-photo-validation";
 
 export function ListingPhotoGallery({ photos, remainingSlots, showCapacity = true, variant = "private", overlay }: { photos: PrivateListingPhoto[]; remainingSlots?: number; showCapacity?: boolean; variant?: "private" | "public"; overlay?: React.ReactNode }) {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const isOpen = lightboxIndex !== null;
   const closeRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const touchStart = useRef<number | null>(null);
@@ -15,29 +17,35 @@ export function ListingPhotoGallery({ photos, remainingSlots, showCapacity = tru
   const visiblePhotos = photos.filter((photo) => !photo.deletionPending && photo.signedUrl);
   const changePhoto = useCallback((step: number) => setLightboxIndex((current) => current === null ? null : (current + step + visiblePhotos.length) % visiblePhotos.length), [visiblePhotos.length]);
   useEffect(() => {
-    if (lightboxIndex === null) return;
+    if (!isOpen) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     closeRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Tab") {
+        const buttons = dialogRef.current?.querySelectorAll<HTMLButtonElement>("button");
+        const first = buttons?.[0]; const last = buttons?.[buttons.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+      }
       if (event.key === "Escape") setLightboxIndex(null);
       if (event.key === "ArrowLeft") changePhoto(-1);
       if (event.key === "ArrowRight") changePhoto(1);
     };
     document.addEventListener("keydown", onKey);
     return () => { document.body.style.overflow = previousOverflow; document.removeEventListener("keydown", onKey); openerRef.current?.focus(); };
-  }, [changePhoto, lightboxIndex]);
+  }, [changePhoto, isOpen]);
   useEffect(() => {
     const openRequestedPhoto = (event: Event) => {
       const photoId = (event as CustomEvent<string>).detail;
       const index = visiblePhotos.findIndex((photo) => photo.id === photoId);
-      if (index >= 0) { openerRef.current = null; setLightboxIndex(index); }
+      if (index >= 0) { openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setLightboxIndex(index); }
     };
     window.addEventListener("drvn:open-photo", openRequestedPhoto);
     return () => window.removeEventListener("drvn:open-photo", openRequestedPhoto);
   }, [visiblePhotos]);
   const openLightbox = (index: number, opener: HTMLElement) => { openerRef.current = opener; setLightboxIndex(index); };
-  const lightbox = lightboxIndex === null ? null : <div role="dialog" aria-modal="true" aria-label="Galería fullscreen" className="fixed inset-0 z-[100] flex flex-col bg-black text-white" onTouchStart={(event) => { touchStart.current = event.touches[0]?.clientX ?? null; }} onTouchEnd={(event) => { if (touchStart.current === null) return; const delta = (event.changedTouches[0]?.clientX ?? touchStart.current) - touchStart.current; if (Math.abs(delta) > 45) changePhoto(delta > 0 ? -1 : 1); touchStart.current = null; }}>
+  const lightbox = lightboxIndex === null ? null : <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Galería fullscreen" className="fixed inset-0 z-[100] flex flex-col bg-black text-white" onTouchStart={(event) => { touchStart.current = event.touches[0]?.clientX ?? null; }} onTouchEnd={(event) => { if (touchStart.current === null) return; const delta = (event.changedTouches[0]?.clientX ?? touchStart.current) - touchStart.current; if (Math.abs(delta) > 45) changePhoto(delta > 0 ? -1 : 1); touchStart.current = null; }}>
     <div className="flex h-14 items-center justify-between px-4"><span className="text-xs font-bold tabular-nums">{lightboxIndex + 1} / {visiblePhotos.length}</span><button ref={closeRef} type="button" aria-label="Cerrar galería" onClick={() => setLightboxIndex(null)} className="grid size-10 place-items-center rounded-full border border-white/20"><X className="size-5" /></button></div>
     <div className="relative min-h-0 flex-1">{/* Las URLs firmadas no tienen un host estático. */}<img src={visiblePhotos[lightboxIndex]?.signedUrl ?? ""} alt={`Fotografía ${lightboxIndex + 1} del vehículo`} className="h-full w-full object-contain" /><button type="button" aria-label="Fotografía anterior" onClick={() => changePhoto(-1)} className="absolute left-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-black/65"><ChevronLeft /></button><button type="button" aria-label="Siguiente fotografía" onClick={() => changePhoto(1)} className="absolute right-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-black/65"><ChevronRight /></button></div>
     <div className="flex h-24 gap-2 overflow-x-auto p-3">{visiblePhotos.map((photo,index) => <button key={photo.id} type="button" aria-label={`Abrir fotografía ${index + 1}`} onClick={() => setLightboxIndex(index)} className={`relative aspect-[4/3] h-full shrink-0 overflow-hidden border ${index===lightboxIndex ? "border-orange-500" : "border-white/15"}`}><img src={photo.signedUrl!} alt="" className="h-full w-full object-cover" /></button>)}</div>
