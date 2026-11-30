@@ -1,4 +1,4 @@
-# Garage
+# DRVN
 
 Fundación comprobada de una plataforma curada de automóviles.
 
@@ -10,7 +10,7 @@ Sólo `draft` y `changes_requested` son editables. Cada lectura y escritura filt
 
 Las categorías, marcas y modelos provienen de las tablas activas. El navegador filtra modelos por marca para la experiencia de uso; Zod, la acción servidor, un trigger y una FK compuesta vuelven a validar taxonomía activa y pertenencia del modelo.
 
-Todavía no se incluyen imágenes, video, envío a revisión, edición de staff, publicación pública, catálogo, comentarios, ofertas ni pagos.
+El repositorio incluye fotos, envío/revisión staff, publicación y catálogo, ficha enriquecida, videos externos y conversación moderada. Consulta el cierre de Fase 6.6 en `docs/PHASE_66_CLOSURE.md` y los resultados vigentes en `docs/STATUS.md`. Ofertas, pagos y Comunidad / Spots siguen fuera de esta implementación.
 
 ## Supabase local
 

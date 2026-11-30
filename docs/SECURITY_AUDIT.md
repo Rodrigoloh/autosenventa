@@ -1,5 +1,7 @@
 # Auditoría de seguridad de la fundación
 
+> El cuerpo histórico de esta auditoría describe la fundación. Para permisos y alcance actuales de 6.6, prevalece la actualización siguiente y `PHASE_66_CLOSURE.md`.
+
 ## Inventario exacto
 
 - 8 tablas, 2 enums, 7 funciones, 3 triggers de aplicación.
@@ -45,3 +47,15 @@ No queda ningún grant de ejecución a `anon` sobre funciones internas. `authent
 - Acciones: `signIn`, `signUp`, `resetPassword`, `updatePassword`; callback GET intercambia código por sesión y sólo redirige a paths internos.
 - Logout: Server Action elimina la sesión; el guard de `/cuenta` vuelve a enviar a login.
 - E2E: service role/DB sólo existen en el runner Node. La aplicación servida recibe únicamente URL de Supabase, publishable key y site URL públicas.
+
+## Actualización de Fase 6.6 — 2026-11-30
+
+La migración incremental 202608030002 elimina la lectura pública de tablas crudas de comentarios/votos y restringe reportes y auditoría a staff. La API pública de conversación devuelve username, conteos, voto propio y permisos calculados; no UUID de autor/votante. Los antecesores moderados se proyectan con texto sustituto. Videos crudos quedan privados; el RPC público omite storage_path. VIN completo permanece limitado a propietario/staff.
+
+El guardado enriquecido es transaccional y bloquea la fila del anuncio antes de verificar editabilidad. Una transición concurrente se serializa con ese bloqueo; cualquier error revierte todas las secciones. Las pruebas SQL y E2E específicas están documentadas en STATUS.md.
+
+La publicación utiliza RPC públicos: las políticas históricas de lectura directa de listings/listing_media fueron retiradas en migraciones posteriores a la fundación. La aplicación usa service role únicamente en servidor para funciones privadas de medios; nunca se entrega al navegador. Staff de usuarios admite staff/admin según el guard actual.
+
+listing-documents es un bucket privado con carga editable del propietario y lectura del propietario/staff. No existe todavía un flujo completo de gestión/revisión documental. El booleano document_available es declarativo y no una validación de archivo.
+
+Dependencias al cierre: Next/eslint-config-next 16.4.6, Sharp 0.35.6 y Zod 4.6.6; transitivas baseline-browser-mapping, nanoid y source-map-js actualizadas dentro de sus rangos compatibles. `npm audit --omit=dev` reportó 0 vulnerabilidades el 2026-11-30. Este resultado está acotado a producción y no equivale a una auditoría manual de todo el código o de las dependencias de desarrollo.

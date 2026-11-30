@@ -1,49 +1,36 @@
-# Estado del MVP
+# Estado de DRVN
 
-Actualizado: 2026-07-13
+Actualizado: 2026-11-30.
 
-## Fundación comprobada
+## Fase 6.6 — Rich Listings & Conversation
 
-- Supabase local aislado en puertos 55320–55329; reset reproducible y seed idempotente.
-- Siete migraciones aplicadas desde cero.
-- 29 pruebas pgTAP de perfiles, roles, anuncios, transiciones, historial, timestamps y Storage.
-- Pruebas TypeScript de entorno, formularios, perfiles/roles, guards y redirects.
-- Auth SSR usa usuario validado; confirmación y recuperación tienen callback seguro.
-- RLS, grants, funciones `SECURITY DEFINER`, columnas reservadas y paths de medios endurecidos.
-- La suite Playwright conserva 6 pruebas de fundación para Auth/Mailpit/PKCE, PostgREST/RPC multiusuario y Storage binario real.
+Fase 6.6 validada localmente. Comunidad / Spots queda como propuesta para una petición separada.
 
-## Fase de borradores implementada
+El repositorio ya incluye autenticación y perfiles, borradores, fotos privadas, envío/revisión staff, publicación y controles posteriores, catálogo público, ficha enriquecida, videos externos y conversación moderada. El árbol de trabajo estaba limpio al iniciar esta revisión.
 
-- Dashboard responsive de anuncios propios con estado, datos reales, avance, actualización y acciones según editabilidad.
-- Creación servidor de un `draft`, propietario derivado de sesión y prevención de doble submit en interfaz.
-- Edición y recuperación de datos del vehículo e historia del propietario para `draft|changes_requested`.
-- Taxonomía activa leída de base, selector de modelo dependiente y validación marca-modelo en cliente, servidor y SQL.
-- Título provisional derivado de año, marca, modelo y variante; slug y campos editoriales permanecen reservados.
-- Vista previa privada, no indexable y limitada a los campos del propietario.
-- Rutas: `/cuenta`, `/cuenta/anuncios`, `/cuenta/anuncios/nuevo`, `/cuenta/anuncios/[id]/editar` y `/cuenta/anuncios/[id]/vista-previa`.
-- Validación Zod y constraints para año, precios, kilometraje, longitudes, valores permitidos y UUIDs.
-- Pruebas ampliadas en las capas unitarias, pgTAP, PostgREST y Playwright.
+El detalle de hallazgos, correcciones, alcance documental y propuesta de Fase 7 está en [PHASE_66_CLOSURE.md](PHASE_66_CLOSURE.md).
 
-## Pendiente
+## Verificación local
 
-- Generar tipos desde una instancia remota cuando se cree el proyecto.
-- Probar entrega de correo con SMTP de producción; localmente Mailpit captura los mensajes.
-- Ejecutar la suite contra staging cuando existan ref, URLs y credenciales explícitas.
-- Imágenes, video, envío a revisión, panel editorial, publicación pública, Featured, catálogo, comentarios, ofertas y pagos continúan fuera de alcance.
+- Migraciones: 19 aplicadas desde cero, incluido 202608030002; seed completado.
+- DB tests: PASS, 318 aserciones en 8 archivos, incluido payload nulo.
+- npm test: PASS, 19/19.
+- Typecheck: PASS.
+- Lint: PASS, sin errores ni warnings, excluyendo artefactos generados.
+- Build de producción: PASS, 29 rutas; salida aislada con DRVN_BUILD_DIR.
+- git diff --check: PASS.
+- Auditoría de dependencias de producción (`npm audit --omit=dev`): 0 vulnerabilidades reportadas.
+- E2E: PASS, 21/21 en Chromium de Playwright con el lockfile definitivo. Incluye privacidad y concurrencia, edición atómica, moderación, revisión staff y galería móvil a 375 × 812.
 
-## Limitaciones automatizadas
+Se usó una pila Supabase local aislada (drvn-phase66, puertos 56320–56329), conservando la base existente. Windows reservó los puertos 55321–55324 habituales; el CLI necesitó un perfil temporal por un error de configuración global. Docker se recuperó tras una desconexión durante la descarga de imágenes. El primer intento de navegador falló al lanzar Chrome local; se instaló Chromium de Playwright. El build necesitó acceso a Google Fonts. Estos incidentes de entorno no se presentan como pruebas de producto aprobadas.
 
-Mailpit demuestra entrega y enlaces sólo en local, no SMTP remoto. La suite remota omite esos recorridos de correo. No se ha creado ni modificado un proyecto remoto porque no hay credenciales de staging configuradas.
+Para evitar interferir con otro build local, Next admite DRVN_BUILD_DIR y Playwright E2E_OUTPUT_DIR. Los archivos de entorno y artefactos de pruebas permanecen ignorados por Git. No se ejecutaron commit, push, db push remoto ni deploy.
 
-## Verificación de esta fase
+Se corrigió un conflicto nativo en Windows entre dos versiones de Sharp. Next/eslint-config-next quedaron en 16.4.6, Sharp en 0.35.6 y Zod en 4.6.6; se actualizaron además baseline-browser-mapping, nanoid y source-map-js dentro de sus rangos compatibles. Next y la app resuelven la misma instalación de Sharp. No se usó `npm audit fix --force`.
 
-- `npm run lint`: PASS, 0 errores y 0 warnings.
-- `npm run typecheck`: PASS.
-- `npm test`: PASS, 8/8.
-- `npm run test:e2e`: PASS local, 7/7 (4 Auth, 1 HTTP/RLS, 1 borradores, 1 Storage).
-- `npm run build`: PASS, 21 rutas; incluye edición y vista previa dinámicas.
-- `npx supabase db reset`: PASS, migraciones `202607120001`–`202607130001` y seed desde base limpia.
-- `npx supabase test db`: PASS, 39/39.
-- Revisión visual: PASS en formulario de escritorio y vista previa a 390 × 844; se corrigió la conservación visual de selects después de guardar.
-- `npm audit` y `npm audit --omit=dev`: 2 moderadas en el PostCSS transitivo de Next.js; sin actualización compatible propuesta por npm.
-- staging remoto: no se ejecuta en esta fase local; conserva las guardas documentadas en `docs/STAGING.md`.
+## Pendientes explícitos
+
+- Documentos privados: existe bucket/RLS y declaración de disponibilidad; faltan interfaz, metadatos/vínculos, validación binaria, revisión, limpieza y retención.
+- Videos: enlaces externos; no carga/transcodificación propia.
+- SMTP real y ejecución en staging remoto no verificados en este cierre local.
+- Comunidad / Spots, ofertas y pagos requieren trabajo separado.
