@@ -42,7 +42,7 @@ select is((public.get_public_listing_rich('d2000000-0000-4000-8000-000000000001'
 set local role authenticated; select set_config('request.jwt.claim.sub','d1000000-0000-4000-8000-000000000002',true);
 insert into rich_test_ids values('root',public.create_listing_comment('d2000000-0000-4000-8000-000000000002','¿Tiene servicios?',null));
 select ok((select id is not null from rich_test_ids where name='root'),'autenticado crea comentario propio');
-select is((select author_id from public.get_public_listing_comments('d2000000-0000-4000-8000-000000000002') where id=(select id from rich_test_ids where name='root')),'d1000000-0000-4000-8000-000000000002'::uuid,'author se deriva de auth.uid');
+select ok((select can_edit from public.get_public_listing_comments('d2000000-0000-4000-8000-000000000002') where id=(select id from rich_test_ids where name='root')),'permiso deriva de sesión sin UUID');
 select ok(not has_table_privilege('authenticated','public.listing_comments','UPDATE'),'spoof y update directo no tienen privilegio');
 select is(public.edit_listing_comment((select id from rich_test_ids where name='root'),'Pregunta editada'),true,'autor edita comentario');
 select set_config('request.jwt.claim.sub','d1000000-0000-4000-8000-000000000001',true);
@@ -53,10 +53,10 @@ select throws_ok(format('select public.create_listing_comment(%L,%L,%L)','d20000
 select set_config('request.jwt.claim.sub','d1000000-0000-4000-8000-000000000002',true);
 select is(public.toggle_listing_comment_vote((select id from rich_test_ids where name='reply')),true,'primer upvote agrega');
 select is(public.toggle_listing_comment_vote((select id from rich_test_ids where name='reply')),false,'segundo upvote remueve');
-select is((select count(*) from public.listing_comment_votes),0::bigint,'toggle conserva unicidad');
+select is((select vote_count from public.get_public_listing_comments('d2000000-0000-4000-8000-000000000002') where id=(select id from rich_test_ids where name='reply')),0::bigint,'toggle conserva unicidad');
 select lives_ok(format('select public.report_listing_comment(%L,%L,%L)',(select id from rich_test_ids where name='reply'),'false_information','Detalle'),'authenticated reporta');
 select throws_ok(format('select public.report_listing_comment(%L,%L,%L)',(select id from rich_test_ids where name='reply'),'false_information','Duplicado'),'P0001','Duplicate report','reporte duplicado bloqueado');
-select is((select count(*) from public.listing_comment_reports),1::bigint,'reporter ve sólo su reporte');
+select is((select count(*) from public.listing_comment_reports),0::bigint,'reportes reservados a staff');
 select is(public.delete_listing_comment((select id from rich_test_ids where name='root')),true,'soft delete funciona');
 reset role;
 select is((select count(*) from public.get_public_listing_comments('d2000000-0000-4000-8000-000000000002') where status='removed'),1::bigint,'soft delete conserva raíz con replies');
@@ -70,6 +70,50 @@ select throws_ok(format('select public.toggle_listing_comment_vote(%L)',(select 
 select throws_ok(format('select public.moderate_listing_comment(%L,%L,null,null)',(select id from rich_test_ids where name='reply'),'restored'),'P0001','Staff role required','usuario normal no modera');
 reset role;
 select is((select count(*) from public.get_public_listing_comments('d2000000-0000-4000-8000-000000000002') where body='Respuesta del vendedor'),0::bigint,'hidden desaparece públicamente');
+
+
+-- Hidden ancestors remain as sanitized placeholders even across several levels.
+set local role authenticated; select set_config('request.jwt.claim.sub','d1000000-0000-4000-8000-000000000003',true);
+select public.moderate_listing_comment((select id from rich_test_ids where name='reply'),'restored');
+insert into rich_test_ids values('grandchild',public.create_listing_comment('d2000000-0000-4000-8000-000000000002','Respuesta profunda',(select id from rich_test_ids where name='reply')));
+select public.moderate_listing_comment((select id from rich_test_ids where name='reply'),'hidden');
+reset role;
+set local role anon;
+select is((select count(*) from public.get_public_listing_comments('d2000000-0000-4000-8000-000000000002')),3::bigint,'conserva cadena completa de ancestros');
+select is((select body from public.get_public_listing_comments('d2000000-0000-4000-8000-000000000002') where status='hidden'),'[Comentario oculto por moderación]','texto oculto redactado');
+select ok(not exists(select 1 from public.get_public_listing_comments('d2000000-0000-4000-8000-000000000002') c where to_jsonb(c) ? 'author_id'),'API sin UUID autor');
+select ok(not has_table_privilege('anon','public.listing_comment_votes','SELECT'),'anon no lee votantes');
+select ok(not has_table_privilege('anon','public.listing_videos','SELECT'),'anon no lee paths de videos');
+reset role;
+
+-- One bad row must roll back all sections.
+create temp table rich_payload as select jsonb_build_object(
+ 'listing_ownership_details',jsonb_build_array(jsonb_build_object('vin','1HGCM82633A004352','known_owner_count','3','originality_status','unknown')),
+ 'listing_documentation','[]'::jsonb,'listing_equipment',jsonb_build_array(jsonb_build_object('name','Nuevo','sort_order',0)),
+ 'listing_modifications','[]'::jsonb,'listing_flaws','[]'::jsonb,'listing_service_records','[]'::jsonb,
+ 'listing_included_items','[]'::jsonb,'listing_videos','[]'::jsonb) as payload;
+grant select,update on rich_payload to authenticated;
+set local role authenticated; select set_config('request.jwt.claim.sub','d1000000-0000-4000-8000-000000000001',true);
+update rich_payload set payload=jsonb_set(payload,'{listing_service_records}','[{"description":"","document_available":false,"sort_order":0}]');
+select throws_ok($$select public.save_listing_rich('d2000000-0000-4000-8000-000000000001',null)$$,'P0001','Invalid rich payload','payload nulo no borra datos');
+select throws_ok($$select public.save_listing_rich('d2000000-0000-4000-8000-000000000001',(select payload from rich_payload))$$,'23514',null,'fila inválida revierte guardado');
+select is((select name from public.listing_equipment where listing_id='d2000000-0000-4000-8000-000000000001'),'Bose','equipo anterior intacto');
+select is((select keys_count::integer from public.listing_documentation where listing_id='d2000000-0000-4000-8000-000000000001'),2,'singleton anterior intacto');
+update rich_payload set payload=jsonb_set(payload,'{listing_service_records}','[]');
+select lives_ok($$select public.save_listing_rich('d2000000-0000-4000-8000-000000000001',(select payload from rich_payload))$$,'guardado válido completo');
+select is((select name from public.listing_equipment where listing_id='d2000000-0000-4000-8000-000000000001'),'Nuevo','nuevo equipo guardado');
+select throws_ok($$select public.save_listing_rich('d2000000-0000-4000-8000-000000000002',(select payload from rich_payload))$$,'P0001','Listing not editable','estado publicado impide guardado');
+select set_config('request.jwt.claim.sub','d1000000-0000-4000-8000-000000000002',true);
+select throws_ok($$select public.save_listing_rich('d2000000-0000-4000-8000-000000000001',(select payload from rich_payload))$$,'P0001','Listing not editable','otro usuario no guarda');
+select is((select count(*) from public.listing_comments),0::bigint,'usuario no lee tabla con autores');
+select is((select count(*) from public.listing_comment_votes),0::bigint,'usuario no lee tabla con votantes');
+select is((select count(*) from public.listing_comment_moderation_events),0::bigint,'auditoría privada');
+reset role;
+insert into public.listing_media(id,listing_id,storage_path,media_type,mime_type,file_size_bytes,width,height,uploaded_by)
+ values('d3000000-0000-4000-8000-000000000001','d2000000-0000-4000-8000-000000000001','d2000000-0000-4000-8000-000000000001/d3000000-0000-4000-8000-000000000001.png','image','image/png',100,1,1,'d1000000-0000-4000-8000-000000000001');
+insert into public.listing_flaws(listing_id,category,title,description,photo_id) values('d2000000-0000-4000-8000-000000000001','cosmetic','Raspón','Conservar defecto','d3000000-0000-4000-8000-000000000001');
+select lives_ok($$delete from public.listing_media where id='d3000000-0000-4000-8000-000000000001'$$,'foto se elimina sin borrar defecto');
+select is((select count(*) from public.listing_flaws where listing_id='d2000000-0000-4000-8000-000000000001' and photo_id is null and description='Conservar defecto'),1::bigint,'sólo vínculo queda nulo');
 
 select * from finish();
 rollback;
