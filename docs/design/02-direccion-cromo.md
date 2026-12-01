@@ -1,0 +1,66 @@
+# Dirección visual aprobada: «Cromo»
+
+- **Fecha:** 2026-11-30
+- **Estado:** aprobada por Rodrigo. Reemplaza a la dirección A («Archivo vivo») de [01-direccion.md](01-direccion.md).
+- **Referencias visuales:** `docs/design/cromo/Cafe-Inicio.dc.html` (inicio, escritorio) y `docs/design/cromo/Cafe-Detalle.dc.html` (detalle, móvil). Son maquetas de un editor de diseño, no código para copiar: el formato `{{accent}}`, `<x-dc>` y `<sc-*>` es de esa herramienta. Úsalas como referencia de proporciones, jerarquía, espaciado y copy. Las fotos son marcadores y los autos son ficticios.
+
+## Concepto
+
+Oscuro, cálido y elegante, con la soltura del sur de California. Es elegante sin parecer concurso de elegancia y deportivo sin ser de carreras. La referencia es un Mercedes de los 80 bien cuidado en un car meet temprano: cromo, pintura champagne, interior palomino y buena luz.
+
+**Lo que NO es:** racing, pit lane, franjas, tipografía extendida agresiva, neón, ni «lujo» dorado. El copy tampoco menciona café ni el domingo: esa fue solo la referencia de ambiente.
+
+## Paleta
+
+| Token | Valor | Uso | Contraste |
+|---|---|---|---|
+| `noche` | `#12110F` | Fondo de toda la app | — |
+| `carbon` | `#1C1A17` | Superficies elevadas: tarjetas, paneles, campos | — |
+| `grafito` | `#24221E` | Marcadores de foto, superficies secundarias | — |
+| `linea` | `#2A2824` | Divisores finos | — |
+| `linea-fuerte` | `#3A3732` | Bordes de campos y botones secundarios | — |
+| `punteado` | `#4A4640` | Líneas punteadas de listas y fichas | — |
+| `hueso` | `#ECE6DA` | Texto principal, botones primarios (con texto `noche`) | ~15:1 sobre `noche` |
+| `arena` | `#B8B0A3` | Texto secundario | ~8.7:1 sobre `noche` |
+| `tabaco` | `#8C857A` | Etiquetas y metadatos | ~5.2:1 sobre `noche` |
+| `acento` | `#E2793F` (terracota) | Uso mínimo: ver abajo | ~5.5:1 sobre `noche`; texto `noche` sobre acento ~5.5:1 |
+
+Acentos alternativos ya validados en la maqueta: salvia `#9CB89A` y arena dorada `#D4B483`. Deja el acento como **un solo token** para poder cambiarlo.
+
+**El acento se usa poco:** el «mx» del logo, la palabra en itálica del título principal, la etiqueta «En portada», el punto de estado de defectos, el último evento de la bitácora, subrayados de enlaces de lectura y un CTA secundario. **El botón primario es `hueso` con texto `noche`**, no el acento.
+
+Toda la app es oscura, incluidas cuenta y staff. Para formularios largos usa `carbon` como fondo de campo, bordes `linea-fuerte` y texto mínimo de 16 px. Si en la revisión de staff la lectura cansa, propón una variante, pero no la implementes sin aprobación.
+
+## Tipografía
+
+| Rol | Fuente | Uso |
+|---|---|---|
+| Títulos y texto | **Inter Tight** 300/400/500/600 | Títulos grandes en peso **300** con tracking negativo (−0.035 a −0.05 em). Texto en 400 |
+| Acento editorial | **Instrument Serif itálica** | Solo palabras o frases cortas: año y color del auto, segunda mitad de un título, citas del dueño. Nunca párrafos ni interfaz |
+| Datos y etiquetas | **DM Mono** 400/500, mayúsculas, tracking 0.1 em | Números de anuncio, ubicación, kilometraje, metadatos, ficha |
+
+- Precios: Inter Tight 300 con `tabular-nums`, grandes.
+- Escala orientativa: escritorio 92 (hero) · 56 · 48 · 40 · 26 · 22 · 17; móvil 64 (modelo) · 36 (precio) · 30 (secciones) · 26 · 19 · 16. Etiquetas mono de 10–12 px; 10 px solo para metadatos en mayúscula, nunca para información crítica.
+- Las tres fuentes tienen licencia OFL. Descárgalas como WOFF2 al repo y cárgalas con `next/font/local`, quitando Geist y la dependencia de red en el build.
+
+## Formas y patrones
+
+- **Radios:** 10 px en fotos y tarjetas, 14 px en paneles grandes, pastilla completa (`9999px`) en botones, buscador y contadores.
+- **Fotos:** limpias, sin texto encima; solo controles pequeños con fondo propio (contador «1 / 12», «Ver galería»). Tarjetas en **4:5**; portada del home en 21:9; detalle móvil ~440 px de alto.
+- **Logo provisional:** «drvn» en Inter Tight 600 con «mx» en DM Mono en color acento. Se reemplaza cuando haya SVG oficial.
+- **Lista de inventario:** nombre + nota en serif itálica + línea punteada + precio. Es el patrón firma de la marca: «todo a la vista, con precio».
+- **Ficha técnica:** el mismo patrón de línea punteada, con valores en DM Mono.
+- **«Antes de ir a verlo»:** filas con punto de estado (acento = hay defectos declarados; contorno = información declarada), texto y la fuente del dato debajo en `tabaco`.
+- **Bitácora:** línea vertical fina, puntos `hueso`, el evento más reciente en acento, fecha y km en mono. Muestra los huecos («Sin información de… a…»), sin interpolar.
+- **Barra fija móvil:** fondo `noche` al 96 %, precio a la izquierda, botón `hueso` a la derecha. Respeta el área segura.
+- **Movimiento:** sutil (opacidad y subrayados, 150–250 ms) y desactivado con `prefers-reduced-motion`.
+
+## Tono del copy
+
+Sobrio, conocedor y relajado. Habla como alguien que sabe de autos y no necesita presumirlo. Muestra detalles reales del dueño (por ejemplo, «Conserva el radio Becker original», o «Grieta en el tablero, típica del modelo»). Sigue en pie todo lo acordado en la auditoría: «Declarado por el propietario», sin «impecable» ni «joya única», y nada de mencionar café, domingo ni carreras.
+
+Frases de referencia: «Autos con historia *bien contada.*» · «Recién estacionados» · «Todo a la vista, *con precio.*» · «Antes de ir a verlo» · «Lo que debes saber» · «Hecho en México, por y para entusiastas.»
+
+## Lo que se mantiene de la auditoría
+
+Todo lo no visual sigue igual: los problemas P0–P2, las solicitudes al backend (BR-xx), el roadmap y el orden de fases, accesibilidad AA, controles de 44 px, estados completos y la regla de no inventar datos.

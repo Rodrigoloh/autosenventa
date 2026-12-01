@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>DRVN inicio, Cromo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+.s{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400}
+.m{font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:0.1em;font-variant-numeric:tabular-nums}
+.w{max-width:1280px;margin:0 auto;padding-left:48px;padding-right:48px;box-sizing:border-box}
+.item{display:flex;align-items:baseline;gap:14px;padding:18px 0;border-bottom:1px solid #2A2824;text-decoration:none}
+.item i{flex:1;border-bottom:1px dotted #4A4640;transform:translateY(-6px)}
+.item:hover .nm{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
+.card{text-decoration:none;display:block}
+.card:hover .nm{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
+</style>
+</helmet>
+<div style="width:100%;background:#12110F;color:#ECE6DA;font-family:'Inter Tight',sans-serif;font-size:17px;line-height:1.55">
+
+<header class="w" style="display:flex;flex-wrap:wrap;align-items:center;gap:16px 44px;height:84px">
+<a href="#" style="text-decoration:none;font-weight:600;font-size:24px;letter-spacing:-0.04em;display:flex;align-items:baseline;gap:6px">drvn<span class="m" style="font-size:10px;color:{{accent}}">mx</span></a>
+<nav aria-label="Principal" style="display:flex;gap:32px;font-size:15px;color:#B8B0A3">
+<a href="#" style="text-decoration:none;padding:12px 0">Autos</a>
+<a href="#" style="text-decoration:none;padding:12px 0">Comunidad</a>
+<a href="#" style="text-decoration:none;padding:12px 0">Spots</a>
+<a href="#" style="text-decoration:none;padding:12px 0">Eventos</a>
+</nav>
+<div style="margin-left:auto;display:flex;gap:16px;align-items:center">
+<a href="#" style="text-decoration:none;font-size:15px;color:#B8B0A3;padding:12px 4px">Entrar</a>
+<a href="#" style="background:#ECE6DA;color:#12110F;text-decoration:none;font-weight:500;font-size:15px;height:44px;padding:0 22px;display:flex;align-items:center;border-radius:22px">Vende tu auto</a>
+</div>
+</header>
+
+<section class="w" style="padding-top:64px;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:32px">
+<h1 style="margin:0;font-weight:300;font-size:92px;line-height:0.98;letter-spacing:-0.045em;max-width:880px">Autos con historia <span class="s" style="letter-spacing:-0.01em;color:{{accent}}">bien contada.</span></h1>
+<div style="flex:0 1 340px">
+<p style="margin:0;color:#B8B0A3">Clásicos, youngtimers y autos de entusiasta, contados por quienes los manejan. Con precio publicado.</p>
+<label for="qc" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Buscar autos</label>
+<div style="display:flex;align-items:center;margin-top:20px;height:52px;border:1px solid #3A3732;border-radius:26px;padding:0 6px 0 20px">
+<input id="qc" placeholder="Mercedes W123, 911, Golf…" style="flex:1;border:0;outline:0;background:none;color:#ECE6DA;font:16px 'Inter Tight',sans-serif">
+<button aria-label="Buscar" style="width:40px;height:40px;border-radius:50%;border:0;background:#ECE6DA;display:flex;align-items:center;justify-content:center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#12110F" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+</div>
+</div>
+</section>
+
+<section class="w" style="padding-top:48px">
+<a href="Cafe-Detalle.dc.html" class="card">
+<div style="aspect-ratio:21 / 9;background:#24221E;border-radius:10px;display:flex;align-items:center;justify-content:center"><span class="m" style="font-size:11px;color:#8C857A">Foto de portada · luz de mañana</span></div>
+<div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:12px 32px;padding:20px 0;border-bottom:1px solid #2A2824">
+<span class="m" style="font-size:11px;color:{{accent}}">En portada</span>
+<span class="nm" style="flex:1;font-size:26px;font-weight:400;letter-spacing:-0.02em">Mercedes-Benz 380 SL <span class="s" style="color:#B8B0A3">1984, champagne</span></span>
+<span style="font-size:26px;font-weight:300;font-variant-numeric:tabular-nums">$520,000</span>
+<span class="m" style="font-size:11px;color:#B8B0A3">Ver auto →</span>
+</div>
+</a>
+</section>
+
+<section class="w" style="padding-top:112px">
+<div style="display:flex;align-items:baseline;justify-content:space-between;gap:20px;margin-bottom:28px">
+<h2 style="margin:0;font-weight:300;font-size:56px;letter-spacing:-0.04em;line-height:1">Recién estacionados</h2>
+<a href="#" class="m" style="font-size:11px;color:#B8B0A3;text-decoration:none;padding:12px 0">Ver todos →</a>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:28px">
+<a href="#" class="card">
+<div style="aspect-ratio:4 / 5;background:#2A2824;border-radius:10px;display:flex;align-items:center;justify-content:center"><span class="m" style="font-size:10px;color:#8C857A">Foto</span></div>
+<div class="m" style="font-size:10px;color:#8C857A;margin-top:16px">Nº 052 · San Pedro, N.L.</div>
+<div class="nm" style="font-size:22px;letter-spacing:-0.02em;margin-top:4px">Mercedes-Benz 300 E <span class="s" style="color:#B8B0A3">1991</span></div>
+<div style="display:flex;justify-content:space-between;margin-top:6px;color:#B8B0A3;font-size:15px"><span>Astral silver · 176,000 km</span><span style="color:#ECE6DA;font-variant-numeric:tabular-nums">$215,000</span></div>
+</a>
+<a href="#" class="card">
+<div style="aspect-ratio:4 / 5;background:#22201C;border-radius:10px;display:flex;align-items:center;justify-content:center"><span class="m" style="font-size:10px;color:#8C857A">Foto</span></div>
+<div class="m" style="font-size:10px;color:#8C857A;margin-top:16px">Nº 051 · CDMX</div>
+<div class="nm" style="font-size:22px;letter-spacing:-0.02em;margin-top:4px">Volkswagen Golf GTI <span class="s" style="color:#B8B0A3">1986</span></div>
+<div style="display:flex;justify-content:space-between;margin-top:6px;color:#B8B0A3;font-size:15px"><span>Mk2 · 143,000 km</span><span style="color:#ECE6DA;font-variant-numeric:tabular-nums">$178,000</span></div>
+</a>
+<a href="#" class="card">
+<div style="aspect-ratio:4 / 5;background:#2E2B26;border-radius:10px;display:flex;align-items:center;justify-content:center"><span class="m" style="font-size:10px;color:#8C857A">Foto</span></div>
+<div class="m" style="font-size:10px;color:#8C857A;margin-top:16px">Nº 050 · Guadalajara, Jal.</div>
+<div class="nm" style="font-size:22px;letter-spacing:-0.02em;margin-top:4px">Toyota Land Cruiser FJ62 <span class="s" style="color:#B8B0A3">1989</span></div>
+<div style="display:flex;justify-content:space-between;margin-top:6px;color:#B8B0A3;font-size:15px"><span>Beige · 231,000 km</span><span style="color:#ECE6DA;font-variant-numeric:tabular-nums">$465,000</span></div>
+</a>
+</div>
+</section>
+
+<section class="w" style="padding-top:112px;display:grid;grid-template-columns:repeat(12, minmax(0, 1fr));gap:40px 24px">
+<div style="grid-column:span 4;min-width:0">
+<div class="m" style="font-size:11px;color:{{accent}}">El inventario</div>
+<h2 style="margin:16px 0 0;font-weight:300;font-size:48px;letter-spacing:-0.04em;line-height:1">Todo a la vista, <span class="s">con precio.</span></h2>
+<p style="margin:18px 0 0;color:#B8B0A3;max-width:320px">Sabes qué hay y cuánto cuesta antes de escribirle a nadie. Nada de «inbox para precio».</p>
+</div>
+<div style="grid-column:span 8;min-width:0;border-top:1px solid #ECE6DA">
+<a href="#" class="item"><span class="nm" style="font-size:20px">BMW 325i E30 <span class="s" style="color:#B8B0A3">1988, convertible</span></span><i></i><span style="font-variant-numeric:tabular-nums">$315,000</span></a>
+<a href="#" class="item"><span class="nm" style="font-size:20px">Porsche 944 <span class="s" style="color:#B8B0A3">1985, guards red</span></span><i></i><span style="font-variant-numeric:tabular-nums">$389,000</span></a>
+<a href="#" class="item"><span class="nm" style="font-size:20px">Mercedes-Benz 190 E <span class="s" style="color:#B8B0A3">1992, manual</span></span><i></i><span style="font-variant-numeric:tabular-nums">$148,000</span></a>
+<a href="#" class="item"><span class="nm" style="font-size:20px">Ford Bronco <span class="s" style="color:#B8B0A3">1976, proyecto</span></span><i></i><span style="font-variant-numeric:tabular-nums">[Precio]</span></a>
+<a href="#" class="item"><span class="nm" style="font-size:20px">Mazda MX-5 <span class="s" style="color:#B8B0A3">1994, edición limitada</span></span><i></i><span style="font-variant-numeric:tabular-nums">$385,000</span></a>
+</div>
+</section>
+
+<section class="w" style="padding-top:112px">
+<div style="background:#1C1A17;border-radius:14px;padding:48px;display:flex;flex-wrap:wrap;gap:32px 56px;align-items:center">
+<svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true" style="flex:none"><circle cx="48" cy="56" r="26" fill="none" stroke="{{accent}}" stroke-width="1.5"></circle><path d="M10 60h76M18 70h60M28 80h40" stroke="#ECE6DA" stroke-width="1.5"></path><rect x="0" y="61" width="96" height="40" fill="#1C1A17"></rect><path d="M10 64h76M20 72h56M30 80h36" stroke="#8C857A" stroke-width="1.5"></path></svg>
+<div style="flex:1 1 360px">
+<div class="m" style="font-size:11px;color:{{accent}}">Próximo car meet · [Fecha] · 7:30 am</div>
+<div style="font-size:40px;font-weight:300;letter-spacing:-0.04em;line-height:1.05;margin-top:10px">Car meet <span class="s">en [Sede]</span></div>
+<p style="margin:10px 0 0;color:#B8B0A3">Autos de la comunidad DRVN, temprano y sin prisa. Llega antes de las 8 para alcanzar buen lugar.</p>
+</div>
+<a href="#" style="border:1px solid #ECE6DA;border-radius:24px;height:48px;padding:0 24px;display:flex;align-items:center;text-decoration:none;font-weight:500">Ver eventos</a>
+</div>
+</section>
+
+<section class="w" style="padding-top:112px;padding-bottom:112px;display:grid;grid-template-columns:repeat(12, minmax(0, 1fr));gap:40px 24px;align-items:end">
+<blockquote style="grid-column:span 8;margin:0;font-weight:300;font-size:52px;letter-spacing:-0.035em;line-height:1.08;min-width:0">«Lo compré para salir a carretera. <span class="s">Treinta años después, sigue arrancando a la primera.»</span></blockquote>
+<div style="grid-column:span 4;min-width:0">
+<div class="m" style="font-size:11px;color:#8C857A">@sl_champagne · Dueño de un 380 SL</div>
+<a href="#" style="display:inline-flex;align-items:center;margin-top:28px;background:{{accent}};color:#12110F;text-decoration:none;font-weight:500;height:52px;padding:0 26px;border-radius:26px">Cuenta la historia de tu auto</a>
+</div>
+</section>
+
+<footer style="border-top:1px solid #2A2824">
+<div class="w" style="display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center;min-height:92px;font-size:14px;color:#8C857A">
+<span style="font-weight:600;font-size:18px;letter-spacing:-0.04em;color:#ECE6DA">drvn</span>
+<a href="#" style="text-decoration:none;padding:12px 0">Nosotros</a><a href="#" style="text-decoration:none;padding:12px 0">Términos</a><a href="#" style="text-decoration:none;padding:12px 0">Privacidad</a>
+<span class="s" style="margin-left:auto;font-size:18px">Hecho en México, por y para entusiastas.</span>
+</div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#E2793F","options":["#E2793F","#9CB89A","#D4B483"]},"$preview":{"width":1440,"height":3080}}'>
+class Component extends DCLogic {
+renderVals() { return { accent: this.props.accent ?? '#E2793F' }; }
+}
+</script>
+</body>
+</html>
