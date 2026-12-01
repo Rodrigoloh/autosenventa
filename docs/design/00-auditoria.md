@@ -185,6 +185,8 @@ Tailwind 4 pone sus utilidades en capas. Las reglas **fuera de una capa tienen p
 
 ## 8. Documentos y comprobantes privados (sin UI)
 
+> **En pausa (2026-11-30).** No forman parte del lanzamiento. BR-09 y las fases 4C y 5B esperan una definición legal. Mientras tanto, no se mostrará ninguna interfaz para cargar documentos. Las secciones 8.3 a 8.5 quedan como referencia.
+
 ### 8.1 Qué existe
 
 - Un bucket privado, `listing-documents`, que admite PDF, JPEG y PNG de hasta 20 MiB.
@@ -198,7 +200,7 @@ Faltan los metadatos, el vínculo con servicios, la validación del contenido, l
 
 La ficha pública dice «Comprobante disponible» cuando el vendedor escribe `yes`. El comprador puede entender que DRVN lo tiene o lo revisó.
 
-**Cambio propuesto para la Fase 2, sin backend:** «El propietario declara tener comprobante». Del mismo modo, «Servicios documentados» pasaría a «Historial completo, según el propietario».
+**Aprobado para la Fase 1.5, sin backend:** «Comprobante disponible» cambia a «El propietario declara tener comprobante». «Servicios documentados» cambia a «Historial completo, según el propietario».
 
 ### 8.3 Interfaz propuesta
 
@@ -282,15 +284,15 @@ La ficha pública dice «Comprobante disponible» cuando el vendedor escribe `ye
 | **3. Conversación** | Hilos, formularios, confirmaciones, denuncias y moderación | M (2) | BR-03 para mostrar resultados |
 | **4A. Publicación** | Registro y bienvenida, pasos, fotos y progreso | XL (5) | Fase 1; BR-02 para conservar el destino |
 | **4B. Ficha y vista previa** | Editores por elemento y vista previa basada en el detalle público | L (3) | Fase 2B; BR-04 recomendado |
-| **4C. Documentos del vendedor** | Carga, vínculos y gestión de archivos | L (3) | **BR-09** y revisión legal |
+| **4C. Documentos del vendedor (en pausa)** | Carga, vínculos y gestión de archivos | L (3) | Definición legal y **BR-09** |
 | **5A. Revisión de staff** | Cola, panel fijo, lista de revisión, atajos y moderación | L (3) | Fase 1; BR-05 para comparar versiones |
-| **5B. Documentos de staff** | Visor, resultados e historial | M (2) | 4C y BR-09 |
+| **5B. Documentos de staff (en pausa)** | Visor, resultados e historial | M (2) | 4C y BR-09 |
 | **6. Sitio público** | Nosotros, Eventos, legales, 404, errores, metadatos e imágenes OG | M (2) | Textos legales aprobados; BR-11 para imágenes OG |
 | **7A. Spots públicos** | `/comunidad`, `/spots` y `/spots/[slug]` | L (3) | Fases 1 y 2; BR-10 |
 | **7B. Spots de la cuenta** | `/cuenta/spots`, `/nuevo`, `/[id]/editar` y favoritos | L (3) | Fase 4A; BR-10 |
 | **7C. Spots en staff** | `/staff/spots` y `/staff/spots/[id]`, revisión y denuncias | M (2) | Fase 5A; BR-10 |
 
-**Orden recomendado:** 1 → 1.5 → 2B → 2A → 4A → 4B → 3 → 5A → 6. Propongo adelantar el detalle porque quien llega desde redes suele entrar directo a un auto. Las fases 4C y 5B empiezan cuando BR-09 esté listo. La Fase 7 empieza cuando el contrato de BR-10 sea estable y ya existan los patrones que necesita.
+**Orden aprobado (2026-11-30):** 1 → 1.5 → 2B → 2A → 4A → 4B → 3 → 5A → 6. El detalle va primero porque quien llega desde redes suele entrar directo a un auto. Las fases 4C y 5B están en pausa y no forman parte del lanzamiento. La Fase 7 empieza cuando el contrato de BR-10 sea estable y ya existan los patrones que necesita.
 
 ### Las pantallas de Spots usarán el sistema nuevo
 

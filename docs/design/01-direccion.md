@@ -1,7 +1,7 @@
 # Direcciones visuales para DRVN
 
 - **Fecha:** 2026-11-30
-- **Estado:** propuesta, pendiente de aprobación
+- **Estado:** aprobada la dirección A, «Archivo vivo» (2026-11-30). B y C quedan como referencia
 - **Base:** [00-auditoria.md](00-auditoria.md)
 
 ## Qué comparten las tres
@@ -249,9 +249,9 @@ De B tomaría la **galería a pantalla completa oscura**, ya incluida en A. De C
 
 Antes de aplicarla a todo el sitio, la Fase 1 mostraría en `/dev/ui` una tarjeta y un encabezado del detalle con tres casos: fotos horizontales, fotos verticales o con poca luz y un anuncio con datos incompletos. Las fotos deben tener permiso de uso. También conviene probarlos con 5 personas: ¿encuentran los defectos?, ¿entienden qué declaró el propietario?, ¿saben cómo contactarlo? Esta última pregunta solo se podrá probar cuando se defina el canal de contacto.
 
-## Decisiones para aprobar
+## Decisiones (2026-11-30)
 
-1. ¿A, B o C?
-2. Si es A, ¿aprobamos el contenido claro y el naranja `#B93815` para acciones?
-3. ¿Existe el logo en SVG y en versión oscura? A puede empezar sin ellos, porque usa el encabezado oscuro.
-4. ¿La marca se escribe «DRVN» en los textos y «drvn.mx» en el logo y el dominio? Es lo que propongo. «driven-mx» dejaría de usarse.
+1. Se aprobó la dirección A, con contenido claro, encabezado y galería en `tinta`, y `#B93815` para acciones.
+2. La marca se escribe «DRVN» en los textos y «drvn.mx» en el logo y el dominio. «driven-mx» se elimina en la Fase 1.5, junto con la actualización de las E2E.
+3. El PNG actual se usa sobre `tinta`. No se ha entregado un SVG ni una versión oscura.
+4. La Fase 1 agrega el sistema y `/dev/ui`. Las páginas actuales adoptan las fuentes nuevas, pero conservan sus colores y estructura hasta migrarse.

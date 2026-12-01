@@ -11,7 +11,7 @@ Las formas propuestas son un punto de partida; Codex define el esquema y los per
 | ID | Solicitud | Prioridad | Fase | Estado |
 |---|---|---|---|---|
 | BR-00 | Datos de ejemplo y acceso a la pila aislada | P1 | 1–2 | Nueva |
-| BR-01 | Contacto con el vendedor | P0 | 2B | Necesita decisión de producto |
+| BR-01 | Contacto con el vendedor | P0 | 2B | Canal aprobado; lista para definir el contrato |
 | BR-02 | Conservar el destino después del registro | P1 | 4A | Nueva |
 | BR-03 | Resultado de las acciones de conversación y moderación | P1 | 3 | Nueva |
 | BR-04 | Guardado estructurado de la ficha enriquecida | P1 | 4B | Nueva |
@@ -19,8 +19,8 @@ Las formas propuestas son un punto de partida; Codex define el esquema y los per
 | BR-06 | Datos completos y portada en el perfil | P1 | 2A | Nueva |
 | BR-07 | Variantes de imagen y caché segura | P1 | 2A y 2B | Nueva |
 | BR-08 | Catálogo filtrado y paginado | P1 | 2A | Nueva |
-| BR-09 | Documentos y comprobantes privados | P1 | 4C y 5B | Necesita decisión legal |
-| BR-10 | Contrato de Spots para la UI | P1 | 7 | Nueva |
+| BR-09 | Documentos y comprobantes privados | — | 4C y 5B | **En pausa; fuera del lanzamiento** |
+| BR-10 | Contrato de Spots para la UI | P1 | 7 | Cubierta en parte por `a211982`; faltan BR-10.1 a BR-10.10 |
 | BR-11 | Imagen para compartir cada anuncio | P2 | 6 | Nueva |
 | BR-12 | Encuadre, categoría y pie de foto | P2 | Posterior | Opcional |
 
@@ -42,7 +42,7 @@ Las formas propuestas son un punto de partida; Codex define el esquema y los per
 
 **Para qué:** «Contactar al vendedor» abre un perfil sin medios de contacto.
 
-**Decisión de producto:** elegir entre WhatsApp, un formulario con reenvío por correo, mensajes dentro de DRVN u otra opción. Recomendamos evaluar primero el **formulario con reenvío**, porque no muestra datos personales en la página. Si se elige WhatsApp, el vendedor debe dar su consentimiento explícito. Un número dentro de un enlace de WhatsApp queda a la vista de quien lo recibe.
+**Decisión (2026-11-30):** la v1 será un **formulario con reenvío por correo** y el comprador necesitará una cuenta. WhatsApp podría agregarse más adelante, solo con el consentimiento explícito del vendedor. Un número dentro de un enlace de WhatsApp queda a la vista de quien lo recibe.
 
 **Forma propuesta para el formulario:**
 
@@ -55,7 +55,7 @@ contactSeller({ listingId, message, idempotencyKey })
 contactAvailable: boolean
 ```
 
-**Condiciones:** comprobar en el servidor que el anuncio sigue publicado. No exponer el correo del vendedor. Incluir límites, protección contra spam, denuncias y registro mínimo. Definir si el comprador necesita una cuenta, cómo se compartiría su correo al responder y cuánto tiempo se guarda el mensaje. El envío real depende de que se valide el SMTP.
+**Condiciones:** comprobar en el servidor que el anuncio sigue publicado. No exponer el correo del vendedor. Incluir límites, protección contra spam, denuncias y registro mínimo. Exigir una sesión válida. Definir si al vendedor se le comparte el correo del comprador o se usa una dirección intermedia, y avisarlo **antes de enviar**. Definir también cómo se responde y cuánto tiempo se guarda el mensaje. El envío real depende de que se valide el SMTP.
 
 ## BR-02. Conservar el destino después del registro
 
@@ -186,6 +186,8 @@ getPublicCatalog({ q, brand, model, order, page, pageSize })
 
 ## BR-09. Documentos y comprobantes privados
 
+> **En pausa (2026-11-30).** No forma parte del lanzamiento. No implementar hasta tener una definición legal.
+
 **Para qué:** existe un bucket, pero falta el flujo para usarlo de forma segura. La propuesta de interfaz está en la [sección 8 de la auditoría](00-auditoria.md#8-documentos-y-comprobantes-privados-sin-ui).
 
 **Decisiones previas de producto y legal:** finalidad, documentos permitidos, aviso y consentimiento, acceso de staff, retención, eliminación, solicitudes de los titulares y significado de «revisado».
@@ -257,6 +259,40 @@ type OwnerDocument = {
 - `permissions` indica las acciones posibles, pero el servidor vuelve a comprobarlas.
 - La dirección debe corresponder a un lugar público. El mapa no forma parte del MVP. Aun sin mapa, hay que decidir si las coordenadas se publican.
 - Dar datos de ejemplo de cada estado, incluidos sin fotos, propuesta pendiente sobre un spot publicado, oculto y denunciado.
+
+### Comparación con `PHASE_7_API.md` (`a211982`)
+
+Se revisó el contrato y los tipos con commit, además de las políticas de lectura de la primera migración. No se probó el backend.
+
+**Ya está cubierto:** lista y detalle públicos, categorías, borradores, envío y revisión. También favoritos, denuncias, auditoría para staff, cola de revisión y errores con códigos. La versión publicada se conserva mientras se revisa otra. Las fotos se validan y se guardan sin EXIF ni GPS, con texto alternativo.
+
+| ID | Prioridad | Qué falta | Efecto en la UI | Propuesta |
+|---|---|---|---|---|
+| **BR-10.1** | P0 | El autor no puede leer el motivo de «cambios solicitados», «rechazado» u «oculto». `PrivateSpot` no lo incluye y `spot_audit` es solo para staff | El autor no sabe qué corregir | Agregar un mensaje para el autor a sus revisiones y ocultamientos. Debe ser **distinto de la nota interna**; no abrir la auditoría ni publicar notas anteriores |
+| **BR-10.2** | P0 | Una revisión nueva empieza sin fotos | Corregir un texto obliga a subir todas otra vez. Si no se suben, al aprobarla el spot podría quedarse sin fotos | Copiar los vínculos de las fotos publicadas a la revisión nueva, sin duplicar archivos, y proteger en la limpieza los que sigan en uso |
+| **BR-10.3** | P1 | `media` no incluye `width` ni `height` | No se puede reservar el espacio real en la galería. Las tarjetas sí pueden usar una proporción fija | Agregar ambos a las fotos públicas y privadas |
+| **BR-10.4** | P1 | Las URLs públicas vencen a los 120 s | Las fotos con carga diferida pueden fallar si alguien tarda en bajar. La caché también se aprovecha mal | Resolver junto con BR-07, sin ampliar el plazo antes de definir la revocación |
+| **BR-10.5** | P1 | Las listas no incluyen total ni indican si hay más resultados. No hay opciones de ciudad | No se puede mostrar «24 de 60» ni un filtro de ciudades confiable. `city` exige una coincidencia exacta | Devolver `{ items, total, nextOffset }` y las ciudades con spots visibles, con su región. Para saber si hay más resultados, mientras tanto se puede pedir un elemento extra, hasta 49 por página |
+| **BR-10.6** | P1 | No hay consulta de spots favoritos | Se pueden guardar, pero no hay dónde verlos | Agregar una consulta paginada de favoritos visibles, o dejar la lista fuera del MVP |
+| **BR-10.7** | P1 | Los errores no indican el campo. `SPOT_CONFLICT` puede significar slug usado, foto repetida o denuncia duplicada | No siempre se puede marcar el campo correcto | Agregar `fieldErrors` y códigos distintos para cada conflicto |
+| **BR-10.8** | P1 | No se puede cambiar el orden ni el texto alternativo de una foto. La portada tampoco está definida | Para corregirlos, hay que quitar la foto y volver a subirla | Agregar una operación atómica y confirmar que la portada es la de menor `sortOrder` |
+| **BR-10.9** | P1 | El límite es de 4 MiB y no se admite HEIC | Muchas fotos de celular pueden superar el límite. Además, es distinto al de los anuncios (10 MiB) | Evaluar una carga directa a una zona de cuarentena con validación posterior. Como alternativa, probar la reducción en el navegador; el servidor debe seguir validando |
+| **BR-10.10** | P1 | No hay datos de ejemplo. Tampoco se pueden descartar borradores ni archivar o retirar un spot propio | No se pueden revisar todos los estados y el autor no puede retirar su contenido | Agregar los datos a BR-00. Definir el retiro y la eliminación, incluida la retención |
+
+**Decisiones de producto:**
+
+- **Horario, enlace y normas:** aparecían en la propuesta de la Fase 7, pero no en el contrato. ¿Entran en el MVP? Mientras no existan, la UI no los mostrará.
+- **Novedades de `/comunidad`:** no tienen una fuente. Recomendación: empezar solo con spots recientes.
+- **Ubicación:** el contrato publica la dirección y las coordenadas. Se recomienda que staff confirme que el lugar es público antes de aprobarlo. La UI no mostrará un mapa en el MVP.
+- **Slug:** hoy lo elige el autor y el contrato no permite cambiarlo. Recomendación: generarlo a partir del título y resolver los duplicados en el servidor.
+
+**Otras notas para la UI:**
+
+- El contrato no incluye `permissions`. La UI puede mostrar acciones según el rol, el estado y `reviewer_id`, pero el servidor siempre decide.
+- Ninguna respuesta debe llegar a un componente cliente con más datos de los que necesita. Esto incluye `storage_path`, `actor_id` y los datos privados de las revisiones.
+- `next.config.ts` aumenta a 5 MB el límite de **todas** las Server Actions, no solo el de Spots. Codex debe confirmar que es intencional. Para fotos de hasta 4 MiB, conviene verificar también el límite de solicitudes del proveedor de hosting; un error ahí ocurriría antes de llegar a la acción.
+
+**Antes de la Fase 7:** resolver BR-10.1 y BR-10.2. Los demás puntos se pueden acordar por pantalla.
 
 ## BR-11. Imagen para compartir cada anuncio
 
