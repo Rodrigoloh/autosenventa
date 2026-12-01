@@ -11,7 +11,7 @@ export async function SiteHeader() {
   return (
     <header className="public-shell relative z-30">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4 lg:flex-nowrap lg:px-8 lg:py-5">
-        <Link href="/" className={`inline-flex min-h-11 shrink-0 items-center ${focusRing}`}><DrvnLogo /></Link>
+        <Link href="/" className={`-my-2.5 inline-flex min-h-11 shrink-0 items-center ${focusRing}`}><DrvnLogo /></Link>
         <nav aria-label="Principal" className="order-3 flex w-full items-center gap-5 overflow-x-auto border-t public-rule pt-3 text-[11px] font-semibold sm:gap-7 lg:order-none lg:w-auto lg:overflow-visible lg:border-0 lg:pt-0">
           <Link href="/autos" className="py-1 text-zinc-300 transition-colors hover:text-white">Explorar</Link>
           <Link href="/eventos" className="py-1 text-zinc-300 transition-colors hover:text-white">Eventos</Link>
