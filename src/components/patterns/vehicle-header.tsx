@@ -4,8 +4,10 @@ import { PhotoFrame } from "./photo-frame";
 import { UnbrokenName } from "./unbroken-name";
 
 /** Encabezado móvil del detalle. Lo que no se conozca se omite. */
-export function VehicleHeader({ photo, photoCount, galleryAction, eyebrow, brand, model, accent, price, facts = [], headingLevel = 1 }: {
+export function VehicleHeader({ photo, photoOrientation = "landscape", photoCount, galleryAction, eyebrow, brand, model, accent, price, facts = [], headingLevel = 1 }: {
   photo?: ReactNode;
+  /** Según el ancho y alto de la portada. Sin fotos se usa 4:3. */
+  photoOrientation?: "landscape" | "portrait";
   photoCount: number;
   galleryAction?: ReactNode;
   eyebrow?: string;
@@ -21,7 +23,7 @@ export function VehicleHeader({ photo, photoCount, galleryAction, eyebrow, brand
   return (
     <header>
       <div className="relative mx-3">
-        <PhotoFrame className="h-[min(440px,68svh)] min-h-80">{photo}</PhotoFrame>
+        <PhotoFrame className={photoOrientation === "portrait" ? "h-[min(440px,68svh)] min-h-80" : "aspect-[4/3]"}>{photo}</PhotoFrame>
         {photoCount > 0 ? (
           <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-3">
             <p className="etiqueta rounded-full bg-noche/90 px-3 py-2 text-dato">

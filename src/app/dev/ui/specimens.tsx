@@ -132,6 +132,24 @@ export function CardSpecimens() {
   );
 }
 
+export function EditorialCardSpecimen() {
+  const [car] = cars;
+  return (
+    <div className="max-w-sm">
+      <VehicleCard
+        format="editorial"
+        href="#detalle"
+        photo={samplePhoto(car)}
+        name={`${car.brand} ${car.model}`}
+        year={String(car.year)}
+        price={formatMxn(car.price)}
+        eyebrow="En portada"
+        facts={car.mileage ? [car.mileage] : []}
+      />
+    </div>
+  );
+}
+
 export function InventorySpecimen() {
   return (
     <InventoryList
@@ -159,6 +177,7 @@ export function DetailSpecimens() {
               <VehicleHeader
                 headingLevel={3}
                 photo={samplePhoto(car)}
+                photoOrientation={car.photo === "portrait-dark" ? "portrait" : "landscape"}
                 photoCount={car.photoCount}
                 galleryAction={<Button>Ver galería</Button>}
                 eyebrow={car.location}

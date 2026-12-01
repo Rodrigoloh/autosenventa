@@ -11,7 +11,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
 import { DialogDemo, PendingDemo, TabsDemo, ToastDemo } from "./demos";
-import { CardSpecimens, DetailSpecimens, InventorySpecimen } from "./specimens";
+import { CardSpecimens, DetailSpecimens, EditorialCardSpecimen, InventorySpecimen } from "./specimens";
 
 export const metadata: Metadata = { title: "Sistema de diseño", robots: { index: false, follow: false } };
 
@@ -152,7 +152,7 @@ export default function DesignSystemPage() {
           <SkeletonGroup label="Cargando autos…" className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {[0, 1, 2].map((item) => (
               <div key={item}>
-                <Skeleton className="aspect-[4/5]" />
+                <Skeleton className="aspect-[4/3]" />
                 <Skeleton className="mt-4 h-7 w-3/4" /><Skeleton className="mt-2 h-7 w-1/3" /><Skeleton className="mt-2 h-5 w-2/3" />
               </div>
             ))}
@@ -167,7 +167,12 @@ export default function DesignSystemPage() {
           </div>
         </Section>
 
-        <Section id="tarjetas" title="Tarjeta 4:5"><CardSpecimens /></Section>
+        <Section id="tarjetas" title="Tarjeta 4:3"><CardSpecimens /></Section>
+
+        <Section id="editorial" title="Tarjeta editorial 4:5">
+          <p className="max-w-[60ch] text-arena">Solo para espacios como «En portada», con el encuadre de BR-12. Aquí se recorta desde el centro.</p>
+          <EditorialCardSpecimen />
+        </Section>
 
         <Section id="inventario" title="Lista de inventario">
           <div className="grid gap-8 lg:grid-cols-[1fr_2fr] lg:gap-16">

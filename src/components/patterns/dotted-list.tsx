@@ -32,19 +32,27 @@ export function InventoryList({ items, className }: { items: InventoryItem[]; cl
   );
 }
 
-/** `null` significa que el propietario no dio el dato. */
+/** Hasta este largo, los valores van en mono mayúscula. Los más largos, en la fuente del texto. */
+const SHORT_VALUE_LENGTH = 14;
+
+/** Omite los datos que el propietario no dio (`null` o vacíos). */
 export function SpecSheet({ items, className }: {
   items: Array<{ label: string; value: string | null }>;
   className?: string;
 }) {
+  const known = items.flatMap(({ label, value }) => (value?.trim() ? [{ label, value: value.trim() }] : []));
+  if (!known.length) {
+    return <p className={cn("text-arena", className)}>El propietario aún no completa la ficha.</p>;
+  }
+
   return (
     <dl className={cn("border-t border-hueso", className)}>
-      {items.map((item) => (
+      {known.map((item) => (
         <div key={item.label} className={cn("py-3", rowClass)}>
           <dt className="shrink-0">{item.label}</dt>
           <Dots />
-          <dd className={cn("etiqueta min-w-0 text-right text-dato wrap-break-word", item.value ? "text-hueso" : "text-tabaco")}>
-            {item.value ?? "Sin información"}
+          <dd className={cn("min-w-0 text-right wrap-break-word", item.value.length <= SHORT_VALUE_LENGTH && "etiqueta text-dato")}>
+            {item.value}
           </dd>
         </div>
       ))}
