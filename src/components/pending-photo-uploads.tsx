@@ -30,7 +30,7 @@ export function PendingPhotoUploads({ uploads }: { uploads: PendingListingPhotoU
   return (
     <section className="border-y border-amber-700 bg-amber-50 p-5" aria-labelledby="pending-uploads-title">
       <h2 id="pending-uploads-title" className="text-xl font-black">Subidas pendientes</h2>
-      <p className="mt-1 text-sm text-amber-950">Estas reservas bloquean el envío hasta limpiarse.</p>
+      <p className="mt-1 text-sm text-amber-950">Cancela estas subidas para poder enviar tu anuncio.</p>
       <ul className="mt-4 space-y-3">
         {items.map((item) => (
           <li key={item.id} className="border border-amber-300 bg-white p-3 text-sm">

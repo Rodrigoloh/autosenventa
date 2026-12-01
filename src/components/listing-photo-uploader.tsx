@@ -58,7 +58,7 @@ export function ListingPhotoUploader({ listingId, initialAvailableSlots }: { lis
       message: `${failureMessage} ${cleanup.message}`,
       reservationId,
     });
-    setNotice("La reserva sigue pendiente. Reintenta la limpieza.");
+    setNotice("No pudimos cancelar esta subida. Elige «Reintentar limpieza».");
     router.refresh();
   }
 

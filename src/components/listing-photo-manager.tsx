@@ -84,7 +84,7 @@ export function ListingPhotoManager({ listingId, initialPhotos, remainingSlots }
   }
 
   async function deletePhoto(mediaId: string) {
-    if (busy || !window.confirm("¿Eliminar esta fotografía? El archivo privado también se borrará de Storage.")) return;
+    if (busy || !window.confirm("¿Eliminar esta fotografía? No podrás recuperarla.")) return;
     setBusy(mediaId);
     setMessage("Eliminando la fotografía…");
     const deletedWasCover = photos.find((photo) => photo.id === mediaId)?.isCover;
@@ -129,7 +129,7 @@ export function ListingPhotoManager({ listingId, initialPhotos, remainingSlots }
               {photo.signedUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={photo.signedUrl} alt={`Fotografía ${index + 1} del vehículo${photo.isCover ? ", portada" : ""}`} width={photo.width} height={photo.height} className="aspect-[4/3] h-auto w-full object-cover" />
-              ) : <div className="flex aspect-[4/3] items-center justify-center bg-stone-200 p-6 text-center text-sm font-bold text-stone-700">El archivo ya se eliminó. Completa el cierre en la base.</div>}
+              ) : <div className="flex aspect-[4/3] items-center justify-center bg-stone-200 p-6 text-center text-sm font-bold text-stone-700">Falta terminar de eliminar esta foto. Elige «Reintentar eliminación».</div>}
               <div className="space-y-3 p-3">
                 <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide">
                   <span>Foto {index + 1}</span>

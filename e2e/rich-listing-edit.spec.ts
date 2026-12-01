@@ -15,10 +15,10 @@ test("la ficha conserva datos ante una fila inválida y guarda todas las seccion
     await page.getByRole("button", { name: "Ingresar" }).click();
     await expect(page).toHaveURL(/\/cuenta$/);
     await page.goto(`/cuenta/anuncios/${id}/editar`);
-    if (!await page.locator('textarea[name="equipment"]').isVisible()) await page.getByText("Equipment, modificaciones y flaws", { exact: true }).click();
+    if (!await page.locator('textarea[name="equipment"]').isVisible()) await page.getByText("Equipamiento, modificaciones y defectos", { exact: true }).click();
     await page.locator('textarea[name="equipment"]').fill("Nuevo");
     await page.getByLabel("Número de llaves").fill("0");
-    if (!await page.locator('textarea[name="services"]').isVisible()) await page.getByText("Ownership e historia de servicio", { exact: true }).click();
+    if (!await page.locator('textarea[name="services"]').isVisible()) await page.getByText("Propiedad y servicios", { exact: true }).click();
     await page.locator('textarea[name="services"]').fill("2026-01-01 | inválido | Servicio | yes");
     await page.getByRole("button", { name: "Guardar ficha enriquecida" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "Los datos anteriores se conservaron" })).toBeVisible();
@@ -26,10 +26,10 @@ test("la ficha conserva datos ante una fila inválida y guarda todas las seccion
     expect((await admin.from("listing_documentation").select("keys_count").eq("listing_id", id).single()).data?.keys_count).toBe(2);
 
     // A failed navigation restores persisted values; enter the corrected payload.
-    if (!await page.locator('textarea[name="equipment"]').isVisible()) await page.getByText("Equipment, modificaciones y flaws", { exact: true }).click();
+    if (!await page.locator('textarea[name="equipment"]').isVisible()) await page.getByText("Equipamiento, modificaciones y defectos", { exact: true }).click();
     await page.locator('textarea[name="equipment"]').fill("Nuevo");
     await page.getByLabel("Número de llaves").fill("0");
-    if (!await page.locator('textarea[name="services"]').isVisible()) await page.getByText("Ownership e historia de servicio", { exact: true }).click();
+    if (!await page.locator('textarea[name="services"]').isVisible()) await page.getByText("Propiedad y servicios", { exact: true }).click();
     await page.locator('textarea[name="services"]').fill("2026-01-01 | 0 | Servicio | yes");
     await page.getByRole("button", { name: "Guardar ficha enriquecida" }).click();
     await expect(page.getByText("Ficha enriquecida guardada.", { exact: true })).toBeVisible();

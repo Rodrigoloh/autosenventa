@@ -24,7 +24,7 @@ export function ListingSubmissionPanel({ listingId, readinessCodes }: { listingI
   return (
     <section className="border-y py-8" aria-labelledby="submission-title">
       <h2 id="submission-title" className="text-2xl font-black tracking-tight">Preparación para revisión</h2>
-      <p className="mt-2 text-sm text-stone-600">La validación definitiva se repite en servidor al enviar.</p>
+      <p className="mt-2 text-sm text-stone-600">Revisaremos estos puntos otra vez cuando envíes el anuncio.</p>
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {READINESS_CATEGORIES.map((category) => {
           const missing = items.filter((item) => item.category === category);

@@ -113,14 +113,14 @@ export function ListingForm({ listing, categories, brands, models }: {
   return (
     <>
       <form action={formAction} onReset={(event) => event.preventDefault()} className="mt-10 space-y-10" noValidate>
-        <Section title="Identificación" description="Los catálogos activos provienen de Supabase.">
+        <Section title="Identificación" description="Cuéntanos qué auto es y dónde está.">
           <label className="block text-sm font-semibold">
             Categoría
             <select className={inputClass} name="category_id" defaultValue={listing.category_id ?? ""} disabled={!hasCategories} aria-invalid={errors.category_id?.length ? true : undefined}>
               <option value="">{hasCategories ? "Selecciona una categoría" : "No hay categorías activas disponibles"}</option>
               {categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
-            {!hasCategories ? <p className="mt-1 text-sm text-amber-800">No encontramos categorías activas. Revisa que la migración de taxonomías esté aplicada.</p> : null}
+            {!hasCategories ? <p className="mt-1 text-sm text-amber-800">No pudimos mostrar las categorías. Inténtalo más tarde.</p> : null}
             <FieldError errors={errors.category_id} />
           </label>
           <label className="block text-sm font-semibold">
@@ -137,7 +137,7 @@ export function ListingForm({ listing, categories, brands, models }: {
               <option value="">{hasBrands ? "Selecciona una marca" : "No hay marcas activas disponibles"}</option>
               {brands.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
-            {!hasBrands ? <p className="mt-1 text-sm text-amber-800">No encontramos marcas activas. Revisa que la migración de taxonomías esté aplicada.</p> : null}
+            {!hasBrands ? <p className="mt-1 text-sm text-amber-800">No pudimos mostrar las marcas. Inténtalo más tarde.</p> : null}
             <FieldError errors={errors.brand_id} />
           </label>
           <label className="block text-sm font-semibold">
@@ -156,7 +156,7 @@ export function ListingForm({ listing, categories, brands, models }: {
           <TextInput name="state_region" label="Estado" value={listing.state_region} errors={errors.state_region} />
         </Section>
 
-      <Section title="Datos comerciales" description="Importes y kilometraje se guardan sin valores negativos.">
+      <Section title="Datos comerciales" description="Indica el precio, el kilometraje y los colores.">
         <TextInput name="price_mxn" label="Precio en MXN" type="number" min={0} step="0.01" value={listing.price_mxn} errors={errors.price_mxn} />
         <TextInput name="mileage_km" label="Kilometraje" type="number" min={0} step="1" value={listing.mileage_km} errors={errors.mileage_km} />
         <TextInput name="exterior_color" label="Color exterior" value={listing.exterior_color} errors={errors.exterior_color} />
@@ -171,7 +171,7 @@ export function ListingForm({ listing, categories, brands, models }: {
         <TextInput name="engine" label="Motor" value={listing.engine} errors={errors.engine} />
       </Section>
 
-      <Section title="Historia del propietario" description="Estos textos son tuyos y se mantienen separados de la edición reservada para staff.">
+      <Section title="Historia del propietario" description="Cuenta su historia con tus palabras, también los detalles por atender.">
         <StoryField name="owner_description" label="Descripción general" value={listing.owner_description} errors={errors.owner_description} span />
         <StoryField name="ownership_history" label="Historia de propiedad" value={listing.ownership_history} errors={errors.ownership_history} />
         <StoryField name="maintenance_history" label="Historial de mantenimiento" value={listing.maintenance_history} errors={errors.maintenance_history} />
@@ -197,7 +197,7 @@ function DeleteDraftForm({ listingId }: { listingId: string }) {
   return (
     <form action={formAction} className="mt-10 border-t pt-8">
       <h2 className="text-lg font-black tracking-tight">Eliminar borrador</h2>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-600">Esta acción elimina el borrador privado, todas sus fotografías en Storage y sus relaciones guardadas.</p>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-600">Se eliminarán el borrador, sus fotos y toda la información que guardaste. No podrás recuperarlos.</p>
       <label className="mt-4 flex max-w-2xl items-start gap-3 text-sm font-semibold">
         <input className="mt-1" type="checkbox" name="confirm_delete" value="yes" />
         Confirmo que quiero eliminar este borrador.
