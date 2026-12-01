@@ -18,72 +18,96 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-accent: var(--accent);
-  --font-sans: var(--font-source-sans);
-  --font-display: var(--font-archivo);
+  --font-sans: var(--font-inter-tight);
+  --font-serif: var(--font-instrument-serif);
+  --font-mono: var(--font-dm-mono);
 }
 
 /*
- * Sistema «Archivo vivo». Los colores de :root y las clases public-*, driven-* y
- * editorial-kicker son del diseño anterior: se eliminan al migrar cada página.
+ * Sistema «Cromo» (docs/design/02-direccion-cromo.md). Los colores de :root y las clases
+ * public-*, driven-* y editorial-kicker son anteriores: se eliminan al migrar cada página.
  * tests/design-tokens.test.ts comprueba los contrastes; conserva los valores en hexadecimal.
  */
 @theme static {
-  --color-fondo: #f3f5f4;
-  --color-superficie: #ffffff;
-  --color-tinta: #15191c;
-  --color-tinta-elevada: #252b30;
-  --color-grafito: #56616a;
-  --color-niebla: #b7c0c6; /* Texto secundario sobre tinta */
-  --color-linea: #d5dbde; /* Separadores decorativos */
-  --color-borde: #77838b; /* Borde de controles: mínimo 3:1 */
+  --color-noche: #12110f;
+  --color-carbon: #1c1a17;
+  --color-grafito: #24221e; /* Marcadores de foto. Con texto arena, no tabaco (4.35:1) */
+  --color-linea: #2a2824;
+  --color-linea-fuerte: #3a3732; /* Botones secundarios */
+  --color-punteado: #4a4640;
+  --color-borde-control: #7a7368; /* Campos: linea-fuerte no llega a 3:1 */
 
-  --color-senal: #b93815; /* Solo acciones */
-  --color-senal-fuerte: #942a0d;
-  --color-bitacora: #2f6148; /* Historia y servicios; no significa «verificado» */
-  --color-bitacora-suave: #e5efe9;
-  --color-detalle: #855000; /* Defectos declarados; no es un error */
-  --color-detalle-suave: #f8eddc;
+  --color-hueso: #ece6da;
+  --color-arena: #b8b0a3;
+  --color-tabaco: #8c857a; /* Solo sobre noche o carbon */
+  --color-acento: #e2793f; /* Único lugar para cambiar el acento */
 
-  --color-exito: #1e6b3c;
-  --color-exito-suave: #e3f2e8;
-  --color-aviso: #755000;
-  --color-aviso-suave: #fbf0cf;
-  --color-peligro: #a3262a;
-  --color-peligro-suave: #fbe8e7;
+  --color-exito: #a3c29f;
+  --color-exito-suave: #1d261e;
+  --color-aviso: #ddbb78;
+  --color-aviso-suave: #2a2417;
+  --color-peligro: #f0958a;
+  --color-peligro-suave: #321d1a;
 
-  --color-foco: #15191c; /* .sobre-tinta lo cambia a blanco */
-
-  --text-nota: 0.8125rem;
+  --text-meta: 0.6875rem;
+  --text-meta--line-height: 1rem;
+  --text-dato: 0.75rem;
+  --text-dato--line-height: 1.125rem;
+  --text-nota: 0.875rem;
   --text-nota--line-height: 1.25rem;
   --text-cuerpo: 1rem;
-  --text-cuerpo--line-height: 1.625rem;
-  --text-guia: 1.125rem;
-  --text-guia--line-height: 1.75rem;
-  --text-titulo-s: 1.375rem;
-  --text-titulo-s--line-height: 1.75rem;
-  --text-titulo-m: 1.75rem;
-  --text-titulo-m--line-height: 2.125rem;
-  --text-titulo-l: 2.125rem;
-  --text-titulo-l--line-height: 2.5rem;
-  --text-titulo-xl: 3.25rem;
-  --text-titulo-xl--line-height: 3.5rem;
+  --text-cuerpo--line-height: 1.55;
+  --text-guia: 1.1875rem;
+  --text-guia--line-height: 1.5;
+  --text-nombre: 1.375rem;
+  --text-nombre--line-height: 1.25;
+  --text-titulo-xs: 1.625rem;
+  --text-titulo-xs--line-height: 1.15;
+  --text-titulo-s: 1.875rem;
+  --text-titulo-s--line-height: 1.05;
+  --text-precio: 2.25rem;
+  --text-precio--line-height: 1.1;
+  --text-titulo-m: 2.5rem;
+  --text-titulo-m--line-height: 1.05;
+  --text-titulo-l: 3rem;
+  --text-titulo-l--line-height: 1;
+  --text-titulo-xl: 3.5rem;
+  --text-titulo-xl--line-height: 1;
+  --text-modelo: 4rem;
+  --text-modelo--line-height: 0.95;
+  --text-portada: 5.75rem;
+  --text-portada--line-height: 0.98;
 
-  --radius-control: 0.375rem;
-  --shadow-flotante: 0 12px 32px rgb(21 25 28 / 0.22);
+  --radius-foto: 0.625rem;
+  --radius-panel: 0.875rem;
+  --shadow-flotante: 0 16px 40px rgb(0 0 0 / 0.5);
 }
 
 @utility titulo {
-  font-family: var(--font-display);
-  font-stretch: 112%;
-  font-weight: 680;
-  letter-spacing: -0.012em;
+  font-weight: 300;
+  letter-spacing: -0.04em;
   text-wrap: balance;
 }
 
-@utility sobre-tinta {
-  --color-foco: #ffffff;
-  background-color: var(--color-tinta);
-  color: #ffffff;
+/* Solo palabras o frases cortas, nunca párrafos ni controles. */
+@utility acento-serif {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+@utility etiqueta {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+@utility precio {
+  font-variant-numeric: tabular-nums;
+  font-weight: 300;
+  letter-spacing: -0.03em;
 }
 
 /* En la capa base para que las utilidades de Tailwind puedan sobrescribirlas. */

@@ -70,9 +70,9 @@ function ToastMessage({ toast, onDismiss }: { toast: ToastItem; onDismiss: (id: 
       onPointerLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
-      className="sobre-tinta pointer-events-auto flex items-center gap-3 rounded-control py-2 pr-2 pl-4 text-cuerpo shadow-flotante"
+      className="pointer-events-auto flex items-center gap-3 rounded-panel border border-linea-fuerte bg-carbon text-hueso py-2 pr-2 pl-4 text-cuerpo shadow-flotante"
     >
-      <Icon className="size-5 shrink-0" aria-hidden="true" />
+      <Icon className={toast.tone === "error" ? "size-5 shrink-0 text-peligro" : "size-5 shrink-0 text-exito"} aria-hidden="true" />
       <p className="min-w-0 flex-1 wrap-break-word">{toast.message}</p>
       <Button variant="ghost" size="icon" aria-label="Cerrar aviso" onClick={() => onDismiss(toast.id)}>
         <X aria-hidden="true" />

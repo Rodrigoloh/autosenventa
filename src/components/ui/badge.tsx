@@ -3,23 +3,21 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex w-fit items-center gap-1.5 rounded-control px-2 py-1 text-nota font-semibold [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex w-fit items-center gap-1.5 rounded-full border px-3 py-1 text-nota font-medium [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       tone: {
-        neutral: "bg-linea text-tinta",
-        history: "bg-bitacora-suave text-bitacora",
-        disclosure: "bg-detalle-suave text-detalle",
-        success: "bg-exito-suave text-exito",
-        warning: "bg-aviso-suave text-aviso",
-        danger: "bg-peligro-suave text-peligro",
+        neutral: "border-linea-fuerte text-arena",
+        success: "border-transparent bg-exito-suave text-exito",
+        warning: "border-transparent bg-aviso-suave text-aviso",
+        danger: "border-transparent bg-peligro-suave text-peligro",
       },
     },
     defaultVariants: { tone: "neutral" },
   },
 );
 
-/** El texto debe entenderse sin el color. `history` no significa «verificado». */
+/** Estado de un trámite, no del auto. El texto debe entenderse sin el color. */
 export function Badge({ tone, className, ...props }: ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
   return <span {...props} className={cn(badgeVariants({ tone }), className)} />;
 }

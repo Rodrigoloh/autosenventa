@@ -48,14 +48,14 @@ function DialogBase({ open, onClose, title, description, children, footer, class
         pressedBackdrop.current = false;
       }}
       className={cn(
-        "flex-col overflow-hidden overscroll-contain bg-superficie p-0 text-tinta shadow-flotante open:flex backdrop:bg-tinta/65",
+        "flex-col overflow-hidden overscroll-contain bg-noche p-0 font-sans text-hueso shadow-flotante ring-1 ring-linea-fuerte scheme-dark open:flex backdrop:bg-black/70",
         className,
       )}
     >
       <header className="flex shrink-0 items-start justify-between gap-4 border-b border-linea py-3 pl-5 pr-3">
         <div className="min-w-0 py-2">
-          <h2 id={`${id}-titulo`} className="titulo text-titulo-s">{title}</h2>
-          {description ? <p id={`${id}-descripcion`} className="mt-1 text-cuerpo text-grafito">{description}</p> : null}
+          <h2 id={`${id}-titulo`} className="titulo text-titulo-xs">{title}</h2>
+          {description ? <p id={`${id}-descripcion`} className="mt-1 text-cuerpo text-arena">{description}</p> : null}
         </div>
         <Button variant="ghost" size="icon" aria-label="Cerrar" className="shrink-0" onClick={() => ref.current?.close()}>
           <X aria-hidden="true" />
@@ -72,7 +72,7 @@ function DialogBase({ open, onClose, title, description, children, footer, class
 }
 
 export function Modal(props: DialogProps) {
-  return <DialogBase {...props} className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg rounded-control" />;
+  return <DialogBase {...props} className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg rounded-panel" />;
 }
 
 /** Panel inferior en el celular y lateral desde 640 px. */
@@ -80,7 +80,7 @@ export function Sheet(props: DialogProps) {
   return (
     <DialogBase
       {...props}
-      className="mx-0 mt-auto mb-0 max-h-[88dvh] w-full max-w-none rounded-t-control sm:my-0 sm:mr-0 sm:ml-auto sm:h-dvh sm:max-h-none sm:w-md sm:rounded-none"
+      className="mx-0 mt-auto mb-0 max-h-[88dvh] w-full max-w-none rounded-t-panel sm:my-0 sm:mr-0 sm:ml-auto sm:h-dvh sm:max-h-none sm:w-md sm:rounded-none"
     />
   );
 }

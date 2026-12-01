@@ -1,3 +1,3 @@
-/** Anillo de foco compartido. Dentro de `.sobre-tinta`, --color-foco cambia a blanco. */
+/** Contorno hueso con separación noche, para que también se vea sobre fotos claras. */
 export const focusRing =
-  "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foco";
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hueso focus-visible:ring-2 focus-visible:ring-noche";

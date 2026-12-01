@@ -3,7 +3,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { SITE_NAME } from "@/lib/constants";
 import { getViewer } from "@/lib/auth";
-import { archivo, sourceSans } from "./fonts";
+import { dmMono, instrumentSerif, interTight } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -21,7 +21,7 @@ export default async function RootLayout({
   return (
     <html
       lang="es-MX"
-      className={`${sourceSans.variable} ${archivo.variable} h-full antialiased`}
+      className={`${interTight.variable} ${instrumentSerif.variable} ${dmMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-stone-50 text-stone-950">
         <SiteHeader />

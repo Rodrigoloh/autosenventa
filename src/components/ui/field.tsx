@@ -27,11 +27,11 @@ export function Field({ id, label, hint, error, required = false, className, chi
   return (
     <FieldContext value={{ id: controlId, describedBy, invalid: Boolean(error), required }}>
       <div className={cn("grid min-w-0 content-start gap-1.5", className)}>
-        <label htmlFor={controlId} className="text-cuerpo font-semibold text-tinta">{label}</label>
-        {hint ? <p id={hintId} className="text-nota text-grafito">{hint}</p> : null}
+        <label htmlFor={controlId} className="text-cuerpo font-medium text-hueso">{label}</label>
+        {hint ? <p id={hintId} className="text-nota text-arena">{hint}</p> : null}
         {children}
         {error ? (
-          <p id={errorId} className="flex items-start gap-1.5 text-nota font-semibold text-peligro">
+          <p id={errorId} className="flex items-start gap-1.5 text-nota font-medium text-peligro">
             <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}
           </p>
         ) : null}
@@ -54,8 +54,8 @@ function useControlProps(props: ControlProps) {
 
 // 16 px como mínimo: con menos, Safari en iOS acerca la página al enfocar el campo.
 const controlClass = [
-  "min-h-11 w-full min-w-0 rounded-control border border-borde bg-superficie px-3 py-2 text-cuerpo text-tinta",
-  "placeholder:text-grafito hover:border-tinta disabled:cursor-not-allowed disabled:bg-fondo disabled:text-grafito",
+  "min-h-11 w-full min-w-0 rounded-foto border border-borde-control bg-carbon px-3.5 py-2 text-cuerpo text-hueso scheme-dark",
+  "placeholder:text-tabaco hover:border-arena disabled:cursor-not-allowed disabled:border-linea-fuerte disabled:text-tabaco",
   "aria-invalid:border-2 aria-invalid:border-peligro",
   focusRing,
 ];

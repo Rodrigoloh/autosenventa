@@ -24,12 +24,12 @@ function contrast(a: string, b: string) {
 }
 
 const textPairs = [
-  ...["tinta", "grafito", "senal", "senal-fuerte", "bitacora", "detalle", "exito", "aviso", "peligro"]
-    .flatMap((color) => [[color, "fondo"], [color, "superficie"]]),
-  ...["bitacora", "detalle", "exito", "aviso", "peligro"].map((color) => [color, `${color}-suave`]),
-  ...["bitacora", "detalle", "exito", "aviso", "peligro"].map((color) => ["tinta", `${color}-suave`]),
-  ["superficie", "tinta"], ["superficie", "tinta-elevada"],
-  ["niebla", "tinta"], ["niebla", "tinta-elevada"],
+  ...["hueso", "arena", "acento", "exito", "aviso", "peligro"]
+    .flatMap((color) => ["noche", "carbon", "grafito"].map((background) => [color, background])),
+  ["tabaco", "noche"], ["tabaco", "carbon"],
+  ...["exito", "aviso", "peligro"].flatMap((color) => [[color, `${color}-suave`], ["hueso", `${color}-suave`], ["arena", `${color}-suave`]]),
+  // Texto oscuro sobre botones claros
+  ["noche", "hueso"], ["noche", "acento"], ["noche", "peligro"],
 ];
 
 test("los tokens de texto cumplen contraste AA (4.5:1)", () => {
@@ -40,13 +40,13 @@ test("los tokens de texto cumplen contraste AA (4.5:1)", () => {
 });
 
 test("los bordes de controles y el foco cumplen 3:1", () => {
-  for (const [color, background] of [["borde", "fondo"], ["borde", "superficie"], ["foco", "fondo"], ["foco", "superficie"]]) {
+  for (const [color, background] of [["borde-control", "noche"], ["borde-control", "carbon"], ["hueso", "noche"], ["hueso", "carbon"]]) {
     const ratio = contrast(color, background);
     assert.ok(ratio >= 3, `${color} sobre ${background}: ${ratio.toFixed(2)}:1`);
   }
 });
 
 test("cn conserva a la vez el tamaño y el color de los tokens", () => {
-  assert.equal(cn("text-nota text-grafito", "text-tinta"), "text-nota text-tinta");
-  assert.equal(cn("text-nota text-grafito", "text-cuerpo"), "text-grafito text-cuerpo");
+  assert.equal(cn("text-nota text-arena", "text-hueso"), "text-nota text-hueso");
+  assert.equal(cn("text-nota text-arena", "text-cuerpo"), "text-arena text-cuerpo");
 });

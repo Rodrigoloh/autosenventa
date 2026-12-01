@@ -48,11 +48,11 @@ export function Tabs({ label, items, defaultTab, className }: {
               onClick={() => setSelected(item.id)}
               onKeyDown={(event) => handleKeyDown(event, index)}
               className={cn(
-                "min-h-11 shrink-0 border-b-3 px-4 py-2 text-cuerpo font-semibold",
-                active ? "border-tinta text-tinta" : "border-transparent text-grafito hover:text-tinta",
+                "min-h-11 shrink-0 border-b px-4 py-2 text-cuerpo",
+                active ? "border-hueso text-hueso" : "border-transparent text-arena hover:text-hueso",
                 focusRing,
                 // Hacia adentro: la lista con desplazamiento recortaría el anillo.
-                "focus-visible:-outline-offset-3",
+                "focus-visible:-outline-offset-2 focus-visible:ring-0",
               )}
             >
               {item.label}

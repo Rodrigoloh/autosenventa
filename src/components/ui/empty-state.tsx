@@ -12,10 +12,10 @@ export function EmptyState({ title, description, icon, actions, headingLevel = 2
 }) {
   const Heading = `h${headingLevel}` as const;
   return (
-    <section className={cn("grid content-start justify-items-start gap-3 py-8 text-tinta", className)}>
-      {icon ? <div aria-hidden="true" className="text-grafito [&_svg]:size-8">{icon}</div> : null}
-      <Heading className="titulo text-titulo-s">{title}</Heading>
-      <p className="max-w-[60ch] text-cuerpo text-grafito">{description}</p>
+    <section className={cn("grid content-start justify-items-start gap-3 py-8 text-hueso", className)}>
+      {icon ? <div aria-hidden="true" className="text-arena [&_svg]:size-7 [&_svg]:stroke-[1.5]">{icon}</div> : null}
+      <Heading className="titulo text-titulo-xs">{title}</Heading>
+      <p className="max-w-[60ch] text-cuerpo text-arena">{description}</p>
       {actions ? <div className="mt-2 flex flex-wrap gap-3">{actions}</div> : null}
     </section>
   );

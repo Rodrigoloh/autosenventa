@@ -5,8 +5,11 @@ import { extendTailwindMerge } from "tailwind-merge";
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
-      text: ["nota", "cuerpo", "guia", "titulo-s", "titulo-m", "titulo-l", "titulo-xl"],
-      radius: ["control"],
+      text: [
+        "meta", "dato", "nota", "cuerpo", "guia", "nombre", "precio", "modelo", "portada",
+        "titulo-xs", "titulo-s", "titulo-m", "titulo-l", "titulo-xl",
+      ],
+      radius: ["foto", "panel"],
       shadow: ["flotante"],
     },
   },

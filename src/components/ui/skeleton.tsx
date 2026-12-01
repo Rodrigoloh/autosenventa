@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 /** Dale el tamaño del contenido final para evitar saltos. */
 export function Skeleton({ className, ...props }: ComponentProps<"div">) {
   return (
-    <div {...props} aria-hidden="true" className={cn("rounded-control bg-linea motion-safe:animate-pulse", className)} />
+    <div {...props} aria-hidden="true" className={cn("rounded-foto bg-grafito motion-safe:animate-pulse", className)} />
   );
 }
 
