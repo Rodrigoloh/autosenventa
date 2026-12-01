@@ -21,11 +21,11 @@ type PublicListing = {
 };
 
 function Detail({ label, value }: { label: string; value: React.ReactNode }) {
-  return <div className="flex items-baseline justify-between gap-4 border-b public-rule py-2.5"><dt className="text-xs text-zinc-500">{label}</dt><dd className="text-right text-xs font-medium text-zinc-300">{value || "—"}</dd></div>;
+  return <div className="flex items-baseline justify-between gap-4 border-b public-rule py-2.5"><dt className="text-xs text-zinc-400">{label}</dt><dd className="text-right text-xs font-medium text-zinc-300">{value || "—"}</dd></div>;
 }
 
 function Story({ title, body }: { title: string; body: string | null }) {
-  return <section className="border-t public-rule py-7"><h2 className="text-sm font-bold tracking-tight text-zinc-100">{title}</h2><p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-zinc-500">{body || "Sin información."}</p></section>;
+  return <section className="border-t public-rule py-7"><h2 className="text-sm font-bold tracking-tight text-zinc-100">{title}</h2><p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-zinc-400">{body || "Sin información."}</p></section>;
 }
 
 export default async function AutoPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -52,7 +52,7 @@ export default async function AutoPage({ params }: { params: Promise<{ slug: str
       </div>
     </>} />
     <div className={`mx-3 grid border-x border-b public-rule bg-black/20 sm:mx-4 ${hasHistory ? "lg:grid-cols-[1.05fr_1fr_1.15fr]" : "lg:grid-cols-2"}`}>
-      {hasHistory ? <section className="public-rule p-6 lg:border-r"><p className="editorial-kicker">Historia</p>{listing.owner_description ? <p className="mt-5 whitespace-pre-wrap text-sm leading-6 text-zinc-400">{listing.owner_description}</p> : null}{listing.ownership_history ? <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-zinc-500">{listing.ownership_history}</p> : null}</section> : null}
+      {hasHistory ? <section className="public-rule p-6 lg:border-r"><p className="editorial-kicker">Historia</p>{listing.owner_description ? <p className="mt-5 whitespace-pre-wrap text-sm leading-6 text-zinc-400">{listing.owner_description}</p> : null}{listing.ownership_history ? <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-zinc-400">{listing.ownership_history}</p> : null}</section> : null}
       <section className="border-t public-rule p-6 lg:border-r lg:border-t-0"><p className="editorial-kicker">Detalles</p><dl className="mt-3"><Detail label="Año" value={listing.year} /><Detail label="Kilometraje" value={listing.mileage_km === null ? null : `${new Intl.NumberFormat("es-MX").format(listing.mileage_km)} km`} /><Detail label="Transmisión" value={listing.transmission} /><Detail label="Combustible" value={listing.fuel_type} /><Detail label="Ubicación" value={[listing.city, listing.state_region].filter(Boolean).join(", ")} /></dl></section>
       <section className="border-t public-rule p-6 lg:border-t-0"><p className="editorial-kicker">Especificaciones</p><dl className="mt-3"><Detail label="Tracción" value={listing.drivetrain} /><Detail label="Motor" value={listing.engine} /><Detail label="Carrocería" value={listing.body_style} /><Detail label="Exterior" value={listing.exterior_color} /><Detail label="Interior" value={listing.interior_color} /></dl><Link href={`/u/${listing.owner_username}`} className="mt-5 flex min-h-11 items-center justify-between rounded-sm border border-[color-mix(in_srgb,var(--driven-green)_45%,transparent)] bg-[color-mix(in_srgb,var(--driven-green)_14%,transparent)] px-4 text-xs font-semibold uppercase tracking-[0.12em] text-zinc-200 transition hover:bg-[color-mix(in_srgb,var(--driven-green)_25%,transparent)]">Ver perfil del vendedor <span aria-hidden="true">→</span></Link></section>
     </div>

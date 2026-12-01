@@ -98,7 +98,7 @@ export function UserMenu({ username, displayName, role }: UserMenuProps) {
         >
           <p className="font-black">{username ? `@${username}` : "Usuario sin username"}</p>
           {displayName ? <p className="text-sm text-zinc-400">{displayName}</p> : null}
-          <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-zinc-500">{roleLabels[role]}</p>
+          <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400">{roleLabels[role]}</p>
           <div className="mt-4 flex flex-col gap-3 border-t public-rule pt-4">
             <Link role="menuitem" href="/cuenta" onClick={() => setOpen(false)} className="hover:text-orange-400">Mi cuenta</Link>
             {role !== "user" ? <Link role="menuitem" href="/staff" onClick={() => setOpen(false)} className="hover:text-orange-400">Panel staff</Link> : null}

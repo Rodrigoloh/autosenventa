@@ -16,13 +16,13 @@ export async function SiteHeader() {
           <Link href="/autos" className="py-1 text-zinc-300 transition-colors hover:text-white">Explorar</Link>
           <Link href="/eventos" className="py-1 text-zinc-300 transition-colors hover:text-white">Eventos</Link>
           <Link href="/nosotros" className="py-1 text-zinc-300 transition-colors hover:text-white">Nosotros</Link>
-          <Link href={sellHref} className="inline-flex min-h-9 shrink-0 items-center rounded-md bg-orange-600 px-4 font-bold text-white transition-colors hover:bg-orange-500">Vende tu auto</Link>
+          <Link href={sellHref} className="inline-flex min-h-9 shrink-0 items-center rounded-md bg-hueso text-noche px-4 font-bold transition-colors hover:bg-hueso/90">Vende tu auto</Link>
         </nav>
         <div className="order-4 flex w-full items-center gap-2.5 lg:order-none lg:ml-auto lg:w-auto">
-        <form action="/autos" role="search" className="flex h-9 min-w-0 flex-1 items-center rounded-md border public-rule bg-black/20 sm:max-w-64 lg:w-56 lg:flex-none xl:w-64">
-          <Search className="ml-3 size-4 shrink-0 text-zinc-500" aria-hidden="true" />
+        <form action="/autos" role="search" className="flex h-9 min-w-0 flex-1 items-center rounded-md border border-borde-control bg-black/20 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-hueso sm:max-w-64 lg:w-56 lg:flex-none xl:w-64">
+          <Search className="ml-3 size-4 shrink-0 text-zinc-400" aria-hidden="true" />
           <label className="sr-only" htmlFor="global-search">Buscar autos</label>
-          <input id="global-search" name="q" placeholder="Buscar autos" className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-xs text-white outline-none placeholder:text-zinc-600" />
+          <input id="global-search" name="q" placeholder="Buscar autos" className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-xs text-white outline-none placeholder:text-zinc-400" />
           <button aria-label="Buscar" className="grid h-full w-9 shrink-0 place-items-center border-l public-rule text-zinc-400 transition-colors hover:text-white"><Search className="size-3.5" aria-hidden="true" /></button>
         </form>
         <div className="shrink-0 text-xs font-semibold">

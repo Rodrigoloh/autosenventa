@@ -62,12 +62,12 @@ export function ListingPhotoGallery({ photos, remainingSlots, showCapacity = tru
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(4,5,4,.92)_0%,rgba(4,5,4,.62)_31%,rgba(4,5,4,.08)_63%),linear-gradient(to_top,rgba(4,5,4,.5)_0%,transparent_38%)]" />
         {overlay ? <div className="pointer-events-none absolute inset-0 flex items-end p-5 sm:p-8 lg:items-center lg:p-12 [&_a]:pointer-events-auto">{overlay}</div> : null}
       </div>
-      <div className="p-3 sm:p-4"><div className="mb-3 flex items-center justify-between"><h2 className="editorial-kicker">Galería</h2><p className="text-[10px] uppercase tracking-[0.12em] text-zinc-500">{visiblePhotos.length} {visiblePhotos.length === 1 ? "fotografía" : "fotografías"}</p></div>{galleryPhotos.length ? <ol className="grid grid-cols-2 gap-1 sm:grid-cols-4">
+      <div className="p-3 sm:p-4"><div className="mb-3 flex items-center justify-between"><h2 className="editorial-kicker">Galería</h2><p className="text-[10px] uppercase tracking-[0.12em] text-zinc-400">{visiblePhotos.length} {visiblePhotos.length === 1 ? "fotografía" : "fotografías"}</p></div>{galleryPhotos.length ? <ol className="grid grid-cols-2 gap-1 sm:grid-cols-4">
         {galleryPhotos.map((photo, index) => <li key={photo.id} className="group relative aspect-[4/3] overflow-hidden rounded-sm bg-zinc-900"><button type="button" aria-label={`Abrir fotografía ${index + 1}`} onClick={(event) => openLightbox(index,event.currentTarget)} className="absolute inset-0">
           <img src={photo.signedUrl!} alt={`Fotografía ${index + 1} del vehículo`} width={photo.width} height={photo.height} className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]" />
           <span className="absolute bottom-2 left-2 text-[10px] font-mono text-white/80">{String(index + 1).padStart(2, "0")}</span>
         </button></li>)}
-      </ol> : <p className="border-t public-rule py-4 text-xs text-zinc-600">Las fotografías estarán disponibles próximamente.</p>}</div>
+      </ol> : <p className="border-t public-rule py-4 text-xs text-zinc-400">Las fotografías estarán disponibles próximamente.</p>}</div>
       {lightbox}
     </section>;
   }

@@ -68,8 +68,8 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
         </div>
       </header>
       <section className="py-16 lg:py-20">
-        <div className="mb-9 flex flex-wrap items-end justify-between gap-4"><div><p className="editorial-kicker !text-orange-500">Garage público</p><h2 className="mt-2 text-2xl font-bold tracking-tight">Autos publicados</h2></div><p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">{publicListings.length} {publicListings.length === 1 ? "publicación" : "publicaciones"}</p></div>
-        {publicListings.length ? <PublicListingGrid listings={publicListings} /> : <p className="border-y public-rule py-10 text-sm text-zinc-500">Este usuario todavía no tiene autos publicados.</p>}
+        <div className="mb-9 flex flex-wrap items-end justify-between gap-4"><div><p className="editorial-kicker !text-orange-500">Garage público</p><h2 className="mt-2 text-2xl font-bold tracking-tight">Autos publicados</h2></div><p className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">{publicListings.length} {publicListings.length === 1 ? "publicación" : "publicaciones"}</p></div>
+        {publicListings.length ? <PublicListingGrid listings={publicListings} /> : <p className="border-y public-rule py-10 text-sm text-zinc-400">Este usuario todavía no tiene autos publicados.</p>}
       </section>
     </div>
   </main>;

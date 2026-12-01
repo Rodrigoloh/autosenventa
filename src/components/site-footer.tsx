@@ -17,13 +17,13 @@ export function SiteFooter({ sellHref }: { sellHref: string }) {
       <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <Link href="/" className={`inline-flex min-h-11 items-center ${focusRing}`}><DrvnLogo /></Link>
-          <p className="mt-3 max-w-xs text-sm leading-6 text-zinc-500">Autos interesantes, publicados por quienes los conocen mejor.</p>
+          <p className="mt-3 max-w-xs text-sm leading-6 text-zinc-400">Autos interesantes, publicados por quienes los conocen mejor.</p>
         </div>
         <FooterGroup title="Qué es" links={[{ href: "/nosotros", label: "Nosotros" }, { href: "/autos", label: "Explorar autos" }, { href: "/eventos", label: "Eventos" }]} />
         <FooterGroup title="Vendedores" links={[{ href: sellHref, label: "Vende tu auto" }, { href: "/cuenta/anuncios", label: "Mis anuncios" }, { href: "/nosotros#vendedores", label: "Cómo publicar" }]} />
         <FooterGroup title="Links de ayuda" links={[{ href: "/nosotros#ayuda", label: "Preguntas frecuentes" }, { href: "mailto:ayuda@drvn.mx", label: "Contacto" }, { href: "/nosotros#seguridad", label: "Seguridad" }]} />
       </div>
-      <div className="mt-12 flex flex-col gap-4 border-t public-rule pt-6 text-[11px] text-zinc-600 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-12 flex flex-col gap-4 border-t public-rule pt-6 text-[11px] text-zinc-400 sm:flex-row sm:items-center sm:justify-between">
         <p>© {new Date().getFullYear()} DRVN</p>
         <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2"><Link href="/terminos" className="hover:text-zinc-300">Términos de uso</Link><Link href="/privacidad" className="hover:text-zinc-300">Privacidad</Link><a href="mailto:ayuda@drvn.mx" className="hover:text-zinc-300">Contacto</a></nav>
       </div>
@@ -32,5 +32,5 @@ export function SiteFooter({ sellHref }: { sellHref: string }) {
 }
 
 function FooterGroup({ title, links }: { title: string; links: { href: string; label: string }[] }) {
-  return <section><h2 className="text-xs font-bold uppercase tracking-[0.16em] text-zinc-200">{title}</h2><ul className="mt-5 space-y-3 text-sm text-zinc-500">{links.map((link) => <li key={link.href}><Link href={link.href} className="transition-colors hover:text-white">{link.label}</Link></li>)}</ul></section>;
+  return <section><h2 className="text-xs font-bold uppercase tracking-[0.16em] text-zinc-200">{title}</h2><ul className="mt-5 space-y-3 text-sm text-zinc-400">{links.map((link) => <li key={link.href}><Link href={link.href} className="transition-colors hover:text-white">{link.label}</Link></li>)}</ul></section>;
 }
