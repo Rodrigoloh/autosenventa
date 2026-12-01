@@ -18,5 +18,5 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         : params.error
           ? { text: "No fue posible iniciar sesión con esos datos.", kind: "error" as const }
           : undefined;
-  return <AuthForm title="Iniciar sesión" action={signIn} submitLabel="Ingresar" footer={{ href: "/recuperar-password", label: "Olvidé mi contraseña" }} message={message} hidden={requestedNext ? { next: requestedNext } : undefined} />;
+  return <AuthForm title="Iniciar sesión" action={signIn} submitLabel="Ingresar" footer={{ href: "/recuperar-password", label: "Olvidé mi contraseña" }} message={message} prompt={{ text: "¿Todavía no tienes cuenta?", href: "/registro", label: "Crear cuenta" }} hidden={requestedNext ? { next: requestedNext } : undefined} />;
 }

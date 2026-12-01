@@ -67,7 +67,7 @@ test("marketplace público descubre únicamente publicaciones y conserva el fluj
     await expect(page).toHaveURL(new RegExp(`/autos/${searchable.id}$`));
     await expect(page.getByRole("heading", { name: new RegExp(`${model.brands.name} ${model.name}`) })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Galería" })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Contactar al vendedor/ })).toHaveAttribute("href", `/u/${owner.username}`);
+    await expect(page.getByRole("link", { name: /Ver perfil del vendedor/ })).toHaveAttribute("href", `/u/${owner.username}`);
     await expect(page.getByRole("contentinfo").getByRole("link", { name: "drvn.mx" })).toBeVisible();
 
     await page.getByRole("link", { name: "Nosotros" }).first().click();
@@ -83,6 +83,7 @@ test("marketplace público descubre únicamente publicaciones y conserva el fluj
     await sell.click();
     await expect(page).toHaveURL(/\/login\?next=%2Fcuenta%2Fanuncios%2Fnuevo$/);
     await expect(page.locator('input[name="next"]')).toHaveValue("/cuenta/anuncios/nuevo");
+    await expect(page.getByRole("link", { name: "Crear cuenta", exact: true })).toHaveAttribute("href", "/registro");
     await page.getByLabel("Correo").fill(owner.email);
     await page.getByLabel("Contraseña").fill(owner.password);
     await page.getByRole("button", { name: "Ingresar" }).click();
