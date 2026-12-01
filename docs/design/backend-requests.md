@@ -22,9 +22,9 @@ Las formas propuestas son un punto de partida; Codex define el esquema y los per
 | BR-09 | Documentos y comprobantes privados | — | 4C y 5B | **En pausa; fuera del lanzamiento** |
 | BR-10 | Contrato de Spots para la UI | P1 | 7 | Cubierta en parte por `a211982`; faltan BR-10.1 a BR-10.10 |
 | BR-11 | Imagen para compartir cada anuncio | P2 | 6 | Nueva |
-| BR-12 | Encuadre (P1); categoría y pie de foto (P2) | P1 / P2 | 2A y 2B | El encuadre sube de prioridad con Cromo |
-| BR-13 | Número público de anuncio | P2 | 2A y 2B | Nueva; necesita decisión de producto |
-| BR-14 | Cita del propietario | P2 | 2B y 4B | Nueva; necesita decisión de producto |
+| BR-12 | Encuadre (P1); categoría y pie de foto (P2) | P1 / P2 | 2A | Encuadre para espacios editoriales y la portada 21:9 |
+| BR-13 | Número público de anuncio | — | — | **Descartada por ahora; no implementar** |
+| BR-14 | Cita del propietario | P2 | 2B y 4B | **Aprobada** |
 | BR-15 | Fecha y color en los datos públicos | P2 | 2A y 2B | Nueva |
 
 ## BR-00. Datos de ejemplo y acceso a la pila aislada
@@ -307,7 +307,7 @@ Se revisó el contrato y los tipos con commit, además de las políticas de lect
 
 ## BR-12. Encuadre, categoría y pie de foto
 
-> **Actualización (2026-11-30):** Cromo usa tarjetas 4:5 y una portada de home en 21:9. Al recortar a 4:5 una foto horizontal de 3:2 se conserva cerca del **53 % del ancho**, y el auto puede quedar cortado. En una foto vertical de 2:3, el recorte a 21:9 conserva cerca del 29 % del alto. Por eso, **`focalX` y `focalY` pasan a P1**. Ayudan a elegir qué se ve, pero no evitan que se pierda parte de la foto. La categoría, el pie de foto y el texto alternativo siguen en P2.
+> **Actualización (2026-11-30):** las tarjetas normales y el detalle horizontal usan 4:3, que conserva cerca del **89 % del ancho** de una foto de 3:2. Los espacios editoriales usan 4:5, que conserva cerca del **53 %**, y la portada de home usa 21:9. En una foto vertical de 2:3, el recorte a 21:9 conserva cerca del 29 % del alto. Por eso, **`focalX` y `focalY` pasan a P1**. Ayudan a elegir qué se ve, pero no evitan que se pierda parte de la foto. La categoría, el pie de foto y el texto alternativo siguen en P2.
 
 **Para qué:** elegir qué parte de la foto se conserva al recortarla, agrupar la galería y escribir mejores textos alternativos.
 
@@ -325,6 +325,8 @@ Se revisó el contrato y los tipos con commit, además de las políticas de lect
 
 ## BR-13. Número público de anuncio
 
+> **Descartada por ahora (2026-11-30).** Se quitó del diseño. No implementar.
+
 **Para qué:** las maquetas muestran «Nº 047», pero los anuncios solo tienen UUID.
 
 **Forma propuesta:** `listingNumber: number | null`, único y permanente. Se asigna la primera vez que se publica el anuncio y no se reutiliza. Debe estar en el catálogo, el perfil, el detalle y staff.
@@ -332,6 +334,8 @@ Se revisó el contrato y los tipos con commit, además de las políticas de lect
 **Condiciones:** la asignación debe ser segura si se publican varios anuncios al mismo tiempo. Definir si se asignan números a los anuncios ya publicados. Un número consecutivo permite estimar cuántos anuncios se han publicado, así que producto debe aceptarlo. **La UI no inventará un número** a partir de la posición ni del UUID.
 
 ## BR-14. Cita del propietario
+
+> **Aprobada (2026-11-30).** Lista para definir el contrato. La revisión de staff y el consentimiento para usarla en home siguen siendo necesarios.
 
 **Para qué:** las maquetas destacan una cita, pero no existe un campo para ella. Extraerla automáticamente de la historia podría cambiar su sentido.
 

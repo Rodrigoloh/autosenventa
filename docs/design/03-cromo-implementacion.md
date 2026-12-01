@@ -2,7 +2,19 @@
 
 - **Fecha:** 2026-11-30
 - **Especificación:** [02-direccion-cromo.md](02-direccion-cromo.md)
-- **Estado:** pendiente de revisión
+- **Estado:** Fase 1 aprobada, con los cambios de la Fase 1.5 que aparecen a continuación
+
+## Cambios de la Fase 1.5
+
+- **Tarjetas:** usan 4:3. El formato 4:5 (`format="editorial"`) es solo para espacios editoriales.
+- **Detalle móvil:** usa 4:3 si la portada es horizontal o no hay fotos, y unos 440 px de alto si es vertical. La orientación se obtendrá del ancho y alto de la foto, que ya llegan a la página.
+- **Ficha:** los valores de más de 14 caracteres usan Inter Tight y se omiten las filas sin dato. Si no hay ninguno, aparece «El propietario aún no completa la ficha.»
+- **Datos:** el número de anuncio (BR-13) se quitó del diseño. La cita del dueño (BR-14) está aprobada, pero se omite hasta que exista el campo.
+- **Sitio real:** se actualizaron la marca, el logo provisional, el acceso al registro, el idioma, los textos sobre lo declarado y el contraste. **La estructura y los colores de cada página se migran en su fase.**
+
+En «Antes de ir a verlo», las filas «Sin información» se mantienen: ahí la falta de datos sí ayuda a decidir.
+
+Las capturas actuales de `/dev/ui` y las del sitio antes y después están en [capturas/fase-1.5](capturas/fase-1.5). Las secciones siguientes describen el cierre de la Fase 1, salvo donde se indica.
 
 ## Qué se conservó y qué se rehízo
 
@@ -67,8 +79,8 @@ Con una foto blanca detrás, el fondo de ese contador (`noche` al 90 %) sigue si
 
 | Elemento | Estado | Mientras tanto |
 |---|---|---|
-| «Nº 047» | No existe; BR-13 | Se omite |
-| Cita del propietario | No hay un campo específico; BR-14 | Se omite |
+| «Nº 047» | BR-13, descartada | Se quitó del diseño |
+| Cita del propietario | No hay un campo específico; BR-14, aprobada | Se omite |
 | «Hace 3 días» en el detalle | El detalle público no incluye la fecha; BR-15 | Se omite |
 | Color en el inventario | Existe, pero falta en el catálogo; BR-15 | Se usa el año y, si existe, la versión |
 | «Entregado nuevo en 1984» | No hay eventos libres con fecha | No se deduce del año del auto |
@@ -79,7 +91,7 @@ Los demás eventos de la bitácora vendrán de los servicios con fecha. Los que 
 
 ## Riesgos por validar
 
-- **Recorte 4:5:** en la prueba horizontal, el auto sale cortado por ambos lados. Con una foto de 3:2 solo se conserva cerca del 53 % del ancho. Elegir el encuadre (BR-12) ayuda, pero no evita el recorte. Esto también afecta la foto del detalle móvil, que es casi 4:5.
+- **Recortes (actualizado en la Fase 1.5):** con 4:3 se conserva cerca del 89 % del ancho de una foto de 3:2. El riesgo continúa en los espacios editoriales 4:5, que conservan cerca del 53 %, y en la portada 21:9. El encuadre (BR-12) ayuda, pero no evita el recorte.
 - **Fotos reales:** por ahora no hay fotos disponibles. Las ilustraciones prueban proporciones, recortes y fotos oscuras, pero **no validan el tratamiento fotográfico**. Antes del lanzamiento hay que probar con fotos reales, incluidos autos oscuros y fotos de celular.
 - **Lectura en staff:** se revisará en la Fase 5A. No se implementará otra variante sin aprobación.
 - **Peso 300:** es más delgado y puede leerse peor en pantallas de baja densidad. Solo se usa en títulos y precios desde 22 px. Hay que probarlo en dispositivos físicos.

@@ -1,6 +1,7 @@
 # Dirección visual aprobada: «Cromo»
 
 - **Fecha:** 2026-11-30
+- **Actualización:** se ajustaron las proporciones de las fotos y la ficha, y se quitó el número de anuncio. Si una maqueta muestra otra cosa, **manda este documento**.
 - **Estado:** aprobada por Rodrigo. Reemplaza a la dirección A («Archivo vivo») de [01-direccion.md](01-direccion.md).
 - **Referencias visuales:** `docs/design/cromo/Cafe-Inicio.dc.html` (inicio, escritorio) y `docs/design/cromo/Cafe-Detalle.dc.html` (detalle, móvil). Son maquetas de un editor de diseño, no código para copiar: el formato `{{accent}}`, `<x-dc>` y `<sc-*>` es de esa herramienta. Úsalas como referencia de proporciones, jerarquía, espaciado y copy. Las fotos son marcadores y los autos son ficticios.
 
@@ -37,7 +38,7 @@ Toda la app es oscura, incluidas cuenta y staff. Para formularios largos usa `ca
 |---|---|---|
 | Títulos y texto | **Inter Tight** 300/400/500/600 | Títulos grandes en peso **300** con tracking negativo (−0.035 a −0.05 em). Texto en 400 |
 | Acento editorial | **Instrument Serif itálica** | Solo palabras o frases cortas: año y color del auto, segunda mitad de un título, citas del dueño. Nunca párrafos ni interfaz |
-| Datos y etiquetas | **DM Mono** 400/500, mayúsculas, tracking 0.1 em | Números de anuncio, ubicación, kilometraje, metadatos, ficha |
+| Datos y etiquetas | **DM Mono** 400/500, mayúsculas, tracking 0.1 em | Ubicación, kilometraje, metadatos y valores cortos de la ficha |
 
 - Precios: Inter Tight 300 con `tabular-nums`, grandes.
 - Escala orientativa: escritorio 92 (hero) · 56 · 48 · 40 · 26 · 22 · 17; móvil 64 (modelo) · 36 (precio) · 30 (secciones) · 26 · 19 · 16. Etiquetas mono de 10–12 px; 10 px solo para metadatos en mayúscula, nunca para información crítica.
@@ -46,10 +47,10 @@ Toda la app es oscura, incluidas cuenta y staff. Para formularios largos usa `ca
 ## Formas y patrones
 
 - **Radios:** 10 px en fotos y tarjetas, 14 px en paneles grandes, pastilla completa (`9999px`) en botones, buscador y contadores.
-- **Fotos:** limpias, sin texto encima; solo controles pequeños con fondo propio (contador «1 / 12», «Ver galería»). Tarjetas en **4:5**; portada del home en 21:9; detalle móvil ~440 px de alto.
+- **Fotos:** limpias, sin texto encima; solo controles pequeños con fondo propio (contador «1 / 12», «Ver galería»). Tarjetas de catálogo, home y perfil en **4:3**. El **4:5** es solo para espacios editoriales («En portada»), con el encuadre de BR-12. Portada ancha del home en 21:9. Detalle móvil: **4:3 si la portada es horizontal** y ~440 px de alto si es vertical.
 - **Logo provisional:** «drvn» en Inter Tight 600 con «mx» en DM Mono en color acento. Se reemplaza cuando haya SVG oficial.
 - **Lista de inventario:** nombre + nota en serif itálica + línea punteada + precio. Es el patrón firma de la marca: «todo a la vista, con precio».
-- **Ficha técnica:** el mismo patrón de línea punteada, con valores en DM Mono.
+- **Ficha técnica:** el mismo patrón de línea punteada. Los valores de hasta 14 caracteres van en DM Mono mayúscula; los más largos, en Inter Tight con tamaño y caja normales. Solo se muestran las filas con dato. Si no hay ninguno: «El propietario aún no completa la ficha.»
 - **«Antes de ir a verlo»:** filas con punto de estado (acento = hay defectos declarados; contorno = información declarada), texto y la fuente del dato debajo en `tabaco`.
 - **Bitácora:** línea vertical fina, puntos `hueso`, el evento más reciente en acento, fecha y km en mono. Muestra los huecos («Sin información de… a…»), sin interpolar.
 - **Barra fija móvil:** fondo `noche` al 96 %, precio a la izquierda, botón `hueso` a la derecha. Respeta el área segura.
