@@ -318,4 +318,4 @@ Las primitivas de la Fase 1 no deben depender de anuncios: `MediaGallery`, `Filt
 | E2E | **No se corrieron:** crean y borran datos. Codex reportó 21 de 21 en la misma base |
 | Pruebas DB | No se corrieron; corresponden a Codex |
 
-Las solicitudes de datos y backend están en [backend-requests.md](backend-requests.md). Las direcciones visuales están en [01-direccion.md](01-direccion.md).
+Las solicitudes de datos y backend están en [backend-requests.md](backend-requests.md). La dirección visual vigente es [Cromo](02-direccion-cromo.md), y los detalles de implementación están en [03-cromo-implementacion.md](03-cromo-implementacion.md). Las direcciones anteriores están en [01-direccion.md](01-direccion.md).

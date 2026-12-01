@@ -1,7 +1,7 @@
 # Direcciones visuales para DRVN
 
 - **Fecha:** 2026-11-30
-- **Estado:** aprobada la dirección A, «Archivo vivo» (2026-11-30). B y C quedan como referencia
+- **Estado:** **reemplazada por «Cromo»** (2026-11-30). La especificación vigente es [02-direccion-cromo.md](02-direccion-cromo.md). Este documento queda como historial
 - **Base:** [00-auditoria.md](00-auditoria.md)
 
 ## Qué comparten las tres
@@ -249,7 +249,9 @@ De B tomaría la **galería a pantalla completa oscura**, ya incluida en A. De C
 
 Antes de aplicarla a todo el sitio, la Fase 1 mostraría en `/dev/ui` una tarjeta y un encabezado del detalle con tres casos: fotos horizontales, fotos verticales o con poca luz y un anuncio con datos incompletos. Las fotos deben tener permiso de uso. También conviene probarlos con 5 personas: ¿encuentran los defectos?, ¿entienden qué declaró el propietario?, ¿saben cómo contactarlo? Esta última pregunta solo se podrá probar cuando se defina el canal de contacto.
 
-## Decisiones (2026-11-30)
+## Decisiones iniciales (2026-11-30)
+
+> «Cromo» reemplaza los puntos 1 y 3. Los puntos 2 y 4 siguen vigentes.
 
 1. Se aprobó la dirección A, con contenido claro, encabezado y galería en `tinta`, y `#B93815` para acciones.
 2. La marca se escribe «DRVN» en los textos y «drvn.mx» en el logo y el dominio. «driven-mx» se elimina en la Fase 1.5, junto con la actualización de las E2E.
