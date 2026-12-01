@@ -4,7 +4,7 @@ import { PublicListingGrid } from "@/components/public-listing-grid";
 import { filterAndSortListings, getPublishedListings, marketplaceHref, parseMarketplaceFilters } from "@/lib/public-marketplace";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Explorar autos", description: "Autos publicados y disponibles en driven-mx." };
+export const metadata: Metadata = { title: "Explorar autos", description: "Autos publicados y disponibles en DRVN." };
 const PAGE_SIZE = 12;
 
 export default async function AutosPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {

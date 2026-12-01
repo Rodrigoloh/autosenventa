@@ -7,7 +7,7 @@ export default async function NosotrosPage() {
   const viewer = await getViewer();
   const sellHref = viewer ? "/cuenta/anuncios/nuevo" : "/login?next=%2Fcuenta%2Fanuncios%2Fnuevo";
   return <main className="public-shell flex-1"><div className="mx-auto max-w-5xl px-5 py-16 lg:px-8 lg:py-24">
-    <p className="editorial-kicker !text-orange-500">drvn.mx</p>
+    <p className="editorial-kicker !text-orange-500">DRVN</p>
     <h1 className="mt-3 max-w-3xl text-4xl font-bold tracking-[-0.045em] text-white sm:text-6xl">Un lugar para descubrir y publicar autos interesantes.</h1>
     <div className="mt-16 grid gap-10 border-t public-rule pt-10 md:grid-cols-3">
       <section><h2 className="text-lg font-bold text-white">Qué es</h2><p className="mt-3 text-sm leading-6 text-zinc-500">Un marketplace público centrado en la fotografía, la historia y los datos esenciales de cada auto.</p></section>

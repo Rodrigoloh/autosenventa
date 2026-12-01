@@ -13,7 +13,7 @@ export default async function HomePage() {
   const selection = (featured.length ? featured : listings).slice(0, 8);
   return (
     <main className="public-shell min-w-0 flex-1">
-      {highlights.length ? <FeaturedListings listings={highlights} /> : <section className="grid min-h-[22rem] place-items-center px-5 text-center"><div><p className="editorial-kicker">Selección driven-mx</p><h1 className="mt-2 text-2xl font-semibold tracking-tight">Los próximos autos están por llegar.</h1></div></section>}
+      {highlights.length ? <FeaturedListings listings={highlights} /> : <section className="grid min-h-[22rem] place-items-center px-5 text-center"><div><p className="editorial-kicker">Selección DRVN</p><h1 className="mt-2 text-2xl font-semibold tracking-tight">Los próximos autos están por llegar.</h1></div></section>}
       <section className="px-5 lg:px-8">
         <div className="public-raised mx-auto mt-4 flex max-w-7xl flex-col gap-3 rounded-md border public-rule px-4 py-3 lg:flex-row lg:items-center">
           <h2 className="shrink-0 text-sm font-bold text-zinc-100">Explorar autos</h2>

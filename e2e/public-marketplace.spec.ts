@@ -40,9 +40,9 @@ test("marketplace público descubre únicamente publicaciones y conserva el fluj
   try {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-    const wordmark = page.getByRole("link", { name: "driven-mx", exact: true }).first();
+    const wordmark = page.getByRole("link", { name: "drvn.mx", exact: true }).first();
     await expect(wordmark).toBeVisible();
-    await expect(wordmark.locator("img")).toHaveAttribute("src", /drvn-mx-logo/);
+    await expect(wordmark).toHaveAttribute("href", "/");
     await expect(page.locator(`[data-listing-id="${featured.id}"]`).first()).toBeVisible();
     await expect(page.locator(`[data-listing-id="${searchable.id}"]`).first()).toBeVisible();
     await expect(page.locator(`[data-listing-id="${paused.id}"]`)).toHaveCount(0);
@@ -68,7 +68,7 @@ test("marketplace público descubre únicamente publicaciones y conserva el fluj
     await expect(page.getByRole("heading", { name: new RegExp(`${model.brands.name} ${model.name}`) })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Galería" })).toBeVisible();
     await expect(page.getByRole("link", { name: /Contactar al vendedor/ })).toHaveAttribute("href", `/u/${owner.username}`);
-    await expect(page.getByRole("contentinfo").getByRole("link", { name: "driven-mx" })).toBeVisible();
+    await expect(page.getByRole("contentinfo").getByRole("link", { name: "drvn.mx" })).toBeVisible();
 
     await page.getByRole("link", { name: "Nosotros" }).first().click();
     await expect(page).toHaveURL(/\/nosotros$/);

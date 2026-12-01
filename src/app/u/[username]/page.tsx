@@ -63,7 +63,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
           <h1 className="mt-4 break-words text-4xl font-bold tracking-[-0.05em] sm:text-6xl">@{profile.username}</h1>
           <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-zinc-400">
             {profile.display_name ? <p className="font-semibold text-zinc-200">{profile.display_name}</p> : null}
-            <p className="font-mono text-[10px] uppercase tracking-wider">En driven-mx desde {new Intl.DateTimeFormat("es-MX", { month: "long", year: "numeric" }).format(new Date(profile.joined_at))}</p>
+            <p className="font-mono text-[10px] uppercase tracking-wider">En DRVN desde {new Intl.DateTimeFormat("es-MX", { month: "long", year: "numeric" }).format(new Date(profile.joined_at))}</p>
           </div>
         </div>
       </header>

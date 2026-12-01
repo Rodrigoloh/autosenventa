@@ -150,11 +150,6 @@ button, select { cursor: pointer; }
 .public-field:hover { border-color: color-mix(in srgb, var(--driven-paper) 26%, transparent); }
 .public-field:focus { border-color: var(--driven-green); outline: 1px solid var(--driven-green); outline-offset: 1px; }
 
-.driven-wordmark {
-  display: block;
-  line-height: 0;
-}
-
 .driven-halftone {
   background-image: radial-gradient(circle, color-mix(in srgb, var(--driven-green) 60%, transparent) 0 1px, transparent 1.1px);
   background-size: 5px 5px;
