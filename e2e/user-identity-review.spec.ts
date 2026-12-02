@@ -180,7 +180,9 @@ test("staff identifica propietario y registra decisiones definitivas", async ({ 
     await expect(ownerPage.getByText("Vista previa privada.")).toHaveCount(0);
     await expect(ownerPage.getByRole("link", { name: "Ver publicación" })).toBeVisible();
     await ownerPage.goto(`/autos/${approveId}`);
-    await expect(ownerPage.getByRole("link", { name: `@${owner.username}` })).toBeVisible();
+    // El detalle muestra el @username y enlaza al perfil con «Ver perfil del vendedor» (en móvil, el @username también es enlace).
+    await expect(ownerPage.getByText(`@${owner.username}`, { exact: true }).filter({ visible: true })).toBeVisible();
+    await expect(ownerPage.getByRole("link", { name: "Ver perfil del vendedor" })).toHaveAttribute("href", `/u/${owner.username}`);
     await ownerPage.goto(`/u/${owner.username}`);
     await expect(ownerPage.locator(`a[href="/autos/${approveId}"]`)).toBeVisible();
     expect((await ownerPage.goto(`/autos/${changesId}`))?.status()).toBe(404);
