@@ -60,15 +60,23 @@ contactAvailable: boolean
 
 **Decisión de backend (2026-12-02):** `contactSeller({ listingId, message, idempotencyKey })` con errores tipados `unauthenticated | unavailable | rate_limited | invalid | unknown`, y `contactAvailable` en el detalle.
 
-**Lo que ya está diseñado (`/dev/ui#contacto`, con respuestas simuladas):** `ContactSellerForm` en `src/components/listing-detail/contact-seller-form.tsx` espera `{ ok: true } | { ok: false, error, message? }`. Conserva el texto ante cualquier error y reutiliza la misma `idempotencyKey` al reintentar. Necesitamos confirmar:
+**Contrato confirmado (2026-12-02):**
 
-1. **Nombre del campo:** el formulario usa `error`; esta propuesta decía `code`. Cualquiera sirve, pero debe ser uno.
-2. **`invalid`:** un `message` en español que se pueda mostrar junto al campo, o `fieldErrors.message`. Límite acordado: **1,500 caracteres** (2026-12-02); la UI ya corta ahí y solo exige que no esté vacío. Confirmar si hay un mínimo.
-3. **`rate_limited`:** si se puede, cuánto falta para reintentar, para no decir solo «unos minutos».
-4. **Qué ve el vendedor del comprador** (correo directo o dirección intermedia). El aviso del formulario dice «DRVN se lo reenvía a @vendedor por correo» y, al enviarlo, «Si te responde, te llegará a tu correo». Si eso no es exacto, hay que cambiar el texto antes de integrar.
-5. **`unauthenticated`:** el enlace a ingresar debe volver al anuncio con el formulario abierto, lo que depende de BR-02.
+```ts
+contactSeller({ listingId, message, idempotencyKey })
+// -> { ok: true, status: "queued" }
+// -> { ok: false, error, message, fieldErrors?, retryAfterSeconds? }
+//    fieldErrors solo en invalid; retryAfterSeconds (entero) solo en rate_limited.
+```
 
-**Para dar por cerrado el contacto falta:** la acción real, `contactAvailable` en `get_public_listing`, las respuestas a esos cinco puntos, cambiar «Ver perfil del vendedor» por «Escribir al vendedor» en la barra móvil y la columna de escritorio, y una E2E del envío.
+- Máximo **1,500 caracteres**. Textos: «Escribe tu mensaje antes de enviarlo.» y «Tu mensaje debe tener como máximo 1,500 caracteres.»
+- El vendedor ve solo el @username del comprador y el mensaje.
+- Regreso después de ingresar: `next=/autos/<id>?contacto=1#contacto`.
+- `contactAvailable` ya está en `get_public_listing` (`false` por defecto).
+
+**Diseñado en `/dev/ui#contacto`** con esa forma: tipos y textos en `src/lib/contact.ts` y formulario en `src/components/listing-detail/contact-seller-form.tsx`.
+
+**Para dar por cerrado el contacto falta (integración):** la Server Action real conectada al formulario; mostrar «Escribir al vendedor» solo si `contactAvailable` es `true` (si no, «Ver perfil del vendedor»); abrir el formulario al llegar con `?contacto=1`; y una E2E del envío. **Pendiente de producto:** cómo responde el vendedor, dado que no ve el correo del comprador. El aviso de éxito no promete respuesta por correo.
 
 **Condiciones:** comprobar en el servidor que el anuncio sigue publicado. No exponer el correo del vendedor. Incluir límites, protección contra spam, denuncias y registro mínimo. Exigir una sesión válida. Definir si al vendedor se le comparte el correo del comprador o se usa una dirección intermedia, y avisarlo **antes de enviar**. Definir también cómo se responde y cuánto tiempo se guarda el mensaje. El envío real depende de que se valide el SMTP.
 
@@ -174,16 +182,16 @@ type PublicPhoto = {
 
 Hasta acordarlo, la UI mantendrá `unoptimized` y `<img>`.
 
-**Decisión de backend (2026-12-02):** variantes generadas con Sharp y servidas con URL firmada. **Tamaños que usa el diseño de la 2B** (ancho mostrado en CSS; pedir 2x para pantallas densas):
+**Variantes confirmadas (2026-12-02),** generadas con Sharp, con URL firmada y dimensiones reales:
 
-| Variante | Dónde | Ancho mostrado | Recorte |
+| Variante | Tamaño máximo | Uso en el diseño | `sizes` previsto |
 |---|---|---|---|
-| `card` | Catálogo, home y perfil | hasta ~440 px | 4:3 |
-| `cover` | Portada del detalle | 366 px en móvil, ~860 px en escritorio (1440) | 4:3, o la foto completa si es vertical |
-| `gallery` | Visor a pantalla completa | hasta el ancho de la pantalla | Sin recorte |
-| `thumb` | Mosaico del detalle (~280 px), foto del defecto (~224 px) y tira del visor (96 px de alto) | hasta ~280 px | 4:3 |
+| `card` | 880 × 660 (4:3) | Catálogo, home y perfil | `(min-width: 1024px) 440px, (min-width: 640px) 50vw, 100vw` |
+| `cover` | 1720 × 1290 (4:3); vertical completa dentro de 1720 × 1720 | Portada del detalle | `(min-width: 1280px) 860px, (min-width: 1024px) 66vw, 100vw` |
+| `gallery` | Hasta 2400 px, sin recorte | Visor a pantalla completa | `100vw` |
+| `thumb` | 560 × 420 (4:3) | Mosaico, foto del defecto y tira del visor | `(min-width: 640px) 280px, 50vw` |
 
-Cada variante necesita `width` y `height` reales para evitar saltos de diseño. En el detalle, la orientación de la portada se calcula con el ancho y alto del original, así que deben seguir llegando. **Para dar por cerrado el rendimiento del detalle falta:** las variantes con URL firmada, el cambio de `<img>` a `srcset`/`sizes` en portada, mosaico, defectos y visor, y medir LCP y CLS con fotos reales en un celular de gama media.
+**Para dar por cerrado el rendimiento del detalle falta (integración):** pasar de `<img>` simple a `srcset`/`sizes` con esas variantes en portada, mosaico, defectos y visor; quitar `unoptimized` donde aplique; y medir LCP y CLS con fotos reales en un celular de gama media. Cada variante debe seguir llegando con su ancho y alto.
 
 ## BR-08. Catálogo filtrado y paginado
 

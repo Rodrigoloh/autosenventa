@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ContactSellerForm } from "@/components/listing-detail/contact-seller-form";
 import { Button } from "@/components/ui/button";
+import { CONTACT_MESSAGES } from "@/lib/contact";
 import { Modal, Sheet } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/field";
 import { Tabs } from "@/components/ui/tabs";
@@ -120,11 +121,14 @@ export function ContactDemo() {
           key={round}
           listingId="demo"
           sellerUsername="prueba_auto"
-          loginHref="#contacto"
           profileHref="#contacto"
           submit={async () => {
             await new Promise((resolve) => setTimeout(resolve, 900));
-            return outcome === "ok" ? { ok: true } : { ok: false, error: outcome, message: outcome === "invalid" ? "El mensaje es demasiado corto. (Mensaje simulado del servidor)" : undefined };
+            // Respuestas con la forma confirmada de BR-01. Los textos de `message` son simulados.
+            if (outcome === "ok") return { ok: true, status: "queued" };
+            if (outcome === "invalid") return { ok: false, error: "invalid", message: CONTACT_MESSAGES.tooLong, fieldErrors: { message: CONTACT_MESSAGES.tooLong } };
+            if (outcome === "rate_limited") return { ok: false, error: "rate_limited", message: "Demasiados mensajes. (simulado)", retryAfterSeconds: 300 };
+            return { ok: false, error: outcome, message: "Mensaje del servidor (simulado)" };
           }}
         />
       </Sheet>

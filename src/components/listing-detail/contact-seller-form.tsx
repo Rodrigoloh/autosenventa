@@ -6,28 +6,22 @@ import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Field, Textarea } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
-
-/**
- * Forma del contrato acordado en BR-01 (contactSeller). Todavía no existe en el backend:
- * por ahora solo se usa en /dev/ui con respuestas simuladas.
- */
-export type ContactSellerInput = { listingId: string; message: string; idempotencyKey: string };
-export type ContactSellerError = "unauthenticated" | "unavailable" | "rate_limited" | "invalid" | "unknown";
-export type ContactSellerResult = { ok: true } | { ok: false; error: ContactSellerError; message?: string };
-
-/** Límite acordado con backend (BR-01, 2026-12-02). */
-export const CONTACT_MESSAGE_MAX = 1500;
+import {
+  CONTACT_MESSAGE_MAX, contactLoginHref, retryAfterText, validateContactMessage,
+  type ContactSellerInput, type ContactSellerResult,
+} from "@/lib/contact";
 
 const newKey = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
+const link = "text-hueso underline decoration-1 underline-offset-6";
 
 /**
- * Formulario para escribirle al vendedor. Conserva el texto ante cualquier error y reutiliza la misma
+ * Formulario para escribirle al vendedor (BR-01). Conserva el texto ante cualquier error y reutiliza la misma
  * llave de idempotencia al reintentar, para que un doble envío no mande dos correos.
+ * Todavía no está conectado: en el sitio, el detalle muestra «Ver perfil del vendedor».
  */
-export function ContactSellerForm({ listingId, sellerUsername, loginHref, profileHref, submit }: {
+export function ContactSellerForm({ listingId, sellerUsername, profileHref, submit }: {
   listingId: string;
   sellerUsername: string;
-  loginHref: string;
   profileHref: string;
   submit: (input: ContactSellerInput) => Promise<ContactSellerResult>;
 }) {
@@ -39,8 +33,8 @@ export function ContactSellerForm({ listingId, sellerUsername, loginHref, profil
   if (result?.ok) {
     return (
       <div className="grid gap-4">
-        <Notice tone="success" role="status" title="Mensaje enviado">
-          Se lo reenviamos a @{sellerUsername} por correo. Si te responde, te llegará a tu correo.
+        <Notice tone="success" role="status" title="Mensaje en camino">
+          @{sellerUsername} recibirá tu mensaje con tu nombre de usuario.
         </Notice>
         <Button variant="secondary" className="justify-self-start" onClick={() => { setResult(null); setMessage(""); }}>
           Escribir otro mensaje
@@ -49,7 +43,8 @@ export function ContactSellerForm({ listingId, sellerUsername, loginHref, profil
     );
   }
 
-  const error = result && !result.ok ? result.error : null;
+  const failure = result && !result.ok ? result : null;
+  const error = failure?.error ?? null;
   return (
     <form
       noValidate
@@ -57,16 +52,16 @@ export function ContactSellerForm({ listingId, sellerUsername, loginHref, profil
       onSubmit={async (event) => {
         event.preventDefault();
         if (pending) return;
-        const text = message.trim();
-        if (!text) { setResult({ ok: false, error: "invalid", message: "Escribe tu mensaje antes de enviarlo." }); return; }
+        const invalid = validateContactMessage(message);
+        if (invalid) { setResult({ ok: false, error: "invalid", message: invalid }); return; }
         key.current ??= newKey();
         setPending(true);
         try {
-          const next = await submit({ listingId, message: text, idempotencyKey: key.current });
+          const next = await submit({ listingId, message: message.trim(), idempotencyKey: key.current });
           if (next.ok) key.current = null;
           setResult(next);
         } catch {
-          setResult({ ok: false, error: "unknown" });
+          setResult({ ok: false, error: "unknown", message: "" });
         } finally {
           setPending(false);
         }
@@ -74,17 +69,17 @@ export function ContactSellerForm({ listingId, sellerUsername, loginHref, profil
     >
       {error === "unauthenticated" ? (
         <Notice tone="warning" role="alert" title="Ingresa para escribirle al vendedor">
-          <Link href={loginHref} className="text-hueso underline decoration-1 underline-offset-6">Ingresar o crear cuenta</Link>
+          Tu mensaje no se guarda al salir. <Link href={contactLoginHref(listingId)} className={link}>Ingresar o crear cuenta</Link>
         </Notice>
       ) : null}
       {error === "unavailable" ? (
         <Notice tone="warning" role="alert" title="Este vendedor no recibe mensajes por ahora">
-          <Link href={profileHref} className="text-hueso underline decoration-1 underline-offset-6">Ver perfil del vendedor</Link>
+          <Link href={profileHref} className={link}>Ver perfil del vendedor</Link>
         </Notice>
       ) : null}
       {error === "rate_limited" ? (
         <Notice tone="warning" role="alert" title="Enviaste varios mensajes seguidos">
-          Espera unos minutos e inténtalo de nuevo. Tu mensaje sigue aquí.
+          {retryAfterText(failure?.retryAfterSeconds)} Tu mensaje sigue aquí.
         </Notice>
       ) : null}
       {error === "unknown" ? (
@@ -95,8 +90,8 @@ export function ContactSellerForm({ listingId, sellerUsername, loginHref, profil
 
       <Field
         label="Tu mensaje"
-        hint={`DRVN se lo reenvía a @${sellerUsername} por correo. Pregunta lo que necesitas saber antes de ir a verlo.`}
-        error={error === "invalid" ? result && !result.ok && result.message ? result.message : "Revisa tu mensaje e inténtalo de nuevo." : undefined}
+        hint={`@${sellerUsername} solo verá tu nombre de usuario y este mensaje.`}
+        error={error === "invalid" ? failure?.fieldErrors?.message ?? failure?.message ?? "Revisa tu mensaje e inténtalo de nuevo." : undefined}
         required
       >
         <Textarea
@@ -113,7 +108,7 @@ export function ContactSellerForm({ listingId, sellerUsername, loginHref, profil
         </p>
         {error === "unavailable"
           ? <Link href={profileHref} className={buttonVariants({ variant: "secondary" })}>Ver perfil</Link>
-          : <Button type="submit" pending={pending} pendingLabel="Enviando…" disabled={error === "unauthenticated"}>Enviar mensaje</Button>}
+          : <Button type="submit" pending={pending} pendingLabel="Enviando…">Enviar mensaje</Button>}
       </div>
     </form>
   );
