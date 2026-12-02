@@ -175,10 +175,10 @@ export function KnowSection({ detail, photos }: { detail: ListingDetail; photos:
   );
 }
 
-function PlainList({ title, items }: { title: string; items: Array<{ id: string; name: string; description?: string | null }> }) {
+function PlainList({ title, items, first = false }: { title: string; items: Array<{ id: string; name: string; description?: string | null }>; first?: boolean }) {
   if (!items.length) return null;
   return (
-    <div className="mt-10">
+    <div className={first ? undefined : "mt-10"}>
       <h3 className="mb-3 text-nombre tracking-[-0.02em]">{title}</h3>
       <ul className="grid gap-x-8 border-t border-hueso sm:grid-cols-2">
         {items.map((item) => (
@@ -192,14 +192,22 @@ function PlainList({ title, items }: { title: string; items: Array<{ id: string;
   );
 }
 
+const hasRows = (items: ListingDetail["specs"]) => items.some((item) => item.value?.trim());
+
 export function SpecSection({ detail }: { detail: ListingDetail }) {
-  const hasSpecs = detail.specs.some((item) => item.value?.trim());
-  if (!hasSpecs && !detail.equipment.length && !detail.includedItems.length) return null;
+  if (!hasRows(detail.specs)) return null;
+  return <DetailSection id="ficha" title="La ficha"><SpecSheet items={detail.specs} /></DetailSection>;
+}
+
+/** Documentos, servicio y lo que se entrega con el auto. */
+export function PapersSection({ detail }: { detail: ListingDetail }) {
+  const papers = hasRows(detail.papers);
+  if (!papers && !detail.equipment.length && !detail.includedItems.length) return null;
   return (
-    <DetailSection id="ficha" title="La ficha">
-      {hasSpecs ? <SpecSheet items={detail.specs} /> : null}
-      <PlainList title="Equipamiento" items={detail.equipment} />
-      <PlainList title="Incluido en la venta" items={detail.includedItems} />
+    <DetailSection id="papeles" title="Papeles y extras">
+      {papers ? <SpecSheet items={detail.papers} /> : null}
+      <PlainList title="Equipamiento" items={detail.equipment} first={!papers} />
+      <PlainList title="Incluido en la venta" items={detail.includedItems} first={!papers && !detail.equipment.length} />
     </DetailSection>
   );
 }

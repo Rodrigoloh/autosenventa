@@ -15,8 +15,8 @@ export type ContactSellerInput = { listingId: string; message: string; idempoten
 export type ContactSellerError = "unauthenticated" | "unavailable" | "rate_limited" | "invalid" | "unknown";
 export type ContactSellerResult = { ok: true } | { ok: false; error: ContactSellerError; message?: string };
 
-/** Límite provisional del lado de la interfaz; el backend debe confirmarlo (BR-01). */
-export const CONTACT_MESSAGE_MAX = 2000;
+/** Límite acordado con backend (BR-01, 2026-12-02). */
+export const CONTACT_MESSAGE_MAX = 1500;
 
 const newKey = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
 

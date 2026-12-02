@@ -63,7 +63,7 @@ contactAvailable: boolean
 **Lo que ya está diseñado (`/dev/ui#contacto`, con respuestas simuladas):** `ContactSellerForm` en `src/components/listing-detail/contact-seller-form.tsx` espera `{ ok: true } | { ok: false, error, message? }`. Conserva el texto ante cualquier error y reutiliza la misma `idempotencyKey` al reintentar. Necesitamos confirmar:
 
 1. **Nombre del campo:** el formulario usa `error`; esta propuesta decía `code`. Cualquiera sirve, pero debe ser uno.
-2. **`invalid`:** un `message` en español que se pueda mostrar junto al campo, o `fieldErrors.message`. Y los límites reales: hoy la UI corta en 2,000 caracteres y solo exige que no esté vacío.
+2. **`invalid`:** un `message` en español que se pueda mostrar junto al campo, o `fieldErrors.message`. Límite acordado: **1,500 caracteres** (2026-12-02); la UI ya corta ahí y solo exige que no esté vacío. Confirmar si hay un mínimo.
 3. **`rate_limited`:** si se puede, cuánto falta para reintentar, para no decir solo «unos minutos».
 4. **Qué ve el vendedor del comprador** (correo directo o dirección intermedia). El aviso del formulario dice «DRVN se lo reenvía a @vendedor por correo» y, al enviarlo, «Si te responde, te llegará a tu correo». Si eso no es exacto, hay que cambiar el texto antes de integrar.
 5. **`unauthenticated`:** el enlace a ingresar debe volver al anuncio con el formulario abierto, lo que depende de BR-02.

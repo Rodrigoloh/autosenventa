@@ -117,9 +117,8 @@ export function buildTimelineEvents(rich: RichListingData): TimelineEvent[] {
   return events;
 }
 
+/** Mecánica, identidad y ubicación del auto. */
 export function buildSpecs(listing: PublicListing, rich: RichListingData) {
-  const doc = rich.documentation ?? {};
-  const keys = Number(doc.keys_count);
   const owners = rich.ownership?.knownOwnerCount;
   return [
     { label: "Kilometraje", value: listing.mileage_km === null ? null : formatKm(listing.mileage_km) },
@@ -133,6 +132,15 @@ export function buildSpecs(listing: PublicListing, rich: RichListingData) {
     { label: "Dueños conocidos", value: owners && owners !== "unknown" ? owners : null },
     { label: "Originalidad", value: known(ORIGINALITY_LABELS, rich.ownership?.originalityStatus) },
     { label: "VIN/NIV", value: rich.ownership?.vinMasked ?? null },
+    { label: "Ubicación", value: [listing.city, listing.state_region].map(text).filter(Boolean).join(", ") || null },
+  ];
+}
+
+/** Papeles del auto. Se muestran aparte para no mezclarlos con la mecánica. */
+export function buildPapers(rich: RichListingData) {
+  const doc = rich.documentation ?? {};
+  const keys = Number(doc.keys_count);
+  return [
     { label: "Documento", value: known(DOCUMENT_TYPE_LABELS, doc.document_type) },
     { label: "Historial de servicio", value: known(SERVICE_HISTORY_LABELS, doc.service_history_level) },
     { label: "Llaves", value: keys > 0 ? String(keys) : null },
@@ -141,7 +149,6 @@ export function buildSpecs(listing: PublicListing, rich: RichListingData) {
     { label: "Seguro vigente", value: known(DECLARED_STATUS_LABELS, doc.insurance_current) },
     { label: "Tenencias al corriente", value: known(DECLARED_STATUS_LABELS, doc.taxes_current) },
     { label: "Verificación", value: known(DECLARED_STATUS_LABELS, doc.emissions_status) },
-    { label: "Ubicación", value: [listing.city, listing.state_region].map(text).filter(Boolean).join(", ") || null },
   ];
 }
 
@@ -175,6 +182,7 @@ export function buildListingDetail(listing: PublicListing, rich: RichListingData
     modifications: rich.modifications.map((item) => ({ ...item, categoryLabel: MODIFICATION_CATEGORY_LABELS[item.category] ?? item.category })),
     knowWords: ownerTexts([["Problemas conocidos", listing.known_issues], ["Modificaciones", listing.modifications]]),
     specs: buildSpecs(listing, rich),
+    papers: buildPapers(rich),
     equipment: rich.equipment,
     includedItems: rich.includedItems,
     videos: rich.videos.flatMap((video) => {

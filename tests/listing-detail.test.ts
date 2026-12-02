@@ -17,6 +17,7 @@ test("sin datos, «Antes de ir a verlo» dice que no hay información y no «sin
     ["unknown", "Sin información sobre documentos"],
   ]);
   assert.equal(detail.specs.some((item) => item.value), false);
+  assert.equal(detail.papers.some((item) => item.value), false);
   assert.equal(detail.timeline.length, 0);
   assert.equal(detail.accent, "1994");
   assert.deepEqual(detail.facts, []);
@@ -51,8 +52,10 @@ test("los datos declarados llenan la lista, la bitácora y la ficha sin estimar"
   assert.equal(detail.flaws[0].kicker, "Interior · 1 de 2");
   // Lo estructurado no oculta el texto libre.
   assert.deepEqual(detail.knowWords, [{ label: "Problemas conocidos", body: "Texto libre" }]);
-  const specs = Object.fromEntries(detail.specs.filter((item) => item.value).map((item) => [item.label, item.value]));
-  assert.deepEqual(specs, { Kilometraje: "128,000 km", Transmisión: "Manual", "VIN/NIV": "***0000", Documento: "Factura original", "Historial de servicio": "Parcial" });
+  const rows = (items: typeof detail.specs) => Object.fromEntries(items.filter((item) => item.value).map((item) => [item.label, item.value]));
+  // La mecánica y los papeles van en bloques distintos.
+  assert.deepEqual(rows(detail.specs), { Kilometraje: "128,000 km", Transmisión: "Manual", "VIN/NIV": "***0000" });
+  assert.deepEqual(rows(detail.papers), { Documento: "Factura original", "Historial de servicio": "Parcial" });
   assert.deepEqual(detail.facts, ["128,000 km", "Manual"]);
 });
 

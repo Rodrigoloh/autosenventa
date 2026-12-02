@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import {
-  DetailSection, GallerySection, KnowSection, SellerCard, SpecSection, StorySection, TimelineSection, VideosSection,
+  DetailSection, GallerySection, KnowSection, PapersSection, SellerCard, SpecSection, StorySection, TimelineSection, VideosSection,
 } from "@/components/listing-detail/detail-sections";
 import { OpenPhotoButton } from "@/components/listing-detail/open-photo-button";
 import { PhotoLightbox, type LightboxPhoto } from "@/components/listing-detail/photo-lightbox";
@@ -103,6 +103,7 @@ export default async function AutoPage({ params }: { params: Promise<{ slug: str
             <TimelineSection detail={detail} />
             <KnowSection detail={detail} photos={visiblePhotos} />
             <SpecSection detail={detail} />
+            <PapersSection detail={detail} />
             <DetailSection title="Quién lo vende" className="lg:hidden">
               <SellerCard seller={detail.seller} />
             </DetailSection>
