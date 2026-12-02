@@ -1,5 +1,6 @@
 import "server-only";
 
+import { PUBLIC_LISTING_PHOTO_TTL, type ListingVariantManifest } from "@/lib/listing-photo-variants";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type PublicListingPhoto = {
@@ -45,6 +46,7 @@ type MarketplaceRow = {
   listing_media: Array<{
     id: string;
     storage_path: string;
+    variants: ListingVariantManifest | null;
     width: number | null;
     height: number | null;
     sort_order: number;
@@ -53,7 +55,7 @@ type MarketplaceRow = {
   }>;
 };
 
-const PUBLIC_SUMMARY_FIELDS = "id,title,year,variant,price_mxn,mileage_km,city,state_region,is_featured,featured_order,published_at,brands(name),models(name),listing_media(id,storage_path,width,height,sort_order,is_cover,deletion_started_at)";
+const PUBLIC_SUMMARY_FIELDS = "id,title,year,variant,price_mxn,mileage_km,city,state_region,is_featured,featured_order,published_at,brands(name),models(name),listing_media(id,storage_path,variants,width,height,sort_order,is_cover,deletion_started_at)";
 
 export async function getPublishedListings() {
   // La colección pública existente no tiene todavía un RPC de listado. Esta lectura
@@ -71,17 +73,21 @@ export async function getPublishedListings() {
   const rows = (data ?? []) as unknown as MarketplaceRow[];
   const paths = rows.flatMap((row) => row.listing_media)
     .filter((photo) => !photo.deletion_started_at && photo.width && photo.height)
-    .map((photo) => photo.storage_path);
+    .map((photo) => photo.variants?.card?.path ?? photo.storage_path);
   const signedByPath = new Map<string, string>();
 
   if (paths.length) {
-    const { data: signed } = await admin.storage.from("listing-media").createSignedUrls(paths, 900);
+    const { data: signed } = await admin.storage.from("listing-media").createSignedUrls(paths, PUBLIC_LISTING_PHOTO_TTL);
     for (const item of signed ?? []) {
       if (item.path && item.signedUrl) signedByPath.set(item.path, item.signedUrl);
     }
   }
 
-  return rows.map((row) => ({
+  if (!rows.length) return [];
+  const { data: visible } = await admin.from("listings").select("id")
+    .in("id", rows.map(row => row.id)).eq("status", "published").is("deletion_started_at", null);
+  const visibleIds = new Set((visible ?? []).map(row => row.id));
+  return rows.filter(row => visibleIds.has(row.id)).map((row) => ({
     id: row.id,
     title: row.title,
     year: row.year,
@@ -100,9 +106,9 @@ export async function getPublishedListings() {
       .sort((a, b) => Number(b.is_cover) - Number(a.is_cover) || a.sort_order - b.sort_order)
       .map((photo) => ({
         id: photo.id,
-        url: signedByPath.get(photo.storage_path) ?? null,
-        width: photo.width!,
-        height: photo.height!,
+        url: signedByPath.get(photo.variants?.card?.path ?? photo.storage_path) ?? null,
+        width: photo.variants?.card?.width ?? photo.width!,
+        height: photo.variants?.card?.height ?? photo.height!,
         sortOrder: photo.sort_order,
         isCover: photo.is_cover,
       })),

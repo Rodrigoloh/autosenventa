@@ -1,6 +1,6 @@
 # Estado de DRVN
 
-Actualizado: 2026-11-30.
+Actualizado: 2026-12-02.
 
 ## Fase 6.6 — Rich Listings & Conversation
 
@@ -34,3 +34,16 @@ Se corrigió un conflicto nativo en Windows entre dos versiones de Sharp. Next/e
 - Videos: enlaces externos; no carga/transcodificación propia.
 - SMTP real y ejecución en staging remoto no verificados en este cierre local.
 - Comunidad / Spots, ofertas y pagos requieren trabajo separado.
+
+## Antes del lanzamiento público
+
+- [ ] Contratar Supabase Pro antes del lanzamiento o cuando el uso se acerque a los límites de Free, lo que ocurra primero. Pro amplía las cuotas de transferencia, evita la pausa por inactividad e incluye respaldos diarios de la base de datos.
+- [ ] Confirmar que los respaldos diarios estén disponibles y ensayar su restauración en un proyecto aislado. Incluir un respaldo y una prueba de recuperación de los archivos de Storage por separado.
+- [ ] Revisar las métricas reales de almacenamiento y transferencia, tanto con caché como sin ella, y contrastarlas con las cuotas del plan.
+- [ ] Crear un proyecto de producción separado de staging, con credenciales y configuración propias.
+- [ ] Obtener revisión jurídica del aviso de privacidad, incluida la retención de mensajes de contacto y el tratamiento de datos personales.
+- [ ] Verificar el dominio y los registros DNS de Resend. Probar envío y recepción de respuestas con buzones de prueba.
+
+Durante la construcción y las pruebas se usa Supabase Free. El diseño de BR-07 genera la imagen normalizada y sus variantes con Sharp y las guarda en Storage estándar, sin depender de transformaciones del proveedor. Si la carga requiere un objeto temporal, se elimina tras finalizar o se recupera mediante limpieza de huérfanos. Staging usa fotos ficticias pequeñas y un conjunto acotado de datos. Las pruebas de volumen se ejecutan en una pila local aislada.
+
+Si staging se pausa por inactividad, abrir el Dashboard de Supabase, seleccionar la organización y el proyecto de staging, pulsar **Resume project** y confirmar. Una vez activo, comprobar la API y Storage antes de retomar las pruebas. Supabase documenta una ventana de un año para reanudar desde el Dashboard. No programar tráfico artificial para evitar la pausa. [Guía de reactivación](https://supabase.com/docs/guides/platform/free-project-pausing) · [Respaldos de Supabase](https://supabase.com/docs/guides/platform/backups)

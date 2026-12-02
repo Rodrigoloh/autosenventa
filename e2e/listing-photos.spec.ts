@@ -51,18 +51,23 @@ test.describe("Fotografías privadas del borrador", () => {
     await expect(page.getByRole("img", { name: "Fotografía 1 del vehículo, portada" })).toBeVisible();
 
     const stored = await admin.from("listing_media")
-      .select("storage_path,mime_type,file_size_bytes,width,height,sort_order,is_cover")
+      .select("storage_path,mime_type,file_size_bytes,width,height,sort_order,is_cover,variants")
       .eq("listing_id", listingId)
       .single();
     expect(stored.error).toBeNull();
     expect(stored.data).toMatchObject({
-      mime_type: "image/png",
-      file_size_bytes: image.length,
+      mime_type: "image/webp",
       width: 1,
       height: 1,
       sort_order: 0,
       is_cover: true,
     });
+    expect(Object.keys(stored.data!.variants).sort()).toEqual(["card", "detail", "gallery", "thumbnail"]);
+    expect(stored.data!.storage_path).toBe(stored.data!.variants.gallery.path);
+    const initialObjects = await admin.storage.from("listing-media").list(listingId, { limit: 100 });
+    expect(initialObjects.data?.map(object => `${listingId}/${object.name}`).sort()).toEqual(
+      Object.values(stored.data!.variants as Record<string, { path: string }>).map(asset => asset.path).sort(),
+    );
 
     await page.locator('input[type="file"]').setInputFiles([
       { name: "lateral.png", mimeType: "image/png", buffer: image },
@@ -92,7 +97,7 @@ test.describe("Fotografías privadas del borrador", () => {
     managed = await admin.from("listing_media").select("id,sort_order,is_cover,storage_path").eq("listing_id", listingId).order("sort_order");
     expect(managed.data?.map((item) => item.sort_order)).toEqual([0, 1]);
     expect(managed.data?.filter((item) => item.is_cover)).toHaveLength(1);
-    expect((await admin.storage.from("listing-media").list(listingId, { limit: 100 })).data).toHaveLength(2);
+    expect((await admin.storage.from("listing-media").list(listingId, { limit: 100 })).data).toHaveLength(8);
 
     await page.getByRole("link", { name: "Vista previa" }).click();
     await expect(page.getByText("Vista previa privada. Este anuncio todavía no está publicado.")).toBeVisible({ timeout: 60_000 });
@@ -122,7 +127,7 @@ test.describe("Fotografías privadas del borrador", () => {
     expect((await admin.from("listing_media").select("id").eq("listing_id", listingId)).data).toHaveLength(2);
     expect((await admin.from("listing_photo_uploads").select("id").eq("listing_id", listingId)).data).toHaveLength(0);
     const objects = await admin.storage.from("listing-media").list(listingId, { limit: 100 });
-    expect(objects.data).toHaveLength(2);
+    expect(objects.data).toHaveLength(8);
 
     const expiredReservationId = randomUUID();
     const expiredPath = `${listingId}/${randomUUID()}.png`;

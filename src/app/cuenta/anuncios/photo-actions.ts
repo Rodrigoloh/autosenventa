@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { cleanupListingPhotoUpload } from "@/lib/listing-photo-upload-cleanup.server";
 import { photoReorderRequestSchema, photoUploadRequestSchema } from "@/lib/listing-photo-validation";
+import { buildListingPhotoVariants, type ListingVariantManifest } from "@/lib/listing-photo-variants";
 import { validateUploadedPhoto } from "@/lib/listing-photo-validation.server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -150,12 +151,14 @@ export async function finalizePhotoUploadAction(reservationId: string): Promise<
   }
 
   let validated;
+  let variants;
   try {
     if (downloaded.data.size !== reservation.expected_size_bytes) {
       throw new Error("El tamaño subido no coincide con la reserva.");
     }
     const bytes = new Uint8Array(await downloaded.data.arrayBuffer());
     validated = await validateUploadedPhoto(bytes, reservation.expected_mime_type);
+    variants = await buildListingPhotoVariants(bytes);
   } catch (error) {
     const cleaned = await cleanupRejectedUpload(admin, reservation);
     return {
@@ -166,31 +169,45 @@ export async function finalizePhotoUploadAction(reservationId: string): Promise<
     };
   }
 
-  const finalized = await admin.rpc("finalize_listing_photo_upload", {
+  const bucket = admin.storage.from("listing-media");
+  const manifest = {} as ListingVariantManifest;
+  const uploadedPaths: string[] = [];
+  for (const variant of variants) {
+    const path = `${reservation.listing_id}/${crypto.randomUUID()}.webp`;
+    const uploaded = await bucket.upload(path, variant.data, { contentType: "image/webp", cacheControl: "3600", upsert: false });
+    if (uploaded.error) {
+      await bucket.remove([...uploadedPaths, path]);
+      return { ok: false, message: "No pudimos guardar las variantes. Int?ntalo de nuevo." };
+    }
+    uploadedPaths.push(path);
+    manifest[variant.kind] = { path, width: variant.width, height: variant.height, bytes: variant.data.length };
+  }
+  const finalized = await admin.rpc("finalize_listing_photo_variants", {
     target_reservation_id: reservation.id,
     target_requester_id: viewer.id,
     verified_mime_type: validated.mimeType,
     verified_size_bytes: validated.sizeBytes,
     verified_width: validated.width,
     verified_height: validated.height,
-  }).single();
+    manifest,
+  });
 
-  if (finalized.error || !finalized.data) {
-    const existing = await admin.from("listing_media")
-      .select("id")
-      .eq("storage_path", reservation.storage_path)
-      .eq("uploaded_by", viewer.id)
-      .maybeSingle();
-    if (existing.data) {
-      return { ok: true, mediaId: existing.data.id };
+  let mediaId = typeof finalized.data === "string" ? finalized.data : null;
+  if (finalized.error || !mediaId) {
+    const { data: existing, error: lookupError } = await admin.from("listing_media")
+      .select("id").eq("storage_path", manifest.gallery.path).eq("uploaded_by", viewer.id).maybeSingle();
+    mediaId = existing?.id ?? null;
+    if (!mediaId) {
+      if (!lookupError && finalized.error?.code === "P0001") await bucket.remove(uploadedPaths);
+      return { ok: false, message: "No pudimos finalizar la fotograf?a de forma segura." };
     }
-    await cleanupRejectedUpload(admin, reservation);
-    return { ok: false, message: "No pudimos finalizar la fotografía de forma segura." };
   }
 
-  const media = finalized.data as { media_id: string };
+  if (!(await bucket.remove([reservation.storage_path])).error) {
+    await admin.from("listing_photo_source_cleanup").delete().eq("storage_path", reservation.storage_path);
+  }
   revalidateListingPhotos(reservation.listing_id);
-  return { ok: true, mediaId: media.media_id };
+  return { ok: true, mediaId };
 }
 
 export async function setListingPhotoCoverAction(mediaId: string): Promise<ManagePhotoResult> {
@@ -241,7 +258,12 @@ export async function deleteListingPhotoAction(mediaId: string): Promise<ManageP
   }
   const deletion = prepared.data as { deleting_listing_id: string; deleting_storage_path: string };
   const admin = createAdminClient();
-  const removed = await admin.storage.from("listing-media").remove([deletion.deleting_storage_path]);
+  const { data: media, error: mediaError } = await admin.from("listing_media")
+    .select("variants").eq("id", mediaId).single();
+  if (mediaError) return { ok: false, message: "No pudimos consultar las variantes; reintenta la eliminaci?n." };
+  const variants = media.variants as ListingVariantManifest | null;
+  const paths = new Set([deletion.deleting_storage_path, ...Object.values(variants ?? {}).map(asset => asset.path)]);
+  const removed = await admin.storage.from("listing-media").remove([...paths]);
   if (removed.error) {
     // Sólo se revierte el marcador si Postgres confirma que el objeto todavía existe.
     await admin.rpc("cancel_listing_photo_deletion", {
