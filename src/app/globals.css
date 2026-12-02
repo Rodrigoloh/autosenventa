@@ -162,3 +162,11 @@ button, select { cursor: pointer; }
   letter-spacing: .23em;
   text-transform: uppercase;
 }
+
+/* Columna derecha del detalle: fija solo si cabe en la pantalla; si no, se desplaza con la página. */
+@utility columna-fija {
+  @media (min-width: 64rem) and (min-height: 50rem) {
+    position: sticky;
+    top: 1.5rem;
+  }
+}

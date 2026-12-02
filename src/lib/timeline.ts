@@ -1,4 +1,5 @@
-export type TimelineEvent = { id: string; year: number; mileageKm: number | null; text: string };
+/** `note`: aclaración corta, como la fuente del dato. */
+export type TimelineEvent = { id: string; year: number; mileageKm: number | null; text: string; note?: string };
 export type TimelineItem =
   | ({ kind: "event" } & TimelineEvent)
   | { kind: "gap"; from: number; to: number };

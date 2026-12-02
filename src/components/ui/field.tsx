@@ -53,7 +53,7 @@ function useControlProps(props: ControlProps) {
 }
 
 // 16 px como mínimo: con menos, Safari en iOS acerca la página al enfocar el campo.
-const controlClass = [
+export const controlClass = [
   "min-h-11 w-full min-w-0 rounded-foto border border-borde-control bg-carbon px-3.5 py-2 text-cuerpo text-hueso scheme-dark",
   "placeholder:text-tabaco hover:border-arena disabled:cursor-not-allowed disabled:border-linea-fuerte disabled:text-tabaco",
   "aria-invalid:border-2 aria-invalid:border-peligro",

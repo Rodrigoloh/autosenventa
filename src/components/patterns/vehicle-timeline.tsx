@@ -32,6 +32,7 @@ export function VehicleTimeline({ events, className }: { events: TimelineEvent[]
               {item.year} · {item.mileageKm === null ? "Km sin información" : formatKm(item.mileageKm)}
             </p>
             <p className="mt-1">{item.text}</p>
+            {item.note ? <p className="text-nota text-tabaco">{item.note}</p> : null}
           </li>
         ))}
       </ol>

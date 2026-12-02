@@ -66,7 +66,7 @@ test("marketplace público descubre únicamente publicaciones y conserva el fluj
     await page.locator(`[data-listing-id="${searchable.id}"] a`).click();
     await expect(page).toHaveURL(new RegExp(`/autos/${searchable.id}$`));
     await expect(page.getByRole("heading", { name: new RegExp(`${model.brands.name} ${model.name}`) })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Galería" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Antes de ir a verlo" })).toBeVisible();
     await expect(page.getByRole("link", { name: /Ver perfil del vendedor/ })).toHaveAttribute("href", `/u/${owner.username}`);
     await expect(page.getByRole("contentinfo").getByRole("link", { name: "drvn.mx" })).toBeVisible();
 
