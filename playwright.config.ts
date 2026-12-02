@@ -34,8 +34,12 @@ if (target === "local" && !new URL(supabaseUrl).hostname.match(/^(localhost|127\
 if (target === "staging") {
   const stagingRef = process.env.E2E_STAGING_PROJECT_REF;
   const productionRef = process.env.E2E_PRODUCTION_PROJECT_REF;
-  if (!stagingRef || !productionRef || stagingRef === productionRef || !new URL(supabaseUrl).hostname.startsWith(`${stagingRef}.`)) {
-    throw new Error("Staging exige refs explícitos, distintos y una URL que coincida con E2E_STAGING_PROJECT_REF.");
+  const endpoint = new URL(supabaseUrl);
+  if (productionRef && stagingRef === productionRef) {
+    throw new Error("Objetivo E2E bloqueado: el ref de staging coincide con producción.");
+  }
+  if (!stagingRef || endpoint.origin !== `https://${stagingRef}.supabase.co`) {
+    throw new Error("Staging exige una URL HTTPS que coincida con E2E_STAGING_PROJECT_REF.");
   }
 }
 

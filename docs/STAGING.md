@@ -2,7 +2,7 @@
 
 ## Enlace y migraciones
 
-Usa un proyecto creado exclusivamente para staging. Antes de cualquier comando compara el ref visible en el Dashboard con `E2E_STAGING_PROJECT_REF` y confirma que sea distinto de `E2E_PRODUCTION_PROJECT_REF`.
+Al 2 de diciembre de 2026, `xlgtiddwyncvffvvwnuv` es el ?nico proyecto Supabase alojado de DRVN y se usa para staging. Todav?a no existe un proyecto de producci?n. Antes de cualquier comando compara el ref visible en el Dashboard con `E2E_STAGING_PROJECT_REF`. Deja `E2E_PRODUCTION_PROJECT_REF` vac?o mientras no exista producci?n. En cuanto se cree el proyecto de producci?n, registra su ref y sus URLs como guardas antes de volver a ejecutar E2E remotas. Una coincidencia bloquea la ejecuci?n.
 
 ```bash
 npx supabase login
