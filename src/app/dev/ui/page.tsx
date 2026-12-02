@@ -11,7 +11,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
-import { DialogDemo, PendingDemo, TabsDemo, ToastDemo } from "./demos";
+import { ContactDemo, DialogDemo, PendingDemo, TabsDemo, ToastDemo } from "./demos";
 import { CardSpecimens, DetailSpecimens, EditorialCardSpecimen, InventorySpecimen } from "./specimens";
 
 // Se evalúa en cada solicitud: una vista previa promovida a Production no debe conservar la página.
@@ -189,6 +189,8 @@ export default function DesignSystemPage() {
         </Section>
 
         <Section id="detalle" title="Detalle móvil"><DetailSpecimens /></Section>
+
+        <Section id="contacto" title="Contacto con el vendedor (BR-01, simulado)"><ContactDemo /></Section>
 
         <p className="border-t border-linea pt-6 text-nota text-tabaco">Esta página solo existe en desarrollo.</p>
       </div>

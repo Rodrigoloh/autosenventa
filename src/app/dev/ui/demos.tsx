@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ContactSellerForm } from "@/components/listing-detail/contact-seller-form";
 import { Button } from "@/components/ui/button";
 import { Modal, Sheet } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/field";
@@ -74,6 +75,59 @@ function ToastButtons() {
     <div className="flex flex-wrap gap-3">
       <Button variant="secondary" onClick={() => showToast({ message: "Publicamos tu comentario." })}>Mostrar éxito</Button>
       <Button variant="secondary" onClick={() => showToast({ tone: "error", message: "No pudimos publicar tu comentario. Inténtalo de nuevo." })}>Mostrar error</Button>
+    </div>
+  );
+}
+
+const contactOutcomes = {
+  ok: "Enviado",
+  unauthenticated: "Sin sesión (unauthenticated)",
+  unavailable: "Vendedor no disponible (unavailable)",
+  rate_limited: "Demasiados mensajes (rate_limited)",
+  invalid: "Mensaje inválido (invalid)",
+  unknown: "Error desconocido (unknown)",
+} as const;
+
+/** BR-01 con respuestas simuladas. En el sitio, la barra dice «Ver perfil del vendedor» hasta integrar el contrato. */
+export function ContactDemo() {
+  const [outcome, setOutcome] = useState<keyof typeof contactOutcomes>("ok");
+  const [available, setAvailable] = useState(true);
+  const [open, setOpen] = useState(false);
+  const [round, setRound] = useState(0);
+  return (
+    <div className="grid gap-6">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Respuesta simulada">
+          <Select value={outcome} onChange={(event) => setOutcome(event.target.value as keyof typeof contactOutcomes)}>
+            {Object.entries(contactOutcomes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </Select>
+        </Field>
+        <Field label="contactAvailable">
+          <Select value={String(available)} onChange={(event) => setAvailable(event.target.value === "true")}>
+            <option value="true">true: el vendedor recibe mensajes</option>
+            <option value="false">false: solo perfil</option>
+          </Select>
+        </Field>
+      </div>
+      <div className="flex flex-wrap items-center gap-3 rounded-panel border border-linea p-4">
+        <p className="precio mr-auto text-nombre">$520,000</p>
+        {available
+          ? <Button onClick={() => { setRound((n) => n + 1); setOpen(true); }}>Escribir al vendedor</Button>
+          : <Button variant="primary">Ver perfil del vendedor</Button>}
+      </div>
+      <Sheet open={open} onClose={() => setOpen(false)} title="Escribir al vendedor" description="Mercedes-Benz 380 SL · $520,000">
+        <ContactSellerForm
+          key={round}
+          listingId="demo"
+          sellerUsername="prueba_auto"
+          loginHref="#contacto"
+          profileHref="#contacto"
+          submit={async () => {
+            await new Promise((resolve) => setTimeout(resolve, 900));
+            return outcome === "ok" ? { ok: true } : { ok: false, error: outcome, message: outcome === "invalid" ? "El mensaje es demasiado corto. (Mensaje simulado del servidor)" : undefined };
+          }}
+        />
+      </Sheet>
     </div>
   );
 }
