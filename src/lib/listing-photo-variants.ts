@@ -8,9 +8,9 @@ export const PUBLIC_LISTING_PHOTO_TTL = 2 * 60 * 60;
 
 const sizes = [
   { kind: "gallery", width: 2400, height: 2400, fit: "inside", quality: 84 },
-  { kind: "detail", width: 1600, height: 1600, fit: "inside", quality: 82 },
-  { kind: "card", width: 640, height: 480, fit: "cover", quality: 80 },
-  { kind: "thumbnail", width: 240, height: 240, fit: "inside", quality: 75 },
+  { kind: "detail", width: 1720, height: 1720, fit: "cover", quality: 82 },
+  { kind: "card", width: 880, height: 660, fit: "cover", quality: 80 },
+  { kind: "thumbnail", width: 560, height: 420, fit: "cover", quality: 75 },
 ] as const;
 
 export async function buildListingPhotoVariants(bytes: Uint8Array, format: "webp" | "avif" = "webp") {
@@ -22,11 +22,12 @@ export async function buildListingPhotoVariants(bytes: Uint8Array, format: "webp
   const variants = [];
   for (const size of sizes) {
     // Fit the 4:3 frame inside the source first so a small image never enlarges.
-    const cardUnit = Math.floor(Math.min(width / 4, height / 3, size.width / 4));
-    const crop = size.kind === "card" && cardUnit >= 1;
+    const isPortraitCover = size.kind === "detail" && height > width;
+    const cropUnit = Math.floor(Math.min(width / 4, height / 3, size.width / 4));
+    const crop = size.fit === "cover" && !isPortraitCover && cropUnit >= 1;
     const pipeline = input.clone().autoOrient().toColourspace("srgb").resize({
-      width: crop ? cardUnit * 4 : size.width,
-      height: crop ? cardUnit * 3 : size.height,
+      width: crop ? cropUnit * 4 : size.width,
+      height: crop ? cropUnit * 3 : size.height,
       fit: crop ? "cover" : "inside",
       withoutEnlargement: true,
     });

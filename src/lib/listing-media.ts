@@ -5,10 +5,11 @@ import { MAX_LISTING_PHOTOS } from "@/lib/listing-photo-validation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
+export type PublicListingVariantKind = ListingVariantKind | "cover" | "thumb";
 export type PublicListingVariant = { url: string; width: number; height: number };
 
 export type PrivateListingPhoto = {
-  sources?: Partial<Record<ListingVariantKind, PublicListingVariant>>;
+  sources?: Partial<Record<PublicListingVariantKind, PublicListingVariant>>;
   id: string;
   signedUrl: string | null;
   width: number;
@@ -149,11 +150,13 @@ export async function getPublicListingPhotos(listingId: string) {
     const paths = [...new Set([item.storage_path, ...assets.map(([, asset]) => asset.path)])];
     const { data } = await admin.storage.from("listing-media").createSignedUrls(paths, PUBLIC_LISTING_PHOTO_TTL);
     const urls = new Map((data ?? []).map(asset => [asset.path, asset.signedUrl]));
-    const sources: Partial<Record<ListingVariantKind, PublicListingVariant>> = {};
+    const sources: Partial<Record<PublicListingVariantKind, PublicListingVariant>> = {};
     for (const [kind, asset] of assets) {
       const url = urls.get(asset.path);
       if (url) sources[kind as ListingVariantKind] = { url, width: asset.width, height: asset.height };
     }
+    if (sources.detail) sources.cover = sources.detail;
+    if (sources.thumbnail) sources.thumb = sources.thumbnail;
     return {
       id: item.id, signedUrl: urls.get(item.storage_path) ?? null, sources,
       width: item.width, height: item.height, sortOrder: item.sort_order,

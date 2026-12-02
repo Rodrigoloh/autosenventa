@@ -10,7 +10,7 @@ test("photo variants remove EXIF/GPS, respect orientation and generate a 4:3 car
   assert.ok((await sharp(jpeg).metadata()).exif);
   const variants = await buildListingPhotoVariants(jpeg);
   assert.deepEqual(variants.map(({kind,width,height}) => [kind,width,height]), [
-    ["gallery",1200,900],["detail",1200,900],["card",640,480],["thumbnail",240,180],
+    ["gallery",1200,900],["detail",1200,900],["card",880,660],["thumbnail",560,420],
   ]);
   for (const variant of variants) {
     const metadata = await sharp(variant.data).metadata();
@@ -28,4 +28,12 @@ test("legacy size fixtures do not upscale, and AVIF encoding is optional", async
     const metadata = await sharp(output.data).metadata();
     assert.equal(metadata.compression,"av1");
   }
+});
+
+test("a vertical cover preserves the whole frame while card and thumb crop to 4:3", async () => {
+  const photo = await sharp({create:{width:1200,height:1800,channels:3,background:"orange"}}).webp().toBuffer();
+  const result = await buildListingPhotoVariants(photo);
+  assert.deepEqual(result.map(({kind,width,height})=>[kind,width,height]), [
+    ["gallery",1200,1800],["detail",1147,1720],["card",880,660],["thumbnail",560,420],
+  ]);
 });
