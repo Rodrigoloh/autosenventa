@@ -1,4 +1,4 @@
-﻿alter table public.listing_media add column variants jsonb
+alter table public.listing_media add column variants jsonb
   check (variants is null or jsonb_typeof(variants) = 'object');
 
 -- A durable queue retains the source path if the Storage delete must be retried.
