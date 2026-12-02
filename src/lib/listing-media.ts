@@ -1,10 +1,14 @@
 import "server-only";
 
+import { PUBLIC_LISTING_PHOTO_TTL, type ListingVariantManifest, type ListingVariantKind } from "@/lib/listing-photo-variants";
 import { MAX_LISTING_PHOTOS } from "@/lib/listing-photo-validation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
+export type PublicListingVariant = { url: string; width: number; height: number };
+
 export type PrivateListingPhoto = {
+  sources?: Partial<Record<ListingVariantKind, PublicListingVariant>>;
   id: string;
   signedUrl: string | null;
   width: number;
@@ -38,7 +42,12 @@ export async function getPrivateListingPhotos(listingId: string, viewerId: strin
     .order("sort_order", { ascending: true });
   if (error) throw new Error("No pudimos consultar las fotografías privadas.");
 
-  return Promise.all((media ?? []).map(async (item) => {
+  const paths = (media ?? []).filter(item => !item.deletion_started_at).map(item => item.storage_path);
+  const { data: signed } = paths.length
+    ? await supabase.storage.from("listing-media").createSignedUrls(paths, 300)
+    : { data: [] };
+  const urls = new Map((signed ?? []).map(item => [item.path, item.signedUrl]));
+  return (media ?? []).map((item) => {
     if (!item.width || !item.height) {
       throw new Error("Una fotografía privada no tiene dimensiones válidas.");
     }
@@ -53,21 +62,17 @@ export async function getPrivateListingPhotos(listingId: string, viewerId: strin
         deletionPending: true,
       } satisfies PrivateListingPhoto;
     }
-    const signed = await supabase.storage.from("listing-media")
-      .createSignedUrl(item.storage_path, 300);
-    if (signed.error || !signed.data?.signedUrl) {
-      throw new Error("No pudimos firmar una fotografía privada.");
-    }
     return {
       id: item.id,
-      signedUrl: signed.data.signedUrl,
+      // A temporary signing failure must not turn a completed upload into a failed action.
+      signedUrl: urls.get(item.storage_path) ?? null,
       width: item.width,
       height: item.height,
       sortOrder: item.sort_order,
       isCover: item.is_cover,
       deletionPending: false,
     } satisfies PrivateListingPhoto;
-  }));
+  });
 }
 
 export async function getPrivateListingPhotoAvailability(
@@ -132,24 +137,29 @@ export async function getStaffListingPhotos(listingId: string) {
 
 export async function getPublicListingPhotos(listingId: string) {
   const admin = createAdminClient();
-  const { data: listing } = await admin.from("listings")
-    .select("id,status").eq("id", listingId).eq("status", "published").maybeSingle();
-  if (!listing) return null;
+  const isPublished = () => admin.from("listings").select("id")
+    .eq("id", listingId).eq("status", "published").is("deletion_started_at", null).maybeSingle();
+  if (!(await isPublished()).data) return null;
   const { data: media, error } = await admin.from("listing_media")
-    .select("id,storage_path,width,height,sort_order,is_cover,deletion_started_at")
+    .select("id,storage_path,width,height,sort_order,is_cover,variants")
     .eq("listing_id", listingId).is("deletion_started_at", null).order("sort_order");
-  if (error) throw new Error("No pudimos consultar las fotografías públicas.");
-  return Promise.all((media ?? []).map(async (item) => {
-    if (!item.width || !item.height) throw new Error("Una fotografía pública no tiene dimensiones válidas.");
-    const signed = await admin.storage.from("listing-media").createSignedUrl(item.storage_path, 600);
+  if (error) throw new Error("No pudimos consultar las fotograf?as p?blicas.");
+  const photos = await Promise.all((media ?? []).map(async (item) => {
+    const assets = Object.entries((item.variants ?? {}) as ListingVariantManifest);
+    const paths = [...new Set([item.storage_path, ...assets.map(([, asset]) => asset.path)])];
+    const { data } = await admin.storage.from("listing-media").createSignedUrls(paths, PUBLIC_LISTING_PHOTO_TTL);
+    const urls = new Map((data ?? []).map(asset => [asset.path, asset.signedUrl]));
+    const sources: Partial<Record<ListingVariantKind, PublicListingVariant>> = {};
+    for (const [kind, asset] of assets) {
+      const url = urls.get(asset.path);
+      if (url) sources[kind as ListingVariantKind] = { url, width: asset.width, height: asset.height };
+    }
     return {
-      id: item.id,
-      signedUrl: signed.error ? null : signed.data.signedUrl,
-      width: item.width,
-      height: item.height,
-      sortOrder: item.sort_order,
-      isCover: item.is_cover,
-      deletionPending: false,
+      id: item.id, signedUrl: urls.get(item.storage_path) ?? null, sources,
+      width: item.width, height: item.height, sortOrder: item.sort_order,
+      isCover: item.is_cover, deletionPending: false,
     } satisfies PrivateListingPhoto;
   }));
+  // Do not return links if publication changed while Storage was signing the batch.
+  return (await isPublished()).data ? photos : null;
 }
