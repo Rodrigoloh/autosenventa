@@ -40,7 +40,7 @@ test("marketplace público descubre únicamente publicaciones y conserva el fluj
   try {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-    const wordmark = page.getByRole("link", { name: "drvn.mx", exact: true }).first();
+    const wordmark = page.getByRole("link", { name: "DRVN", exact: true }).first();
     await expect(wordmark).toBeVisible();
     await expect(wordmark).toHaveAttribute("href", "/");
     await expect(page.locator(`[data-listing-id="${featured.id}"]`).first()).toBeVisible();
@@ -68,7 +68,7 @@ test("marketplace público descubre únicamente publicaciones y conserva el fluj
     await expect(page.getByRole("heading", { name: new RegExp(`${model.brands.name} ${model.name}`) })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Antes de ir a verlo" })).toBeVisible();
     await expect(page.getByRole("link", { name: /Ver perfil del vendedor/ })).toHaveAttribute("href", `/u/${owner.username}`);
-    await expect(page.getByRole("contentinfo").getByRole("link", { name: "drvn.mx" })).toBeVisible();
+    await expect(page.getByRole("contentinfo").getByRole("link", { name: "DRVN", exact: true })).toBeVisible();
 
     await page.getByRole("link", { name: "Nosotros" }).first().click();
     await expect(page).toHaveURL(/\/nosotros$/);

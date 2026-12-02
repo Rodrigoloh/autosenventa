@@ -3,7 +3,7 @@ import { CircleCheck, Clock, Lock, SearchX, TriangleAlert } from "lucide-react";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { isDevUiEnabled } from "@/lib/dev-ui";
-import { DrvnLogo } from "@/components/patterns/drvn-logo";
+import { DrvnIcon, DrvnLockup, DrvnLogo, DrvnWordmark } from "@/components/patterns/drvn-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -64,6 +64,38 @@ export default function DesignSystemPage() {
         <p className="mt-3 mb-10 max-w-[60ch] text-guia text-arena">
           Sistema de diseño de DRVN. Los autos y usuarios son ficticios, y las fotos son ilustraciones.
         </p>
+
+        <Section id="logo" title="Logo">
+          <div className="grid gap-10">
+            <div className="grid items-end gap-8 sm:grid-cols-3">
+              {/* Área de respeto: un remache de distancia (9/120 del alto de la placa) alrededor. */}
+              {[
+                ["Lockup", "Escritorio. Mínimo 32 px de alto.", <DrvnLockup key="l" className="h-16" />],
+                ["Ícono", "Móvil y espacios cuadrados. Mínimo 24 px.", <DrvnIcon key="i" className="h-16" />],
+                ["Logotipo", "Cuando la placa no cabe. Mínimo 12 px de alto.", <DrvnWordmark key="w" className="h-6" />],
+              ].map(([name, use, mark]) => (
+                <figure key={name as string} className="grid gap-3">
+                  <div className="w-fit p-[6px] outline-1 outline-dashed outline-punteado">{mark}</div>
+                  <figcaption><span className="block">{name}</span><span className="text-nota text-arena">{use}</span></figcaption>
+                </figure>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-end gap-6 text-hueso">
+              <DrvnLockup className="h-8" /><DrvnIcon className="h-6" /><DrvnWordmark className="h-3" />
+              <p className="text-nota text-arena">Tamaños mínimos. El contorno punteado de arriba marca el área de respeto: un remache.</p>
+            </div>
+            <div className="flex flex-wrap items-end gap-6">
+              {[16, 32, 48].map((size) => (
+                <figure key={size} className="grid justify-items-start gap-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- muestra el archivo real del favicon */}
+                  <img src="/icon.svg" alt="" width={size} height={size} />
+                  <figcaption className="etiqueta text-meta text-tabaco">{size} px</figcaption>
+                </figure>
+              ))}
+              <p className="text-nota text-arena">Favicon: sin remaches y con trazo más grueso.</p>
+            </div>
+          </div>
+        </Section>
 
         <Section id="color" title="Color">
           <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4 lg:grid-cols-7">
