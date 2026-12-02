@@ -4,6 +4,16 @@
 - **Especificación:** [02-direccion-cromo.md](02-direccion-cromo.md)
 - **Estado:** Fase 1 aprobada, con los cambios de la Fase 1.5 que aparecen a continuación
 
+## Fase 2B: detalle del auto
+
+- **Estructura:** la portada, la columna de resumen y el contenido son un solo DOM. En móvil van en ese orden y la barra de precio queda fija al final del artículo. En escritorio, la portada y el contenido ocupan dos tercios, y la columna (nombre, precio, vendedor y «Antes de ir a verlo») queda fija a la derecha **solo si la ventana mide al menos 800 px de alto** (`columna-fija`); si no, se desplaza con la página para no cortar su contenido.
+- **Orden del contenido:** Galería (sin la portada; se omite con una sola foto), Videos, Su historia, Bitácora, Lo que debes saber, La ficha, Quién lo vende (solo móvil) y Comentarios.
+- **Datos repetidos:** primero lo estructurado; debajo, el texto libre como «En palabras del propietario». Mantenimiento va en la bitácora; problemas conocidos y modificaciones, en «Lo que debes saber»; historia de propiedad y motivo de venta, en «Su historia».
+- **Secciones vacías:** se ocultan, incluida La ficha cuando no tiene filas. «Antes de ir a verlo» siempre muestra sus tres filas.
+- **Se quitó «Lo más importante»:** repetía datos que ahora están bajo el precio y en la ficha.
+- **Visor:** ahora es un componente propio que se abre con el evento `drvn:open-photo`, con las mismas etiquetas, teclado y gesto táctil. La galería de vendedor y staff no cambió.
+- **Pendiente:** «Leer completa» para historias largas, la cita del dueño (BR-14), la fecha de publicación (BR-15) y el contacto real (BR-01).
+
 ## Cambios de la Fase 1.5
 
 - **Tarjetas:** usan 4:3. El formato 4:5 (`format="editorial"`) es solo para espacios editoriales.

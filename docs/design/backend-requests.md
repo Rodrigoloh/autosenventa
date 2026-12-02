@@ -58,6 +58,18 @@ contactSeller({ listingId, message, idempotencyKey })
 contactAvailable: boolean
 ```
 
+**Decisión de backend (2026-12-02):** `contactSeller({ listingId, message, idempotencyKey })` con errores tipados `unauthenticated | unavailable | rate_limited | invalid | unknown`, y `contactAvailable` en el detalle.
+
+**Lo que ya está diseñado (`/dev/ui#contacto`, con respuestas simuladas):** `ContactSellerForm` en `src/components/listing-detail/contact-seller-form.tsx` espera `{ ok: true } | { ok: false, error, message? }`. Conserva el texto ante cualquier error y reutiliza la misma `idempotencyKey` al reintentar. Necesitamos confirmar:
+
+1. **Nombre del campo:** el formulario usa `error`; esta propuesta decía `code`. Cualquiera sirve, pero debe ser uno.
+2. **`invalid`:** un `message` en español que se pueda mostrar junto al campo, o `fieldErrors.message`. Y los límites reales: hoy la UI corta en 2,000 caracteres y solo exige que no esté vacío.
+3. **`rate_limited`:** si se puede, cuánto falta para reintentar, para no decir solo «unos minutos».
+4. **Qué ve el vendedor del comprador** (correo directo o dirección intermedia). El aviso del formulario dice «DRVN se lo reenvía a @vendedor por correo» y, al enviarlo, «Si te responde, te llegará a tu correo». Si eso no es exacto, hay que cambiar el texto antes de integrar.
+5. **`unauthenticated`:** el enlace a ingresar debe volver al anuncio con el formulario abierto, lo que depende de BR-02.
+
+**Para dar por cerrado el contacto falta:** la acción real, `contactAvailable` en `get_public_listing`, las respuestas a esos cinco puntos, cambiar «Ver perfil del vendedor» por «Escribir al vendedor» en la barra móvil y la columna de escritorio, y una E2E del envío.
+
 **Condiciones:** comprobar en el servidor que el anuncio sigue publicado. No exponer el correo del vendedor. Incluir límites, protección contra spam, denuncias y registro mínimo. Exigir una sesión válida. Definir si al vendedor se le comparte el correo del comprador o se usa una dirección intermedia, y avisarlo **antes de enviar**. Definir también cómo se responde y cuánto tiempo se guarda el mensaje. El envío real depende de que se valide el SMTP.
 
 ## BR-02. Conservar el destino después del registro
@@ -161,6 +173,17 @@ type PublicPhoto = {
 - Revisar que las variantes no incluyan metadatos EXIF, en especial la ubicación.
 
 Hasta acordarlo, la UI mantendrá `unoptimized` y `<img>`.
+
+**Decisión de backend (2026-12-02):** variantes generadas con Sharp y servidas con URL firmada. **Tamaños que usa el diseño de la 2B** (ancho mostrado en CSS; pedir 2x para pantallas densas):
+
+| Variante | Dónde | Ancho mostrado | Recorte |
+|---|---|---|---|
+| `card` | Catálogo, home y perfil | hasta ~440 px | 4:3 |
+| `cover` | Portada del detalle | 366 px en móvil, ~860 px en escritorio (1440) | 4:3, o la foto completa si es vertical |
+| `gallery` | Visor a pantalla completa | hasta el ancho de la pantalla | Sin recorte |
+| `thumb` | Mosaico del detalle (~280 px), foto del defecto (~224 px) y tira del visor (96 px de alto) | hasta ~280 px | 4:3 |
+
+Cada variante necesita `width` y `height` reales para evitar saltos de diseño. En el detalle, la orientación de la portada se calcula con el ancho y alto del original, así que deben seguir llegando. **Para dar por cerrado el rendimiento del detalle falta:** las variantes con URL firmada, el cambio de `<img>` a `srcset`/`sizes` en portada, mosaico, defectos y visor, y medir LCP y CLS con fotos reales en un celular de gama media.
 
 ## BR-08. Catálogo filtrado y paginado
 
