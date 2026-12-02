@@ -11,6 +11,13 @@ async function login(page: Page, email: string, password: string, destination: R
   await expect(page).toHaveURL(destination);
 }
 
+async function expectSellerProfile(page: Page, username: string) {
+  const profileLink = page.getByRole("link", { name: "Ver perfil del vendedor", exact: true });
+  const listingHeader = page.getByRole("article").locator("header").filter({ has: profileLink });
+  await expect(listingHeader.getByText(`@${username}`, { exact: true })).toBeVisible();
+  await expect(listingHeader.getByRole("link", { name: "Ver perfil del vendedor", exact: true })).toHaveAttribute("href", `/u/${username}`);
+}
+
 test("dos registros concurrentes no reservan el mismo username", async () => {
   const admin = adminClient();
   const username = `race${crypto.randomUUID().replaceAll("-", "").slice(0, 10)}`;
@@ -108,9 +115,9 @@ test("staff identifica propietario y registra decisiones definitivas", async ({ 
     await login(page, staff.email, staff.password, /\/staff$/);
     await expect(page.getByText("Usuarios registrados")).toBeVisible();
     await page.goto("/staff/usuarios");
-    await expect(page.getByText(`@${owner.username}`)).toBeVisible();
+    await expect(page.getByRole("main").getByText(`@${owner.username}`, { exact: true })).toBeVisible();
     await page.goto(`/staff/anuncios/${changesId}`);
-    await expect(page.getByText(`@${owner.username}`, { exact: true })).toBeVisible();
+    await expect(page.getByRole("main").locator("header").getByText(`@${owner.username}`, { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Ver usuario en staff" })).toHaveAttribute("href", `/staff/usuarios/${owner.id}`);
     await expect(page.getByRole("link", { name: "Ver perfil público" })).toHaveAttribute("href", `/u/${owner.username}`);
     await page.getByLabel("Mensaje para el propietario").fill("Corrige la descripción y documenta claramente el mantenimiento.");
@@ -180,12 +187,7 @@ test("staff identifica propietario y registra decisiones definitivas", async ({ 
     await expect(ownerPage.getByText("Vista previa privada.")).toHaveCount(0);
     await expect(ownerPage.getByRole("link", { name: "Ver publicación" })).toBeVisible();
     await ownerPage.goto(`/autos/${approveId}`);
-    // El detalle muestra el @username y enlaza al perfil con «Ver perfil del vendedor» (en móvil, el @username también es enlace).
-    const sellerCard = ownerPage.getByRole("article").locator("header").filter({
-      has: ownerPage.getByRole("link", { name: "Ver perfil del vendedor", exact: true }),
-    });
-    await expect(sellerCard.getByText(`@${owner.username}`, { exact: true })).toBeVisible();
-    await expect(sellerCard.getByRole("link", { name: "Ver perfil del vendedor", exact: true })).toHaveAttribute("href", `/u/${owner.username}`);
+    await expectSellerProfile(ownerPage, owner.username!);
     await ownerPage.goto(`/u/${owner.username}`);
     await expect(ownerPage.locator(`a[href="/autos/${approveId}"]`)).toBeVisible();
     expect((await ownerPage.goto(`/autos/${changesId}`))?.status()).toBe(404);
@@ -209,7 +211,7 @@ test("staff identifica propietario y registra decisiones definitivas", async ({ 
     const publicContext = await browser.newContext();
     const publicPage = await publicContext.newPage();
     expect((await publicPage.goto(`/autos/${approveId}`))?.status()).toBe(200);
-    await expect(publicPage.getByRole("link", { name: `@${owner.username}` })).toBeVisible();
+    await expectSellerProfile(publicPage, owner.username!);
     const publicHtml = await publicPage.content();
     expect(publicHtml).not.toContain(staff.id);
     expect(publicHtml).not.toContain(staff.email);

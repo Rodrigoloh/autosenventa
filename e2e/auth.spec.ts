@@ -57,7 +57,7 @@ test.describe("Auth real mediante navegador y Mailpit", () => {
 
     const html = await page.content();
     expect(html).not.toContain(userId);
-    expect(html).toContain(username);
+    await expect(page.getByRole("main").locator("dd").getByText(`@${username}`, { exact: true })).toBeVisible();
 
     await page.goto("/auth/callback?next=https://evil.example/steal");
     await expect(page).toHaveURL(`${e2eEnv.appUrl}/cuenta`, { timeout: 60_000 });
