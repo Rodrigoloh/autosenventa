@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { CircleCheck, Clock, Lock, SearchX, TriangleAlert } from "lucide-react";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { isDevUiEnabled } from "@/lib/dev-ui";
 import { DrvnLogo } from "@/components/patterns/drvn-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,9 @@ import { Notice } from "@/components/ui/notice";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
 import { DialogDemo, PendingDemo, TabsDemo, ToastDemo } from "./demos";
 import { CardSpecimens, DetailSpecimens, EditorialCardSpecimen, InventorySpecimen } from "./specimens";
+
+// Se evalúa en cada solicitud: una vista previa promovida a Production no debe conservar la página.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Sistema de diseño", robots: { index: false, follow: false } };
 
@@ -49,8 +53,8 @@ function Section({ id, title, children }: { id: string; title: string; children:
 }
 
 export default function DesignSystemPage() {
-  // Solo con `next dev`: devuelve 404 en builds de producción, incluidas las vistas previas de Vercel.
-  if (process.env.NODE_ENV !== "development") notFound();
+  // Ver isDevUiEnabled: local, o Preview con DRVN_ENABLE_DEV_UI=true. Nunca en Production.
+  if (!isDevUiEnabled()) notFound();
 
   return (
     <main className="flex-1 scheme-dark bg-noche text-cuerpo text-hueso">
