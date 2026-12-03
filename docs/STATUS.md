@@ -35,6 +35,10 @@ Se corrigió un conflicto nativo en Windows entre dos versiones de Sharp. Next/e
 - SMTP real y ejecución en staging remoto no verificados en este cierre local.
 - Comunidad / Spots, ofertas y pagos requieren trabajo separado.
 
+## E2E en Windows con Docker Desktop
+
+Si PostgreSQL registra `could not fork new process for connection` y Auth devuelve HTTP 500, revisa la columna PIDS de `docker stats --no-stream`. Studio y pg_meta llegaron a acumular casi 16,000 tareas entre dos pilas. Si vuelven a crecer durante las E2E, detén temporalmente sólo Studio y pg_meta de la pila afectada. La suite no los usa. Sirve la app, Auth y Mailpit con URLs de localhost y deja PostgreSQL, Auth, Storage y los volúmenes activos.
+
 ## Antes del lanzamiento público
 
 - [ ] Contratar Supabase Pro antes del lanzamiento o cuando el uso se acerque a los límites de Free, lo que ocurra primero. Pro amplía las cuotas de transferencia, evita la pausa por inactividad e incluye respaldos diarios de la base de datos.
