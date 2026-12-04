@@ -57,3 +57,7 @@ export function marketplaceHref(filters: MarketplaceFilters, page: number) {
   const query = params.toString();
   return query ? `/autos?${query}` : "/autos";
 }
+
+export type Suggestion =
+  | { kind: "brand"; id: string; label: string }
+  | { kind: "model"; id: string; label: string; brand: { id: string; label: string } };
