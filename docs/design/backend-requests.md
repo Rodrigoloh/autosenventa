@@ -29,6 +29,7 @@ Las formas propuestas son un punto de partida; Codex define el esquema y los per
 | BR-16 | Guardados de anuncios | P1 | Web móvil | Aprobada |
 | BR-17 | Conteos facetados y total en vivo | P1 | Web móvil | Aprobada; implementar con BR-08 |
 | BR-18 | Sugerencias de marcas y modelos | P2 | Web móvil | Aprobada; depende de BR-17 |
+| BR-19 | Selección editorial de «Auto de la semana» | P2 | Web móvil | Aprobada |
 
 ## BR-00. Datos de ejemplo y acceso a la pila aislada
 
@@ -393,6 +394,8 @@ Orden aprobado: BR-16 → BR-08 y BR-17 juntos → BR-18. La base de estas solic
 
 - Tabla con clave única por usuario y anuncio. La RLS permite leer y modificar las filas propias. El usuario se obtiene de la sesión.
 - `setSaved(listingId, saved: boolean)` es idempotente y devuelve el estado resultante. Si falta sesión devuelve el error tipado `AUTH_REQUIRED`, que abre el sheet de login.
+- `getSavedState(listingIds: string[]): Promise<Record<string, boolean>>` devuelve el estado de las tarjetas en páginas cacheadas mediante una consulta privada sin caché. Una sesión anónima sólo recibe estados falsos.
+- Errores tipados de `setSaved`: `AUTH_REQUIRED | NOT_FOUND | RATE_LIMITED | UNKNOWN`. El límite puede ser por usuario.
 - `listSaved` pagina por cursor estable de fecha de guardado e ID. Devuelve los anuncios visibles y `hiddenCount`, el total de guardados no disponibles, independiente de la página. Los pausados o vendidos se ocultan y conservan la fila.
 - Catálogo y detalle agregan `isSaved` al resultado de sesión. Consultar por lote en catálogo. Los datos de sesión se fusionan después de leer la caché pública o se sirven en una respuesta privada `no-store`. La proyección cacheada pública omite el campo.
 - Pruebas SQL de privacidad entre usuarios y acceso anónimo. E2E de "guardar" repetido, quitar, paginar, ocultar por estado y verificar que un visitante anónimo jamás reciba `isSaved: true`, incluso después de una visita autenticada al mismo anuncio.
@@ -400,6 +403,7 @@ Orden aprobado: BR-16 → BR-08 y BR-17 juntos → BR-18. La base de estas solic
 ## BR-17. Conteos facetados y total en vivo
 
 - BR-08 lleva el filtrado y la paginación del catálogo a PostgreSQL. La consulta del catálogo y «Ver N autos» comparten filtros normalizados y reglas de visibilidad. Conservar los parámetros y el orden del catálogo.
+- `getExploreCounts(filters)` recibe los filtros activos y devuelve `{ style, budget, era, brand }`. Cada faceta contiene elementos `{ key, label, count }`; las etiquetas de los rangos salen del módulo compartido.
 - Cada conteo facetado aplica todos los filtros activos excepto el de su propia faceta. Las facetas son estilo, presupuesto, época y marca. Cachear por filtros normalizados y sin datos de sesión. Usar TTL corto e invalidar al cambiar la disponibilidad pública, los datos de comparación o la taxonomía.
 - Presupuesto MXN: menos de 250,000; [250,000, 500,000); [500,000, 1,000,000); [1,000,000, 2,000,000); [2,000,000, sin máximo). El importe exacto de 2,000,000 cae en el último rango por la regla de límite inferior inclusivo y superior exclusivo.
 - Época por año modelo: hasta 1979; 1980–1989; 1990–1999; 2000–2009; 2010 en adelante.
@@ -411,3 +415,7 @@ Orden aprobado: BR-16 → BR-08 y BR-17 juntos → BR-18. La base de estas solic
 
 - Reutilizar la visibilidad pública de BR-17. Buscar por prefijo normalizando acentos y mayúsculas y devolver hasta ocho resultados, primero marcas y luego modelos con su marca. Cada resultado incluye identificador estable y etiqueta.
 - La respuesta es pública y cacheable. Probar acentos, orden y límite, modelos homónimos de distintas marcas y que una sugerencia desaparezca al retirar su último anuncio visible.
+
+## BR-19. Selección editorial de «Auto de la semana»
+
+Selección manual de un anuncio con fechas de inicio y fin y una cita corta opcional. Mientras no haya una selección vigente disponible, el frontend muestra el destacado más reciente.
