@@ -64,7 +64,7 @@ select l.id,l.published_at,
   + case when own.owned_since_year is not null and own.known_owner_count<>'unknown' then p.ownership else 0 end
   + p.first_service + case when services.total>=2 then p.extra_service else 0 end
   + p.documentation + case when docs.insurance_current<>'unknown' and docs.owners_manual<>'unknown' then p.extra_documentation else 0 end
-  + p.recency * least(1,greatest(0,1-extract(epoch from now()-l.published_at)/(90*86400.0))) as score
+  + p.recency * case when l.published_at is null then 0 else least(1,greatest(0,1-extract(epoch from now()-l.published_at)/(90*86400.0))) end as score
 from public.listings l
 cross join editorial_private.settings p
 join public.listing_documentation docs on docs.listing_id=l.id
@@ -77,9 +77,9 @@ cross join lateral (
   select count(distinct (r.service_date,trim(r.description))) total from public.listing_service_records r
   where r.listing_id=l.id and r.service_date is not null
 ) services
-where l.status='published' and l.published_at is not null and l.deletion_started_at is null
+where l.status='published' and l.deletion_started_at is null
   and photos.total>=4 and photos.wide and services.total>=1
-  and nullif(trim(coalesce(l.ownership_history,own.ownership_notes)),'') is not null
+  and coalesce(nullif(trim(l.ownership_history),''),nullif(trim(own.ownership_notes),'')) is not null
   and docs.document_type is not null and docs.taxes_current<>'unknown'
   and docs.registration_card<>'unknown' and docs.emissions_status<>'unknown';
 
@@ -110,7 +110,7 @@ begin
       if auto_id is null then
         select s.id into auto_id from editorial_private.scores s where not exists(
           select 1 from editorial_private.week_history h where h.listing_id=s.id and h.week between current_week-56 and current_week
-        ) order by s.score desc,s.published_at desc,s.id limit 1;
+        ) order by s.score desc,s.published_at desc nulls last,s.id limit 1;
         if auto_id is not null then
           insert into editorial_private.auto_week(week,listing_id) values(current_week,auto_id)
           on conflict(week) do update set listing_id=excluded.listing_id;
@@ -132,14 +132,14 @@ begin
     select id,published_at,score,array_position(premium_pin.listing_ids,id) pin_position
     from editorial_private.scores where id is distinct from effective
   ), top_four as materialized (
-    select * from ranked order by pin_position nulls last,score desc,published_at desc,id limit 4
+    select * from ranked order by pin_position nulls last,score desc,published_at desc nulls last,id limit 4
   ), top_six as (
     select * from ranked r where not exists(select 1 from top_four t where t.id=r.id)
-    order by score desc,published_at desc,id limit 6
+    order by score desc,published_at desc nulls last,id limit 6
   )
   select (select coalesce(jsonb_agg(jsonb_build_object('listingId',id,'source',case when pin_position is null then 'automatic' else 'manual' end)
-          order by pin_position nulls last,score desc,published_at desc,id),'[]'::jsonb) from top_four),
-      (select coalesce(jsonb_agg(jsonb_build_object('listingId',id,'source','automatic') order by score desc,published_at desc,id),'[]'::jsonb) from top_six)
+          order by pin_position nulls last,score desc,published_at desc nulls last,id),'[]'::jsonb) from top_four),
+      (select coalesce(jsonb_agg(jsonb_build_object('listingId',id,'source','automatic') order by score desc,published_at desc nulls last,id),'[]'::jsonb) from top_six)
   into premium,featured;
 
   select least(finish_week,min(change.at)) into next_change from editorial_private.schedules s
