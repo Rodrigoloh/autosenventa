@@ -19,6 +19,8 @@ export type PublicListingSummary = {
   variant: string | null;
   priceMxn: number | string | null;
   mileageKm: number | null;
+  bodyStyle?: string | null;
+  transmission?: string | null;
   city: string | null;
   stateRegion: string | null;
   isFeatured: boolean;
@@ -36,6 +38,8 @@ type MarketplaceRow = {
   variant: string | null;
   price_mxn: number | string | null;
   mileage_km: number | null;
+  body_style: string | null;
+  transmission: string | null;
   city: string | null;
   state_region: string | null;
   is_featured: boolean;
@@ -55,7 +59,7 @@ type MarketplaceRow = {
   }>;
 };
 
-const PUBLIC_SUMMARY_FIELDS = "id,title,year,variant,price_mxn,mileage_km,city,state_region,is_featured,featured_order,published_at,brands(name),models(name),listing_media(id,storage_path,variants,width,height,sort_order,is_cover,deletion_started_at)";
+const PUBLIC_SUMMARY_FIELDS = "id,title,year,variant,price_mxn,mileage_km,body_style,transmission,city,state_region,is_featured,featured_order,published_at,brands(name),models(name),listing_media(id,storage_path,variants,width,height,sort_order,is_cover,deletion_started_at)";
 
 export async function getPublishedListings(listingIds?: string[]) {
   if (listingIds?.length === 0) return [];
@@ -96,6 +100,8 @@ export async function getPublishedListings(listingIds?: string[]) {
     variant: row.variant,
     priceMxn: row.price_mxn,
     mileageKm: row.mileage_km,
+    bodyStyle: row.body_style,
+    transmission: row.transmission,
     city: row.city,
     stateRegion: row.state_region,
     isFeatured: row.is_featured,

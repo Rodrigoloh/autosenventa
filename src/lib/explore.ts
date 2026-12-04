@@ -1,3 +1,4 @@
+import { BUDGET_RANGES, ERA_RANGES } from "@/lib/marketplace-filters";
 import type { ExploreCounts } from "@/lib/explore-counts";
 import { BODY_STYLES } from "@/lib/listing-validation";
 
@@ -7,23 +8,7 @@ import { BODY_STYLES } from "@/lib/listing-validation";
  * rango de esa faceta y queda fuera si esa faceta está filtrada.
  */
 
-// Mismas claves, etiquetas y límites que @/lib/marketplace-filters (backend/br-17 @ 28c6d75).
-// null = sin límite. Al integrar BR-17, este bloque se reemplaza por el import directo.
-export const BUDGET_RANGES = [
-  { key: "under-250k", label: "Menos de $250 mil", min: null, max: 250_000 },
-  { key: "250k-500k", label: "$250–500 mil", min: 250_000, max: 500_000 },
-  { key: "500k-1m", label: "$500 mil–1 millón", min: 500_000, max: 1_000_000 },
-  { key: "1m-2m", label: "$1–2 millones", min: 1_000_000, max: 2_000_000 },
-  { key: "2m-plus", label: "$2 millones o más", min: 2_000_000, max: null },
-] as const;
-
-export const ERA_RANGES = [
-  { key: "through-1979", label: "Hasta 1979", min: null, max: 1980 },
-  { key: "1980s", label: "1980–89", min: 1980, max: 1990 },
-  { key: "1990s", label: "1990–99", min: 1990, max: 2000 },
-  { key: "2000s", label: "2000–09", min: 2000, max: 2010 },
-  { key: "2010-plus", label: "2010 en adelante", min: 2010, max: null },
-] as const;
+export { BUDGET_RANGES, ERA_RANGES } from "@/lib/marketplace-filters";
 
 const inRange = (value: number, range: { min: number | null; max: number | null }) =>
   (range.min === null || value >= range.min) && (range.max === null || value < range.max);

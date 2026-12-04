@@ -1,20 +1,8 @@
 import { countExplore, matchesExplore, type ExploreItem } from "@/lib/explore";
 
-/**
- * Contrato de BR-17, igual al de Codex (backend/br-17 @ 28c6d75, sin merge):
- * getExploreCounts(filters) y getMarketplaceTotal(filters) en @/app/autos/filter-actions,
- * con tipos en @/lib/marketplace-filters. Aquí se replica la forma; en A2 se importa directo.
- */
-export type FacetCount = { key: string; label: string; count: number };
-export type ExploreCounts = { style: FacetCount[]; budget: FacetCount[]; era: FacetCount[]; brand: FacetCount[] };
-export type MarketplaceFilterInput = {
-  q?: string;
-  brand?: string;
-  model?: string;
-  style?: string;
-  budget?: string;
-  era?: string;
-};
+import type { ExploreCounts, MarketplaceFilterInput } from "@/lib/marketplace-filters";
+export type { ExploreCounts, FacetCount } from "@/lib/marketplace-filters";
+
 export type ExploreCountsAdapter = {
   getExploreCounts(filters: MarketplaceFilterInput): Promise<ExploreCounts>;
   /** Total de «Ver N autos». */

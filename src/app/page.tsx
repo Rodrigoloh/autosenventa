@@ -4,13 +4,15 @@ import { PublicListingGrid } from "@/components/public-listing-grid";
 import { ExploreLevels, type ExploreTab } from "@/components/home-mobile/explore-levels";
 import { FeaturedCarousel } from "@/components/home-mobile/featured-carousel";
 import { WeekCar } from "@/components/home-mobile/week-car";
-import { BUDGET_RANGES, ERA_RANGES, STYLE_OPTIONS, countExplore, matchesExplore } from "@/lib/explore";
+import { matchesExplore } from "@/lib/explore";
+import type { ExploreCounts } from "@/lib/marketplace-filters";
+import { readExploreCounts } from "@/lib/marketplace-queries";
 import { getPublishedListings, type PublicListingSummary } from "@/lib/public-marketplace";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const listings = await getPublishedListings();
+  const [listings, counts] = await Promise.all([getPublishedListings(), readExploreCounts({})]);
   const featured = listings.filter((listing) => listing.isFeatured)
     .sort((a, b) => (a.featuredOrder ?? Number.MAX_SAFE_INTEGER) - (b.featuredOrder ?? Number.MAX_SAFE_INTEGER));
   const highlights = (featured.length ? featured : listings).slice(0, 5);
@@ -42,22 +44,21 @@ export default async function HomePage() {
         <h1 className="sr-only">Autos interesantes, publicados por sus propietarios</h1>
         {weekCar ? <WeekCar listing={weekCar} /> : <section data-nivel="semana" className="grid min-h-[22rem] place-items-center px-5 text-center"><h1 className="titulo text-titulo-xs">Los próximos autos están por llegar.</h1></section>}
         {mobileFeatured.length ? <FeaturedCarousel listings={mobileFeatured} /> : null}
-        <ExploreLevels tabs={exploreTabs(listings)} />
+        <ExploreLevels tabs={exploreTabs(counts, listings)} />
       </div>
     </main>
   );
 }
 
-/** Conteos reales sobre los anuncios publicados, con la forma de BR-17. */
-function exploreTabs(listings: PublicListingSummary[]): ExploreTab[] {
-  const counts = countExplore(listings);
+/** Los conteos de BR-17 cubren todo el catálogo. Las fotos ilustran cada fila. */
+function exploreTabs(counts: ExploreCounts, listings: PublicListingSummary[]): ExploreTab[] {
   const photo = (filter: Parameters<typeof matchesExplore>[1]) => listings.find((listing) => listing.photos[0]?.url && matchesExplore(listing, filter))?.photos[0]?.url ?? null;
-  const rows = (facet: "style" | "budget" | "era", param: string, options: readonly { key: string }[]) =>
-    counts[facet].filter((row) => row.count > 0 && options.some((option) => option.key === row.key))
+  const rows = (facet: "style" | "budget" | "era", param: string) =>
+    counts[facet].filter((row) => row.count > 0)
       .map((row) => ({ ...row, href: `/autos?${new URLSearchParams({ [param]: row.key })}`, photo: photo({ [facet]: row.key }) }));
   return [
-    { key: "estilo", label: "Estilo", rows: rows("style", "estilo", STYLE_OPTIONS) },
-    { key: "presupuesto", label: "Presupuesto", rows: rows("budget", "presupuesto", BUDGET_RANGES) },
-    { key: "epoca", label: "Época", rows: rows("era", "epoca", ERA_RANGES) },
+    { key: "estilo", label: "Estilo", rows: rows("style", "estilo") },
+    { key: "presupuesto", label: "Presupuesto", rows: rows("budget", "presupuesto") },
+    { key: "epoca", label: "Época", rows: rows("era", "epoca") },
   ];
 }

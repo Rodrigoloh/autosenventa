@@ -21,6 +21,9 @@ export default async function AutosPage({ searchParams }: { searchParams: Promis
         <label className="text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-400">Marca<select name="marca" defaultValue={filters.brand} className="public-field mt-2 h-11 w-full px-3 font-normal normal-case tracking-normal"><option value="">Todas</option>{brands.map((brand) => <option key={brand}>{brand}</option>)}</select></label>
         <label className="text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-400">Modelo<select name="modelo" defaultValue={filters.model} className="public-field mt-2 h-11 w-full px-3 font-normal normal-case tracking-normal"><option value="">Todos</option>{models.map((model) => <option key={model}>{model}</option>)}</select></label>
         <label className="text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-400">Orden<select name="orden" defaultValue={filters.order} className="public-field mt-2 h-11 w-full px-3 font-normal normal-case tracking-normal"><option value="newest">Más recientes</option><option value="price-asc">Menor precio</option><option value="price-desc">Mayor precio</option><option value="mileage">Menor kilometraje</option></select></label>
+        {filters.style ? <input type="hidden" name="estilo" value={filters.style} /> : null}
+        {filters.budget ? <input type="hidden" name="presupuesto" value={filters.budget} /> : null}
+        {filters.era ? <input type="hidden" name="epoca" value={filters.era} /> : null}
         <button className="h-11 bg-hueso text-noche px-5 text-sm font-bold hover:bg-hueso/90">Aplicar filtros</button>
         {(filters.q || filters.brand || filters.model || filters.style || filters.budget || filters.era || filters.order !== "newest") ? <Link href="/autos" className="text-xs font-semibold text-zinc-400 underline underline-offset-4 hover:text-white">Limpiar filtros</Link> : null}
       </form>
