@@ -74,7 +74,7 @@ test("marketplace público descubre únicamente publicaciones y conserva el fluj
 
     await page.getByRole("link", { name: "Nosotros" }).first().click();
     await expect(page).toHaveURL(/\/nosotros$/);
-    await expect(page.getByRole("heading", { name: "Un lugar para descubrir y publicar autos interesantes." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Autos con historia, contada por quien los cuida/ })).toBeVisible();
 
     await page.getByRole("contentinfo").getByRole("link", { name: "Eventos" }).click();
     await expect(page).toHaveURL(/\/eventos$/);
@@ -91,7 +91,7 @@ test("marketplace público descubre únicamente publicaciones y conserva el fluj
     await page.getByRole("button", { name: "Ingresar" }).click();
     await expect(page).toHaveURL(/\/cuenta\/anuncios\/nuevo$/, { timeout: 60_000 });
 
-    for (const path of ["/", "/autos", `/autos/${searchable.id}`, `/u/${owner.username}`, "/eventos", "/nosotros", "/terminos", "/privacidad"]) {
+    for (const path of ["/", "/autos", `/autos/${searchable.id}`, `/u/${owner.username}`, "/eventos", "/nosotros", "/como-publicar", "/seguridad", "/preguntas", "/terminos", "/privacidad"]) {
       await page.setViewportSize({ width: 375, height: 812 });
       await page.goto(path);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

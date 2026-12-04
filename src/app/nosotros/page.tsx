@@ -1,19 +1,47 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { InfoBlock, InfoList, InfoPage } from "@/components/info/info-page";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { getViewer } from "@/lib/auth";
+import { siteConfig } from "@/lib/site-config";
 
-export const metadata = { title: "Nosotros" };
+export const metadata: Metadata = {
+  title: "Nosotros",
+  description: "DRVN es un lugar para comprar y vender autos interesantes en México, con la historia de cada auto al centro.",
+  alternates: { canonical: "/nosotros" },
+};
 
 export default async function NosotrosPage() {
   const viewer = await getViewer();
   const sellHref = viewer ? "/cuenta/anuncios/nuevo" : "/login?next=%2Fcuenta%2Fanuncios%2Fnuevo";
-  return <main className="public-shell flex-1"><div className="mx-auto max-w-5xl px-5 py-16 lg:px-8 lg:py-24">
-    <p className="editorial-kicker !text-orange-500">DRVN</p>
-    <h1 className="mt-3 max-w-3xl text-4xl font-bold tracking-[-0.045em] text-white sm:text-6xl">Un lugar para descubrir y publicar autos interesantes.</h1>
-    <div className="mt-16 grid gap-10 border-t public-rule pt-10 md:grid-cols-3">
-      <section><h2 className="text-lg font-bold text-white">Qué es</h2><p className="mt-3 text-sm leading-6 text-zinc-400">Un marketplace público centrado en la fotografía, la historia y los datos esenciales de cada auto.</p></section>
-      <section id="vendedores"><h2 className="text-lg font-bold text-white">Vendedores</h2><p className="mt-3 text-sm leading-6 text-zinc-400">Publica la información de tu auto, agrega fotografías y envíalo a revisión desde un flujo privado.</p><Link href={sellHref} className="mt-5 inline-flex text-sm font-semibold text-orange-400 hover:text-orange-300">Comenzar publicación →</Link></section>
-      <section id="ayuda"><h2 className="text-lg font-bold text-white">Ayuda</h2><p className="mt-3 text-sm leading-6 text-zinc-400">¿Tienes una pregunta sobre una publicación o tu cuenta?</p><a href="mailto:ayuda@drvn.mx" className="mt-5 inline-flex text-sm font-semibold text-orange-400 hover:text-orange-300">ayuda@drvn.mx</a></section>
-    </div>
-    <section id="seguridad" className="mt-12 border-t public-rule pt-10"><h2 className="text-lg font-bold text-white">Seguridad</h2><p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">Verifica personalmente la identidad, documentación y estado del vehículo antes de realizar cualquier operación.</p></section>
-  </div></main>;
+  return (
+    <InfoPage
+      eyebrow="01 · Nosotros"
+      title={<>Autos con historia, <span className="acento-serif text-acento">contada por quien los cuida.</span></>}
+      intro={<p>DRVN es un lugar para comprar y vender autos interesantes en México. No todos los autos: los que alguien eligió por gusto, mantuvo con cuidado y hoy quiere que pasen a buenas manos.</p>}
+    >
+      <InfoBlock id="por-que" title="Por qué existe">
+        <p>Vender un auto especial en un portal genérico es frustrante. Se pierde entre miles de anuncios, las preguntas son las mismas de siempre y nadie ve lo que lo hace distinto. Comprarlo tampoco es fácil: cuesta saber qué es cierto, qué se le ha hecho y qué hay que revisar.</p>
+        <p>DRVN pone el auto y su historia al centro. Cada anuncio se revisa antes de publicarse, y cada vendedor cuenta lo que sabe: el mantenimiento, los detalles a considerar y los papeles.</p>
+      </InfoBlock>
+      <InfoBlock id="que-autos" title="Qué autos encuentras aquí">
+        <p>Clásicos, deportivos, japoneses de los noventa, alemanes de siempre, proyectos a medio camino y autos raros que no sabías que buscabas. Lo que los une no es el precio ni el año, sino que alguien los eligió a propósito.</p>
+      </InfoBlock>
+      <InfoBlock id="como" title="Cómo lo hacemos">
+        <InfoList items={[
+          <><strong>Revisamos cada anuncio</strong> antes de publicarlo: fotos reales, datos coherentes y una descripción honesta.</>,
+          <><strong>El vendedor cuenta lo que sabe.</strong> Mantenimiento, detalles a considerar y documentos, cada cosa en su lugar, para que compares sin adivinar.</>,
+          ...(siteConfig.features.contactRelay ? [<><strong>Tus datos se quedan contigo.</strong> El contacto pasa por DRVN; tu correo y tu teléfono no aparecen en el anuncio.</>] : []),
+          ...(siteConfig.features.historyTransfer ? [<><strong>La bitácora sigue al auto.</strong> Los servicios y la historia quedan registrados con el auto, no con el anuncio.</>] : []),
+        ]} />
+      </InfoBlock>
+      <section aria-label="Cierre" className="border-t border-linea pt-7">
+        <p className="acento-serif text-titulo-xs text-hueso">Hecho en Monterrey por gente que maneja.</p>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link href="/autos" className={buttonVariants()}>Explorar autos</Link>
+          <Link href={sellHref} className={buttonVariants({ variant: "secondary" })}>Publicar mi auto</Link>
+        </div>
+      </section>
+    </InfoPage>
+  );
 }
