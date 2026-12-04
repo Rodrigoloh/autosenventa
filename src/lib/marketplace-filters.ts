@@ -1,0 +1,59 @@
+export const BUDGET_RANGES = [
+  { key: "under-250k", label: "Menos de $250 mil", min: null, max: 250_000 },
+  { key: "250k-500k", label: "$250–500 mil", min: 250_000, max: 500_000 },
+  { key: "500k-1m", label: "$500 mil–1 millón", min: 500_000, max: 1_000_000 },
+  { key: "1m-2m", label: "$1–2 millones", min: 1_000_000, max: 2_000_000 },
+  { key: "2m-plus", label: "$2 millones o más", min: 2_000_000, max: null },
+] as const;
+
+export const ERA_RANGES = [
+  { key: "through-1979", label: "Hasta 1979", min: null, max: 1980 },
+  { key: "1980s", label: "1980–89", min: 1980, max: 1990 },
+  { key: "1990s", label: "1990–99", min: 1990, max: 2000 },
+  { key: "2000s", label: "2000–09", min: 2000, max: 2010 },
+  { key: "2010-plus", label: "2010 en adelante", min: 2010, max: null },
+] as const;
+
+export type MarketplaceFilterInput = {
+  q?: string;
+  brand?: string;
+  model?: string;
+  style?: string;
+  budget?: typeof BUDGET_RANGES[number]["key"] | "";
+  era?: typeof ERA_RANGES[number]["key"] | "";
+};
+export type MarketplaceOrder = "newest" | "price-asc" | "price-desc" | "mileage";
+export type MarketplaceFilters = Required<MarketplaceFilterInput> & { order: MarketplaceOrder; page: number };
+
+export type FacetCount = { key: string; label: string; count: number };
+export type ExploreCounts = { style: FacetCount[]; budget: FacetCount[]; era: FacetCount[]; brand: FacetCount[] };
+
+export function parseMarketplaceFilters(params: Record<string, string | string[] | undefined>): MarketplaceFilters {
+  const one = (value: unknown) => typeof value === "string" ? value.trim().slice(0, 80) : "";
+  const order = one(params.orden);
+  const page = Number(one(params.pagina));
+  return {
+    q: one(params.q),
+    brand: one(params.marca),
+    model: one(params.modelo),
+    style: one(params.estilo),
+    budget: BUDGET_RANGES.find((range) => range.key === one(params.presupuesto))?.key ?? "",
+    era: ERA_RANGES.find((range) => range.key === one(params.epoca))?.key ?? "",
+    order: order === "price-asc" || order === "price-desc" || order === "mileage" ? order : "newest",
+    page: Number.isSafeInteger(page) && page > 0 ? Math.min(page, 2_147_483_647) : 1,
+  };
+}
+
+export function marketplaceHref(filters: MarketplaceFilters, page: number) {
+  const params = new URLSearchParams();
+  if (filters.q) params.set("q", filters.q);
+  if (filters.brand) params.set("marca", filters.brand);
+  if (filters.model) params.set("modelo", filters.model);
+  if (filters.style) params.set("estilo", filters.style);
+  if (filters.budget) params.set("presupuesto", filters.budget);
+  if (filters.era) params.set("epoca", filters.era);
+  if (filters.order !== "newest") params.set("orden", filters.order);
+  if (page > 1) params.set("pagina", String(page));
+  const query = params.toString();
+  return query ? `/autos?${query}` : "/autos";
+}
