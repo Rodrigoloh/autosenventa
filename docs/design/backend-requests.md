@@ -35,6 +35,7 @@ Las formas propuestas son un punto de partida; Codex define el esquema y los per
 | BR-22 | Transferencia de propiedad | P2 | Cuenta y bitácora | Propuesta |
 | BR-23 | Ubicación con radio | P2 | Catálogo y Explorar | Propuesta |
 | BR-24 | Acceso por invitación para vendedores | P2 | Lanzamiento controlado | Propuesta |
+| BR-25 | Perfil público enriquecido | P2 | Perfil y cuenta | Propuesta |
 
 ## BR-00. Datos de ejemplo y acceso a la pila aislada
 
@@ -527,3 +528,71 @@ El cupo semanal configurable cuenta primeras aprobaciones de anuncios a nivel si
 Los primeros 50 vendedores distintos aprobados por staff reciben `isFoundingSeller` en su perfil público. Registrar el orden bajo bloqueo para evitar exceder 50 por concurrencia. La migración propone tablas de solicitudes, acceso, configuración, invitaciones y auditoría. Las cuentas vendedoras ya activas requieren una regla de transición explícita para que conservemos el acceso existente sin otorgar insignias retroactivas sin decisión. Probar RLS de medios privados, rechazo, códigos agotados o expirados, cupos concurrentes y compatibilidad con la cola.
 
 Contratos propuestos `applyToSell(input)`, `getMySellerAccess()`, `reviewSellerApplication(id, decision, reason)`, `getMySellerInvites()` y `redeemSellerInvite(code)`. Los errores tipados exponen estado pendiente, cupo agotado, límite de activos, invitación inválida o caducada y límites de frecuencia. El panel staff ve su cola y auditoría. El perfil público recibe únicamente la bandera de fundador.
+
+## BR-25. Perfil público enriquecido
+
+Propuesta P2, pendiente de aprobación. Amplía los datos públicos de `/u/[username]` y la edición del perfil propio. BR-06 sigue cubriendo la proyección paginada de las tarjetas de anuncios del perfil.
+
+### Datos, imágenes y permisos
+
+- Agregar campos opcionales para bio en texto plano de hasta 280 caracteres Unicode, municipio o alcaldía del catálogo de BR-23 e Instagram. La ciudad pública devuelve clave, nombre y entidad del municipio. Los perfiles existentes pueden dejar los campos vacíos.
+- Para Instagram, aceptar el nombre de usuario con o sin `@`, normalizarlo a minúsculas y validar de 1 a 30 caracteres ASCII entre letras, números, guion bajo y punto. Rechazar puntos consecutivos, iniciales o finales, así como URLs y texto adicional. La interfaz puede construir el enlace con el dominio fijo de Instagram. El titular controla este campo.
+- Reutilizar el pipeline de Sharp de BR-07 para validar por contenido, rechazar formatos y dimensiones fuera de los límites, corregir orientación, recortar y reencodificar sin EXIF ni GPS. Avatar cuadrado en **96 × 96**, **192 × 192** y **400 × 400**. Portada **3:1** en **1200 × 400** y **2400 × 800**. Proponer WebP y exigir que el área de recorte alcance la variante mayor sin ampliar, con `IMAGE_TOO_SMALL` para imágenes insuficientes. Guardar sólo las variantes finales y devolver sus dimensiones reales.
+- Usar un bucket privado y RLS. Sólo el titular puede iniciar la escritura, el reemplazo o la eliminación de sus imágenes. El servidor valida y finaliza los objetos en el prefijo autorizado para la cuenta. Ningún cliente puede escribir directamente las variantes finales. Conservar la imagen anterior hasta que la nueva quede procesada y asociada. Si el reemplazo falla o llega una edición concurrente, mantener la versión vigente y limpiar variantes sin referencia después de un periodo de gracia.
+- Staff puede ocultar o restaurar avatar, portada o bio. Ocultar requiere motivo y genera un evento de auditoría con campo, actor y fecha. El estado de ocultación pertenece al campo del perfil y se conserva si el usuario edita o reemplaza su contenido. En público, un campo ausente u oculto devuelve `null`. La interfaz muestra iniciales para el avatar, portada predeterminada y módulo de bio omitido, según corresponda.
+- Firmar sólo variantes visibles desde el servidor. Proponer firmas de cinco minutos, invalidación de la proyección al ocultar o sustituir un campo y caché del perfil con vigencia acotada por la firma. Una URL emitida previamente puede seguir funcionando hasta que expire. Mantener privadas las rutas de Storage, el material oculto y la auditoría.
+
+### Contrato TypeScript propuesto
+
+```ts
+type ProfileImageKind = "avatar" | "cover";
+type ProfileImage<W extends number> = {
+  variants: { url: string; width: W; height: number }[];
+};
+
+type PublicProfile = {
+  username: string;
+  displayName: string | null;
+  avatar: ProfileImage<96 | 192 | 400> | null;
+  cover: ProfileImage<1200 | 2400> | null;
+  bio: string | null;
+  city: { municipalityId: string; name: string; state: string } | null;
+  instagramUsername: string | null;
+  memberSince: string;
+  badges: { isFoundingSeller: boolean };
+  counts: { published: number; sold: number | null };
+};
+
+type ProfilePatch = {
+  bio?: string | null;
+  municipalityId?: string | null;
+  instagramUsername?: string | null;
+};
+
+type ProfileError =
+  | "AUTH_REQUIRED" | "FORBIDDEN" | "INVALID_FIELDS" | "INVALID_IMAGE"
+  | "IMAGE_TOO_LARGE" | "IMAGE_TOO_SMALL" | "CONFLICT" | "UNKNOWN";
+type ProfileResult<T> = { ok: true; data: T } | { ok: false; code: ProfileError };
+type ProfileField = "avatar" | "cover" | "bio";
+
+declare function getPublicProfile(username: string): Promise<PublicProfile | null>;
+declare function updateMyProfile(fields: ProfilePatch): Promise<ProfileResult<PublicProfile>>;
+declare function setMyProfileImage(
+  kind: ProfileImageKind,
+  file: File,
+): Promise<ProfileResult<PublicProfile>>;
+declare function removeMyProfileImage(kind: ProfileImageKind): Promise<ProfileResult<PublicProfile>>;
+declare function moderatePublicProfile(
+  username: string,
+  field: ProfileField,
+  change: { action: "hide"; reason: string } | { action: "restore"; reason?: string },
+): Promise<ProfileResult<PublicProfile>>;
+```
+
+`setMyProfileImage` sube la primera imagen o reemplaza la vigente. `removeMyProfileImage` es idempotente. En la edición de campos, omitir un campo conserva su valor y enviar `null` lo borra. La vista privada del dueño puede consultar su contenido y el estado de moderación aunque la respuesta pública muestre el respaldo.
+
+`memberSince` conserva la fecha de alta del perfil. La insignia se deriva de BR-24. `counts.published` sólo incluye anuncios visibles del titular. `counts.sold` queda en `null` hasta BR-22 y luego cuenta ventas registradas a nombre de quien vendió, sin duplicar una transferencia. La proyección es aditiva y conserva el nombre público y la fecha de alta que ya consume el sitio.
+
+### Migración y verificación propuestas
+
+Agregar los campos nulos, el vínculo al catálogo de municipios, las referencias de medios y la auditoría privada. Mantener la proyección existente durante la transición y mover la página al nuevo lector sin cambiar su URL. Probar RLS de escritura entre cuentas, anonimato de la proyección, variantes y eliminación de EXIF/GPS, reemplazo fallido, edición concurrente, ocultación persistente tras reemplazar, caducidad de firmas y compatibilidad con perfiles existentes. La interfaz y la implementación quedan pendientes de aprobación.
