@@ -47,6 +47,7 @@ export const listingDraftSchema = z.object({
 
 export type ListingDraftValues = z.infer<typeof listingDraftSchema>;
 export type ListingActionState = {
+  code?: import("./seller-listing-errors").SellerListingError;
   status: "idle" | "success" | "error";
   message?: string;
   fieldErrors?: Record<string, string[]>;
