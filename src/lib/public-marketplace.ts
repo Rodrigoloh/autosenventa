@@ -57,17 +57,19 @@ type MarketplaceRow = {
 
 const PUBLIC_SUMMARY_FIELDS = "id,title,year,variant,price_mxn,mileage_km,city,state_region,is_featured,featured_order,published_at,brands(name),models(name),listing_media(id,storage_path,variants,width,height,sort_order,is_cover,deletion_started_at)";
 
-export async function getPublishedListings() {
+export async function getPublishedListings(listingIds?: string[]) {
+  if (listingIds?.length === 0) return [];
   // La colección pública existente no tiene todavía un RPC de listado. Esta lectura
   // queda confinada al servidor, selecciona sólo campos públicos y exige published.
   const admin = createAdminClient();
-  const { data, error } = await admin
+  const query = admin
     .from("listings")
     .select(PUBLIC_SUMMARY_FIELDS)
     .eq("status", "published")
     .is("deletion_started_at", null)
     .order("published_at", { ascending: false, nullsFirst: false })
     .limit(240);
+  const { data, error } = await (listingIds ? query.in("id", listingIds) : query);
 
   if (error) throw new Error("No pudimos cargar el catálogo público.");
   const rows = (data ?? []) as unknown as MarketplaceRow[];
@@ -113,61 +115,4 @@ export async function getPublishedListings() {
         isCover: photo.is_cover,
       })),
   })) satisfies PublicListingSummary[];
-}
-
-export type MarketplaceFilters = {
-  q: string;
-  brand: string;
-  model: string;
-  order: "newest" | "price-asc" | "price-desc" | "mileage";
-  page: number;
-};
-
-export function parseMarketplaceFilters(params: Record<string, string | string[] | undefined>): MarketplaceFilters {
-  const one = (value: string | string[] | undefined) => typeof value === "string" ? value.trim().slice(0, 80) : "";
-  const rawOrder = one(params.orden);
-  const order = ["newest", "price-asc", "price-desc", "mileage"].includes(rawOrder)
-    ? rawOrder as MarketplaceFilters["order"]
-    : "newest";
-  const rawPage = Number(one(params.pagina));
-  return {
-    q: one(params.q),
-    brand: one(params.marca),
-    model: one(params.modelo),
-    order,
-    page: Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1,
-  };
-}
-
-function searchableText(listing: PublicListingSummary) {
-  return [listing.title, listing.year, listing.brandName, listing.modelName, listing.variant, listing.city, listing.stateRegion]
-    .filter(Boolean).join(" ").toLocaleLowerCase("es-MX");
-}
-
-export function filterAndSortListings(listings: PublicListingSummary[], filters: MarketplaceFilters) {
-  const q = filters.q.toLocaleLowerCase("es-MX");
-  const brand = filters.brand.toLocaleLowerCase("es-MX");
-  const model = filters.model.toLocaleLowerCase("es-MX");
-  const filtered = listings.filter((listing) => (
-    (!q || searchableText(listing).includes(q))
-    && (!brand || listing.brandName?.toLocaleLowerCase("es-MX") === brand)
-    && (!model || listing.modelName?.toLocaleLowerCase("es-MX") === model)
-  ));
-  return filtered.sort((a, b) => {
-    if (filters.order === "price-asc") return Number(a.priceMxn ?? Number.MAX_SAFE_INTEGER) - Number(b.priceMxn ?? Number.MAX_SAFE_INTEGER);
-    if (filters.order === "price-desc") return Number(b.priceMxn ?? -1) - Number(a.priceMxn ?? -1);
-    if (filters.order === "mileage") return (a.mileageKm ?? Number.MAX_SAFE_INTEGER) - (b.mileageKm ?? Number.MAX_SAFE_INTEGER);
-    return new Date(b.publishedAt ?? 0).getTime() - new Date(a.publishedAt ?? 0).getTime();
-  });
-}
-
-export function marketplaceHref(filters: MarketplaceFilters, page: number) {
-  const params = new URLSearchParams();
-  if (filters.q) params.set("q", filters.q);
-  if (filters.brand) params.set("marca", filters.brand);
-  if (filters.model) params.set("modelo", filters.model);
-  if (filters.order !== "newest") params.set("orden", filters.order);
-  if (page > 1) params.set("pagina", String(page));
-  const query = params.toString();
-  return query ? `/autos?${query}` : "/autos";
 }
