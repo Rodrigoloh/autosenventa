@@ -10,6 +10,7 @@ import { usernameSchema } from "@/lib/auth-validation";
 import { getViewer } from "@/lib/auth";
 import { getPublishedListings } from "@/lib/public-marketplace";
 import { BADGE_LABELS, coverFallback, memberSinceLabel, toPublicProfile } from "@/lib/public-profile";
+import { siteConfig } from "@/lib/site-config";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
@@ -40,7 +41,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
   // Adaptador hasta BR-25: lo que no existe queda en null. DRVN_MOCK_PROFILE=1 solo en local, para capturas.
   const profile = toPublicProfile(base, listings.length, process.env.DRVN_MOCK_PROFILE === "1");
   const cover = profile.cover?.[2400] ?? coverFallback(listings);
-  const isOwner = viewer?.username === profile.username;
+  const isOwner = siteConfig.features.profileEditing && viewer?.username === profile.username;
 
   return (
     <main data-fondo="noche" className="min-w-0 flex-1 bg-noche text-cuerpo text-hueso scheme-dark">

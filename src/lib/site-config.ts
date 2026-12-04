@@ -23,6 +23,11 @@ export const siteConfig = {
     historyTransfer: false,
     /** «Recibe la selección de la semana» en el footer: falta el envío de correos. */
     newsletter: false,
+    /**
+     * Edición del perfil público (/cuenta/perfil y su entrada en el menú). Sale con BR-25: apagado salvo que
+     * NEXT_PUBLIC_FEATURE_PERFIL=1 (no configurado en producción).
+     */
+    profileEditing: process.env.NEXT_PUBLIC_FEATURE_PERFIL === "1",
   },
 } as const;
 
