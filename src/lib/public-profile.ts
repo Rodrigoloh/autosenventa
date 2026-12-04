@@ -26,7 +26,7 @@ export type PublicProfile = {
 };
 
 export const BIO_MAX = 280;
-export const BADGE_LABELS: Record<ProfileBadge, string> = { founder: "Fundador" };
+export const BADGE_LABELS: Record<ProfileBadge, string> = { founder: "Vendedor fundador" };
 
 /** Usuario de Instagram: acepta «@usuario» o la URL del perfil; devuelve solo el usuario o null si no es válido. */
 export function normalizeInstagram(input: string): string | null {

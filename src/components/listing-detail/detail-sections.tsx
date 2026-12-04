@@ -215,7 +215,8 @@ export function PapersSection({ detail }: { detail: ListingDetail }) {
 }
 
 /** `primary`: en la columna de escritorio el enlace es el llamado principal. */
-export function SellerCard({ seller, primary = false }: { seller: ListingDetail["seller"]; primary?: boolean }) {
+/** `founder`: insignia «Vendedor fundador» (BR-24), antetítulo naranja en DM Mono. */
+export function SellerCard({ seller, primary = false, founder = false }: { seller: ListingDetail["seller"]; primary?: boolean; founder?: boolean }) {
   const href = `/u/${seller.username}`;
   return (
     <div>
@@ -224,6 +225,7 @@ export function SellerCard({ seller, primary = false }: { seller: ListingDetail[
           {seller.username.slice(0, 2)}
         </span>
         <div className="min-w-0">
+          {founder ? <p className="antetitulo mb-1 text-acento">Vendedor fundador</p> : null}
           {primary
             ? <p className="truncate">@{seller.username}</p>
             : <Link href={href} className={cn("truncate decoration-1 underline-offset-6 hover:underline", focusRing)}>@{seller.username}</Link>}

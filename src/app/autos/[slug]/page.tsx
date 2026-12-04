@@ -13,6 +13,7 @@ import { VisitChecklist } from "@/components/patterns/visit-checklist";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { focusRing } from "@/components/ui/styles";
 import { getViewer } from "@/lib/auth";
+import { getFoundingSeller } from "@/lib/seller-access-server";
 import { buildListingDetail, coverOrientation, EMPTY_RICH, type PublicListing, type RichListingData } from "@/lib/listing-detail";
 import { formatMxn } from "@/lib/listing-display";
 import { getPublicListingPhotos } from "@/lib/listing-media";
@@ -31,6 +32,7 @@ export default async function AutoPage({ params }: { params: Promise<{ slug: str
   const [photos, viewer, richResult, commentsResult] = await Promise.all([getPublicListingPhotos(id), getViewer(), supabase.rpc("get_public_listing_rich", { target_listing_id: id }), supabase.rpc("get_public_listing_comments", { target_listing_id: id })]);
   if (!photos) notFound();
 
+  const founder = await getFoundingSeller(listing.owner_username);
   const detail = buildListingDetail(listing, (richResult.data ?? EMPTY_RICH) as RichListingData);
   const visiblePhotos: LightboxPhoto[] = photos.flatMap((photo) => (
     !photo.deletionPending && photo.signedUrl ? [{ id: photo.id, signedUrl: photo.signedUrl, width: photo.width, height: photo.height }] : []
@@ -78,7 +80,7 @@ export default async function AutoPage({ params }: { params: Promise<{ slug: str
               facts={detail.facts}
             />
             <div className="mt-7 hidden border-t border-linea pt-6 lg:block">
-              <SellerCard seller={detail.seller} primary />
+              <SellerCard seller={detail.seller} primary founder={founder} />
             </div>
           </header>
 
@@ -94,7 +96,7 @@ export default async function AutoPage({ params }: { params: Promise<{ slug: str
             <SpecSection detail={detail} />
             <PapersSection detail={detail} />
             <DetailSection title="Quién lo vende" className="lg:hidden">
-              <SellerCard seller={detail.seller} />
+              <SellerCard seller={detail.seller} founder={founder} />
             </DetailSection>
             <ListingComments listingId={id} comments={(commentsResult.data ?? []) as PublicComment[]} signedIn={Boolean(viewer)} />
           </div>
