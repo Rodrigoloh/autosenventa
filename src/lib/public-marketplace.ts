@@ -2,6 +2,7 @@ import "server-only";
 
 import { PUBLIC_LISTING_PHOTO_TTL, type ListingVariantManifest } from "@/lib/listing-photo-variants";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { matchesExplore, parseFacet } from "@/lib/explore";
 
 export type PublicListingPhoto = {
   id: string;
@@ -19,6 +20,8 @@ export type PublicListingSummary = {
   variant: string | null;
   priceMxn: number | string | null;
   mileageKm: number | null;
+  bodyStyle: string | null;
+  transmission: string | null;
   city: string | null;
   stateRegion: string | null;
   isFeatured: boolean;
@@ -36,6 +39,8 @@ type MarketplaceRow = {
   variant: string | null;
   price_mxn: number | string | null;
   mileage_km: number | null;
+  body_style: string | null;
+  transmission: string | null;
   city: string | null;
   state_region: string | null;
   is_featured: boolean;
@@ -55,7 +60,7 @@ type MarketplaceRow = {
   }>;
 };
 
-const PUBLIC_SUMMARY_FIELDS = "id,title,year,variant,price_mxn,mileage_km,city,state_region,is_featured,featured_order,published_at,brands(name),models(name),listing_media(id,storage_path,variants,width,height,sort_order,is_cover,deletion_started_at)";
+const PUBLIC_SUMMARY_FIELDS = "id,title,year,variant,price_mxn,mileage_km,body_style,transmission,city,state_region,is_featured,featured_order,published_at,brands(name),models(name),listing_media(id,storage_path,variants,width,height,sort_order,is_cover,deletion_started_at)";
 
 export async function getPublishedListings() {
   // La colección pública existente no tiene todavía un RPC de listado. Esta lectura
@@ -94,6 +99,8 @@ export async function getPublishedListings() {
     variant: row.variant,
     priceMxn: row.price_mxn,
     mileageKm: row.mileage_km,
+    bodyStyle: row.body_style,
+    transmission: row.transmission,
     city: row.city,
     stateRegion: row.state_region,
     isFeatured: row.is_featured,
@@ -119,6 +126,10 @@ export type MarketplaceFilters = {
   q: string;
   brand: string;
   model: string;
+  /** Facetas de Explorar (BR-17): estilo, presupuesto y época. */
+  style: string;
+  budget: string;
+  era: string;
   order: "newest" | "price-asc" | "price-desc" | "mileage";
   page: number;
 };
@@ -134,6 +145,9 @@ export function parseMarketplaceFilters(params: Record<string, string | string[]
     q: one(params.q),
     brand: one(params.marca),
     model: one(params.modelo),
+    style: parseFacet("style", one(params.estilo)),
+    budget: parseFacet("budget", one(params.presupuesto)),
+    era: parseFacet("era", one(params.epoca)),
     order,
     page: Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1,
   };
@@ -152,6 +166,7 @@ export function filterAndSortListings(listings: PublicListingSummary[], filters:
     (!q || searchableText(listing).includes(q))
     && (!brand || listing.brandName?.toLocaleLowerCase("es-MX") === brand)
     && (!model || listing.modelName?.toLocaleLowerCase("es-MX") === model)
+    && matchesExplore(listing, { style: filters.style, budget: filters.budget, era: filters.era })
   ));
   return filtered.sort((a, b) => {
     if (filters.order === "price-asc") return Number(a.priceMxn ?? Number.MAX_SAFE_INTEGER) - Number(b.priceMxn ?? Number.MAX_SAFE_INTEGER);
@@ -166,6 +181,9 @@ export function marketplaceHref(filters: MarketplaceFilters, page: number) {
   if (filters.q) params.set("q", filters.q);
   if (filters.brand) params.set("marca", filters.brand);
   if (filters.model) params.set("modelo", filters.model);
+  if (filters.style) params.set("estilo", filters.style);
+  if (filters.budget) params.set("presupuesto", filters.budget);
+  if (filters.era) params.set("epoca", filters.era);
   if (filters.order !== "newest") params.set("orden", filters.order);
   if (page > 1) params.set("pagina", String(page));
   const query = params.toString();
