@@ -1,18 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { UserRound } from "lucide-react";
+import { focusRing } from "@/components/ui/styles";
+import { cn } from "@/lib/utils";
 import { signOut } from "@/app/auth-actions";
 
 type UserMenuProps = {
   username: string | null;
   displayName: string | null;
   role: "user" | "staff" | "admin";
+  /** `barra`: ícono de la barra inferior móvil; el menú se abre hacia arriba. */
+  variant?: "encabezado" | "barra";
+  active?: boolean;
 };
 
 const roleLabels = { user: "Usuario", staff: "Staff", admin: "Admin" } as const;
 
-export function UserMenu({ username, displayName, role }: UserMenuProps) {
+export function UserMenu({ username, displayName, role, variant = "encabezado", active = false }: UserMenuProps) {
+  const menuId = useId();
+  const inBar = variant === "barra";
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -75,26 +83,33 @@ export function UserMenu({ username, displayName, role }: UserMenuProps) {
         aria-label={`Menú de usuario: ${identity}`}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-controls="user-menu"
+        aria-controls={menuId}
         onClick={() => setOpen((current) => !current)}
         onKeyDown={(event) => {
           if (event.key === "ArrowDown") { event.preventDefault(); openFromKeyboard("first"); }
           if (event.key === "ArrowUp") { event.preventDefault(); openFromKeyboard("last"); }
         }}
-        className="flex cursor-pointer items-center gap-2 font-bold text-zinc-200 transition-colors hover:text-white"
+        className={inBar
+          ? cn("relative grid size-12 place-items-center rounded-full", active || open ? "text-hueso" : "text-[#9a9a9a] hover:text-hueso", focusRing)
+          : "flex cursor-pointer items-center gap-2 font-bold text-zinc-200 transition-colors hover:text-white"}
       >
+        {inBar ? <>
+          <UserRound className="size-[21px] stroke-[1.6]" aria-hidden="true" />
+          {active ? <span aria-hidden="true" className="absolute bottom-1.5 size-1 rounded-full bg-[var(--section-accent)]" /> : null}
+        </> : <>
         <span className="grid size-9 place-items-center rounded-full border border-white/15 bg-zinc-900 text-white">
           {(username ?? displayName ?? "U").slice(0, 1).toUpperCase()}
         </span>
         <span className="hidden sm:inline">{identity}</span>
+        </>}
       </button>
       {open ? (
         <div
-          id="user-menu"
+          id={menuId}
           role="menu"
           aria-label="Opciones de usuario"
           onKeyDown={handleMenuKeys}
-          className="public-raised absolute right-0 z-20 mt-3 w-60 border public-rule p-4 text-zinc-100 shadow-2xl shadow-black/50"
+          className={cn("public-raised absolute right-0 z-20 w-60 border public-rule p-4 text-zinc-100 shadow-2xl shadow-black/50", inBar ? "bottom-full mb-4 rounded-panel" : "mt-3")}
         >
           <p className="font-black">{username ? `@${username}` : "Usuario sin username"}</p>
           {displayName ? <p className="text-sm text-zinc-400">{displayName}</p> : null}

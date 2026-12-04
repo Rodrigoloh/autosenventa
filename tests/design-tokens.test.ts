@@ -30,6 +30,10 @@ const textPairs = [
   ...["exito", "aviso", "peligro"].flatMap((color) => [[color, `${color}-suave`], ["hueso", `${color}-suave`], ["arena", `${color}-suave`]]),
   // Texto oscuro sobre botones claros
   ["noche", "hueso"], ["noche", "acento"], ["noche", "peligro"],
+  // Niveles de sección del home móvil
+  ...["hueso", "arena"].flatMap((color) => ["nivel-destacados", "nivel-explorar"].map((background) => [color, background])),
+  ["verde", "nivel-destacados"], ["cobalto", "nivel-explorar"], ["pizarra", "nivel-explorar"],
+  ["verde-tinta", "verde"], ["cobalto-tinta", "cobalto"],
 ];
 
 test("los tokens de texto cumplen contraste AA (4.5:1)", () => {

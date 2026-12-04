@@ -42,6 +42,16 @@
   --color-tabaco: #8c857a; /* Solo sobre noche o carbon */
   --color-acento: #e2793f; /* Único lugar para cambiar el acento */
 
+  /* Niveles de sección (docs/design/03-movil.md). Fondo y acento de cada sección del home. */
+  --color-nivel-semana: #12110f;
+  --color-nivel-destacados: #1a1c1e;
+  --color-nivel-explorar: #13161c;
+  --color-verde: #5cc48f;
+  --color-verde-tinta: #0f1412; /* Texto sobre verde */
+  --color-cobalto: #5b8cff;
+  --color-cobalto-tinta: #0b1020; /* Texto sobre cobalto */
+  --color-pizarra: #8e96a8; /* Texto secundario en Explorar */
+
   --color-exito: #a3c29f;
   --color-exito-suave: #1d261e;
   --color-aviso: #ddbb78;
@@ -128,6 +138,10 @@
   }
 }
 body { background: var(--background); color: var(--foreground); }
+/* Móvil: franja noche bajo el encabezado de vidrio, para que no se vea gris sobre páginas claras. */
+@media (width < 64rem) {
+  body { background-image: linear-gradient(var(--color-noche), var(--color-noche)); background-size: 100% calc(4.0625rem + env(safe-area-inset-top)); background-repeat: no-repeat; }
+}
 ::selection { background: #fed7aa; }
 html { overflow-x: clip; }
 button, select { cursor: pointer; }
@@ -161,6 +175,23 @@ button, select { cursor: pointer; }
   font-weight: 800;
   letter-spacing: .23em;
   text-transform: uppercase;
+}
+
+/*
+ * Nivel de sección: fondo, acento, texto sobre el acento y tinte del vidrio de la barra inferior.
+ * La sección declara data-nivel; la barra inferior copia el nivel de la sección visible.
+ */
+[data-nivel] { --section-bg: var(--color-nivel-semana); --section-accent: var(--color-acento); --section-on-accent: var(--color-noche); --section-glass: rgb(28 26 23 / 0.72); }
+[data-nivel="destacados"] { --section-bg: var(--color-nivel-destacados); --section-accent: var(--color-verde); --section-on-accent: var(--color-verde-tinta); --section-glass: rgb(30 34 36 / 0.74); }
+[data-nivel="explorar"] { --section-bg: var(--color-nivel-explorar); --section-accent: var(--color-cobalto); --section-on-accent: var(--color-cobalto-tinta); --section-glass: rgb(24 28 38 / 0.76); }
+
+@utility vidrio {
+  backdrop-filter: blur(18px) saturate(140%);
+}
+
+@utility sin-barra {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
 }
 
 /* Columna derecha del detalle: fija solo si cabe en la pantalla; si no, se desplaza con la página. */

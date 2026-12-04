@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
-import { DrvnLogo } from "@/components/patterns/drvn-logo";
+import { DrvnIcon, DrvnLogo } from "@/components/patterns/drvn-logo";
 import { focusRing } from "@/components/ui/styles";
 import { UserMenu } from "@/components/user-menu";
 import { getViewer } from "@/lib/auth";
@@ -9,8 +9,10 @@ export async function SiteHeader() {
   const viewer = await getViewer();
   const sellHref = viewer ? "/cuenta/anuncios/nuevo" : "/login?next=%2Fcuenta%2Fanuncios%2Fnuevo";
   return (
-    <header className="public-shell relative z-30">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4 lg:flex-nowrap lg:px-8 lg:py-5">
+    // Móvil: fijo, vidrio gris neutro, solo placa y búsqueda (el menú pasa a la barra inferior).
+    // Escritorio: el encabezado de siempre. El orden del DOM deja primero el de escritorio.
+    <header className="vidrio sticky top-0 z-30 border-b border-white/6 bg-[rgb(17_17_17/0.72)] pt-[env(safe-area-inset-top)] text-hueso lg:relative lg:border-0 lg:bg-[var(--driven-ink)] lg:pt-0 lg:text-[var(--driven-paper)] lg:[backdrop-filter:none]">
+      <div className="mx-auto hidden max-w-7xl flex-wrap lg:flex items-center gap-x-6 gap-y-3 px-5 py-4 lg:flex-nowrap lg:px-8 lg:py-5">
         <Link href="/" className={`-my-2.5 inline-flex min-h-11 shrink-0 items-center ${focusRing}`}><DrvnLogo /></Link>
         <nav aria-label="Principal" className="order-3 flex w-full items-center gap-5 overflow-x-auto border-t public-rule pt-3 text-[11px] font-semibold sm:gap-7 lg:order-none lg:w-auto lg:overflow-visible lg:border-0 lg:pt-0">
           <Link href="/autos" className="py-1 text-zinc-300 transition-colors hover:text-white">Explorar</Link>
@@ -31,6 +33,12 @@ export async function SiteHeader() {
             : <UserMenu username={viewer.username ?? null} displayName={viewer.display_name ?? null} role={viewer.role} />}
         </div>
         </div>
+      </div>
+      <div className="flex h-16 items-center gap-2.5 px-4 lg:hidden">
+        <Link href="/" aria-label="DRVN" className={`grid min-h-11 min-w-11 shrink-0 place-items-center rounded-md text-hueso ${focusRing}`}><DrvnIcon className="h-[2.125rem]" /></Link>
+        <Link href="/autos#buscar" className={`flex h-[2.625rem] min-w-0 flex-1 items-center gap-2.5 rounded-full border border-linea bg-carbon px-4 text-[0.9375rem] text-arena ${focusRing}`}>
+          <Search className="size-[1.0625rem] shrink-0 text-hueso" aria-hidden="true" />Buscar un auto
+        </Link>
       </div>
     </header>
   );

@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { BottomNav } from "@/components/bottom-nav";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { SITE_NAME } from "@/lib/constants";
@@ -6,7 +7,16 @@ import { getViewer } from "@/lib/auth";
 import { dmMono, instrumentSerif, interTight } from "./fonts";
 import "./globals.css";
 
+/** Base de las URL absolutas (og:image, canónicas). Sin la variable, Next usa la del despliegue. */
+function siteUrl() {
+  try { return process.env.NEXT_PUBLIC_SITE_URL ? new URL(process.env.NEXT_PUBLIC_SITE_URL) : undefined; }
+  catch { return undefined; }
+}
+
+export const viewport: Viewport = { themeColor: "#111111", viewportFit: "cover" };
+
 export const metadata: Metadata = {
+  metadataBase: siteUrl(),
   title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
   description: "Automóviles interesantes, publicados por sus propietarios.",
 };
@@ -27,6 +37,7 @@ export default async function RootLayout({
         <SiteHeader />
         {children}
         <SiteFooter sellHref={sellHref} />
+        <BottomNav sellHref={sellHref} viewer={viewer ? { username: viewer.username ?? null, displayName: viewer.display_name ?? null, role: viewer.role } : null} />
       </body>
     </html>
   );
