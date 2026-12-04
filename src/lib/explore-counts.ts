@@ -11,7 +11,7 @@ export type ExploreCountsAdapter = {
 
 /** Adaptador simulado sobre una lista en memoria (datos ficticios para /dev/ui). */
 export function createMockExploreCounts(items: ExploreItem[]): ExploreCountsAdapter {
-  const facets = ({ style, budget, era, brand }: MarketplaceFilterInput) => ({ style, budget, era, brand });
+  const facets = ({ style, budget, era, brand, transmission }: MarketplaceFilterInput) => ({ style, budget, era, brand, transmission });
   return {
     async getExploreCounts(filters) { return countExplore(items, facets(filters)); },
     async getMarketplaceTotal(filters) { return items.filter((item) => matchesExplore(item, facets(filters))).length; },

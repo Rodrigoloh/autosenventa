@@ -16,8 +16,16 @@ export const ERA_RANGES = [
   { key: "2010-plus", label: "2010 en adelante", min: 2010, max: null },
 ] as const;
 
+export const TRANSMISSION_FACETS = [
+  { key: "manual", label: "Manual" },
+  { key: "automatica", label: "Automática" },
+  { key: "otra", label: "Otra" },
+] as const;
+export type TransmissionKey = typeof TRANSMISSION_FACETS[number]["key"];
+
 export type MarketplaceFilterInput = {
   location?: MarketplaceLocation;
+  transmission?: TransmissionKey | "";
   q?: string;
   brand?: string;
   model?: string;
@@ -26,10 +34,11 @@ export type MarketplaceFilterInput = {
   era?: typeof ERA_RANGES[number]["key"] | "";
 };
 export type MarketplaceOrder = "newest" | "price-asc" | "price-desc" | "mileage";
-export type MarketplaceFilters = Required<Omit<MarketplaceFilterInput, "location">> & { location?: MarketplaceLocation; order: MarketplaceOrder; page: number };
+export type MarketplaceFilters = Required<Omit<MarketplaceFilterInput, "location" | "transmission">>
+  & Pick<MarketplaceFilterInput, "location" | "transmission"> & { order: MarketplaceOrder; page: number };
 
 export type FacetCount = { key: string; label: string; count: number };
-export type ExploreCounts = { style: FacetCount[]; budget: FacetCount[]; era: FacetCount[]; brand: FacetCount[] };
+export type ExploreCounts = { transmission: FacetCount[]; style: FacetCount[]; budget: FacetCount[]; era: FacetCount[]; brand: FacetCount[] };
 
 export function parseMarketplaceFilters(params: Record<string, string | string[] | undefined>): MarketplaceFilters {
   const one = (value: unknown) => typeof value === "string" ? value.trim().slice(0, 80) : "";
@@ -42,6 +51,7 @@ export function parseMarketplaceFilters(params: Record<string, string | string[]
     brand: one(params.marca),
     model: one(params.modelo),
     style: one(params.estilo),
+    transmission: TRANSMISSION_FACETS.find((option) => option.key === one(params.transmision))?.key ?? "",
     budget: BUDGET_RANGES.find((range) => range.key === one(params.presupuesto))?.key ?? "",
     era: ERA_RANGES.find((range) => range.key === one(params.epoca))?.key ?? "",
     order: order === "price-asc" || order === "price-desc" || order === "mileage" ? order : "newest",
@@ -55,6 +65,7 @@ export function marketplaceHref(filters: MarketplaceFilters, page: number) {
   if (filters.brand) params.set("marca", filters.brand);
   if (filters.model) params.set("modelo", filters.model);
   if (filters.style) params.set("estilo", filters.style);
+  if (filters.transmission) params.set("transmision", filters.transmission);
   if (filters.budget) params.set("presupuesto", filters.budget);
   if (filters.era) params.set("epoca", filters.era);
   if (filters.location && "municipalityId" in filters.location) {

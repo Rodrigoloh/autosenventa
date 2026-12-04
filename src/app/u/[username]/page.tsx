@@ -3,12 +3,11 @@ import { notFound } from "next/navigation";
 import { PublicListingGrid } from "@/components/public-listing-grid";
 import { usernameSchema } from "@/lib/auth-validation";
 import { getViewer } from "@/lib/auth";
-import { getPublicListingPhotos } from "@/lib/listing-media";
-import type { PublicListingSummary } from "@/lib/public-marketplace";
+import { getPublishedListings } from "@/lib/public-marketplace";
 import { createClient } from "@/lib/supabase/server";
 
 type PublicProfile = { username: string; display_name: string | null; joined_at: string };
-type ProfileListing = { id: string; slug: string | null; title: string; year: number | null; price_mxn: number | string | null; city: string | null };
+type ProfileListing = { id: string };
 
 export default async function PublicProfilePage({ params }: { params: Promise<{ username: string }> }) {
   const raw = (await params).username;
@@ -26,32 +25,11 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
     ? await supabase.from("profiles").select("id").eq("username", profile.username).maybeSingle()
     : null;
   const listings = (listingsResult.data ?? []) as ProfileListing[];
-  const publicListings = await Promise.all(listings.map(async (listing) => {
-    const photos = await getPublicListingPhotos(listing.id);
-    return {
-      id: listing.id,
-      title: listing.title,
-      year: listing.year,
-      variant: null,
-      priceMxn: listing.price_mxn,
-      mileageKm: null,
-      city: listing.city,
-      stateRegion: null,
-      isFeatured: false,
-      featuredOrder: null,
-      publishedAt: null,
-      brandName: null,
-      modelName: null,
-      photos: (photos ?? []).filter((photo) => photo.signedUrl).map((photo) => ({
-        id: photo.id,
-        url: photo.signedUrl,
-        width: photo.width,
-        height: photo.height,
-        sortOrder: photo.sortOrder,
-        isCover: photo.isCover,
-      })),
-    } satisfies PublicListingSummary;
-  }));
+  const summaries = new Map((await getPublishedListings(listings.map(({ id }) => id))).map((listing) => [listing.id, listing]));
+  const publicListings = listings.flatMap(({ id }) => {
+    const listing = summaries.get(id);
+    return listing ? [listing] : [];
+  });
 
   return <main className="public-shell min-w-0 flex-1">
     <div className="mx-auto w-full max-w-7xl px-5 py-10 lg:px-8 lg:py-16">

@@ -13,8 +13,9 @@ import { VisitChecklist } from "@/components/patterns/visit-checklist";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { focusRing } from "@/components/ui/styles";
 import { getViewer } from "@/lib/auth";
-import { buildListingDetail, coverOrientation, EMPTY_RICH, type PublicListing, type RichListingData } from "@/lib/listing-detail";
+import { buildListingDetail, coverOrientation, EMPTY_RICH, type RichListingData } from "@/lib/listing-detail";
 import { formatMxn } from "@/lib/listing-display";
+import { getPublicListing } from "@/lib/public-listing-detail";
 import { getPublicListingPhotos } from "@/lib/listing-media";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
@@ -25,9 +26,8 @@ export default async function AutoPage({ params }: { params: Promise<{ slug: str
   const id = (await params).slug;
   if (!z.uuid().safeParse(id).success) notFound();
   const supabase = await createClient();
-  const { data } = await supabase.rpc("get_public_listing", { target_listing_id: id }).maybeSingle();
-  if (!data) notFound();
-  const listing = data as PublicListing;
+  const listing = await getPublicListing(id, supabase);
+  if (!listing) notFound();
   const [photos, viewer, richResult, commentsResult] = await Promise.all([getPublicListingPhotos(id), getViewer(), supabase.rpc("get_public_listing_rich", { target_listing_id: id }), supabase.rpc("get_public_listing_comments", { target_listing_id: id })]);
   if (!photos) notFound();
 
