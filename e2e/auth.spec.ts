@@ -1,5 +1,5 @@
 import { expect, test, type Cookie } from "@playwright/test";
-import { anonymousClient, adminClient, deleteUsers, e2eEnv, mailpitLinkFor, runId } from "./support";
+import { anonymousClient, adminClient, createConfirmedUser, deleteUsers, e2eEnv, mailpitLinkFor, runId } from "./support";
 
 test.describe.configure({ mode: "serial" });
 
@@ -51,7 +51,7 @@ test.describe("Auth real mediante navegador y Mailpit", () => {
 
   test("confirmación PKCE establece sesión y rechaza next externo", async ({ page, context }) => {
     await context.addCookies(browserCookies);
-    await page.goto(await mailpitLinkFor(email, "signup"));
+    await page.goto(await mailpitLinkFor(email, { type: "signup" }));
     await expect(page).toHaveURL(`${e2eEnv.appUrl}/cuenta`);
     await expect(page.getByRole("heading", { name: /^Hola/ })).toBeVisible();
 
@@ -90,27 +90,46 @@ test.describe("Auth real mediante navegador y Mailpit", () => {
     browserCookies = await context.cookies();
   });
 
-  test("recuperación cambia la contraseña y deja inutilizable la anterior", async ({ page, context }) => {
-    await context.addCookies(browserCookies);
-    await page.goto("/cuenta");
-    await page.getByRole("button", { name: /Menú de usuario/ }).click();
-    await page.getByRole("menuitem", { name: "Cerrar sesión" }).click();
-    await page.goto("/recuperar-password");
-    await page.getByLabel("Correo").fill(email);
-    await page.getByRole("button", { name: "Enviar enlace" }).click();
-    await expect(page.getByRole("status")).toHaveText("Si la cuenta existe, enviamos un enlace de recuperación.");
+  test("recuperación reemplaza otra sesión y protege el formulario contra accesos directos", async ({ page, context }) => {
+    const other = await createConfirmedUser(admin, "recovery-active-user");
+    try {
+      await page.goto("/login");
+      await page.getByLabel("Correo").fill(other.email);
+      await page.getByLabel("Contraseña").fill(other.password);
+      await page.getByRole("button", { name: "Ingresar" }).click();
+      await expect(page).toHaveURL("/cuenta");
+      await expect(page.locator("dd").getByText(other.email, { exact: true })).toBeVisible();
 
-    await page.goto(await mailpitLinkFor(email, "recovery"));
-    await expect(page).toHaveURL(`${e2eEnv.appUrl}/actualizar-password`);
-    await page.getByLabel("Contraseña").fill(newPassword);
-    await page.getByRole("button", { name: "Guardar contraseña" }).click();
-    await expect(page).toHaveURL(`${e2eEnv.appUrl}/cuenta`);
+      await page.goto("/cuenta/nueva-contrasena");
+      await expect(page).toHaveURL("/recuperar-password?error=link");
+      await expect(page.getByRole("button", { name: "Guardar contraseña" })).toHaveCount(0);
+      await page.getByLabel("Correo").fill(email);
+      await page.getByRole("button", { name: "Enviar enlace" }).click();
+      await expect(page.getByRole("status")).toHaveText("Si la cuenta existe, enviamos un enlace de recuperación.");
 
-    const oldClient = anonymousClient();
-    const oldAttempt = await oldClient.auth.signInWithPassword({ email, password: oldPassword });
-    expect(oldAttempt.error).toBeTruthy();
-    const newClient = anonymousClient();
-    const newAttempt = await newClient.auth.signInWithPassword({ email, password: newPassword });
-    expect(newAttempt.error).toBeNull();
+      const link = await mailpitLinkFor(email, { type: "recovery", route: "/auth/confirm" });
+      expect(new URL(link).searchParams.get("type")).toBe("recovery");
+      await page.goto(link);
+      await expect(page).toHaveURL("/cuenta/nueva-contrasena");
+      const marker = (await context.cookies()).find((cookie) => cookie.name === "drvn-password-recovery");
+      expect(marker?.httpOnly).toBe(true);
+      await page.getByLabel("Contraseña").fill(newPassword);
+      await page.getByRole("button", { name: "Guardar contraseña" }).click();
+      await expect(page).toHaveURL("/cuenta");
+      await expect(page.locator("dd").getByText(email, { exact: true })).toBeVisible();
+      expect((await context.cookies()).some((cookie) => cookie.name === "drvn-password-recovery")).toBe(false);
+
+      const oldAttempt = await anonymousClient().auth.signInWithPassword({ email, password: oldPassword });
+      expect(oldAttempt.error).toBeTruthy();
+      const newAttempt = await anonymousClient().auth.signInWithPassword({ email, password: newPassword });
+      expect(newAttempt.error).toBeNull();
+      const otherAttempt = await anonymousClient().auth.signInWithPassword({ email: other.email, password: other.password });
+      expect(otherAttempt.error).toBeNull();
+
+      await page.goto(link);
+      await expect(page).toHaveURL("/recuperar-password?error=link");
+    } finally {
+      await deleteUsers(admin, [other.id]);
+    }
   });
 });

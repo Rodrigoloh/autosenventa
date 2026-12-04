@@ -15,6 +15,7 @@ import {
 } from "@/lib/auth-validation";
 import { defaultPathForRole, safeInternalPath } from "@/lib/auth-policy";
 import { getViewer } from "@/lib/auth";
+import { clearPasswordRecovery, RECOVERY_PAGE } from "@/lib/password-recovery";
 
 export async function signIn(formData: FormData) {
   const parsed = credentialsSchema.safeParse(Object.fromEntries(formData));
@@ -30,6 +31,7 @@ export async function signIn(formData: FormData) {
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  await clearPasswordRecovery();
   redirect("/login?signedOut=1");
 }
 
@@ -78,8 +80,10 @@ export async function resetPassword(formData: FormData) {
   if (!parsed.success) redirect("/recuperar-password?error=invalid");
   const supabase = await createClient();
   const env = getPublicEnv();
+  const previewHost = process.env.VERCEL_ENV === "preview" ? process.env.VERCEL_URL : undefined;
+  const siteUrl = previewHost ? `https://${previewHost}` : env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
   await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-    redirectTo: `${env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=/actualizar-password`,
+    redirectTo: `${siteUrl}/auth/confirm?next=${RECOVERY_PAGE}`,
   });
-  redirect("/login?reset=sent");
+  redirect("/recuperar-password?sent=1");
 }
