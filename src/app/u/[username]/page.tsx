@@ -35,8 +35,6 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
       variant: null,
       priceMxn: listing.price_mxn,
       mileageKm: null,
-      bodyStyle: null,
-      transmission: null,
       city: listing.city,
       stateRegion: null,
       isFeatured: false,

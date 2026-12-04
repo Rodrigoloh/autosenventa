@@ -39,7 +39,7 @@ export function FeaturedCarousel({ listings }: { listings: PublicListingSummary[
         {listings.map((listing, index) => {
           const cover = listing.photos[0];
           const name = [listing.brandName, listing.modelName].filter(Boolean).join(" ") || listing.title;
-          const chips = [listing.transmission, listing.mileageKm === null ? null : `${new Intl.NumberFormat("es-MX").format(listing.mileageKm)} km`, listing.city].filter(Boolean);
+          const chips = [listing.mileageKm === null ? null : `${new Intl.NumberFormat("es-MX").format(listing.mileageKm)} km`, listing.city].filter(Boolean);
           const isActive = index === active;
           return (
             <li key={listing.id} data-listing-id={listing.id}

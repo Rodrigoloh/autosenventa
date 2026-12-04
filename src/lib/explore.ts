@@ -37,7 +37,7 @@ export type ExploreFilters = { style?: string; budget?: string; era?: string; br
 export type { ExploreCounts, FacetCount } from "@/lib/explore-counts";
 
 /** Lo mínimo que necesita un anuncio para entrar en las facetas. */
-export type ExploreItem = { priceMxn: number | string | null; year: number | null; bodyStyle: string | null; brandName: string | null };
+export type ExploreItem = { priceMxn: number | string | null; year: number | null; bodyStyle?: string | null; brandName: string | null };
 
 type Facet = keyof ExploreFilters;
 
@@ -55,7 +55,7 @@ export function eraKey(year: number | null): EraKey | null {
 function valueOf(item: ExploreItem, facet: Facet): string | null {
   if (facet === "budget") return budgetKey(item.priceMxn);
   if (facet === "era") return eraKey(item.year);
-  if (facet === "style") return item.bodyStyle;
+  if (facet === "style") return item.bodyStyle ?? null;
   return item.brandName;
 }
 
