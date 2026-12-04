@@ -61,9 +61,13 @@ writeFileSync(output,[
   "insert into marketplace_geo.municipalities(id,name,state,center) values",
   values.join(",\n")+";",
   "",
+  "lock table public.listings in share row exclusive mode;",
   "update public.listings l",
   "set municipality_id=marketplace_geo.lookup(l.city,l.state_region)",
   "where l.municipality_id is null and marketplace_geo.lookup(l.city,l.state_region) is not null;",
+  "",
+  "create trigger marketplace_location_normalized before insert or update of city,state_region,municipality_id on public.listings",
+  "for each row execute function marketplace_geo.normalize_listing();",
   "",
 ].join("\n"));
 console.log(rows.size+" municipios y alcaldías");

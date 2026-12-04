@@ -3,9 +3,8 @@
  * origin/backend/br-18. Cuando BR-18 esté en main, `suggestionSource` pasa a ser `getSuggestions`
  * de @/app/autos/filter-actions; mientras tanto es null y el buscador funciona sin sugerencias.
  */
-export type Suggestion =
-  | { kind: "brand"; id: string; label: string }
-  | { kind: "model"; id: string; label: string; brand: { id: string; label: string } };
+import type { Suggestion } from "@/lib/marketplace-filters";
+export type { Suggestion } from "@/lib/marketplace-filters";
 
 export type SuggestFn = (query: string) => Promise<Suggestion[]>;
 
