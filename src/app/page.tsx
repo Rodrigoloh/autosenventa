@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ExploreGrid } from "@/components/home-desktop/explore-grid";
 import { FeaturedRow } from "@/components/home-desktop/featured-row";
 import { HeroRotator } from "@/components/home-desktop/hero-rotator";
 import { PublicListingGrid } from "@/components/public-listing-grid";
@@ -24,7 +25,7 @@ export default async function HomePage() {
       <h1 className="sr-only">Autos interesantes, publicados por sus propietarios</h1>
       {picks.hero.length ? <HeroRotator weekly={picks.weekly} premium={picks.premium} /> : <section className="grid min-h-[22rem] place-items-center px-5 text-center"><p className="titulo text-titulo-xs">Los próximos autos están por llegar.</p></section>}
       <section className="px-5 lg:px-8">
-        <div className="public-raised mx-auto mt-4 flex max-w-7xl flex-col gap-3 rounded-md border public-rule px-4 py-3 lg:flex-row lg:items-center">
+        <div className="public-raised mx-auto mt-6 flex max-w-7xl flex-col gap-3 rounded-md border public-rule px-4 py-3 lg:flex-row lg:items-center">
           <h2 className="shrink-0 text-sm font-bold text-zinc-100">Explorar autos</h2>
           <form action="/autos" role="search" className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[1fr_1fr_1.5fr_auto]">
             <label className="sr-only" htmlFor="home-brand">Marca</label><input id="home-brand" name="marca" placeholder="Marca" className="public-field h-9 min-w-0 px-3 text-xs placeholder:text-zinc-400" />
@@ -36,8 +37,8 @@ export default async function HomePage() {
         </div>
       </section>
       {picks.featured.length ? <FeaturedRow listings={picks.featured} /> : null}
-      <ExploreLevels tabs={tabs} desktop />
-      <section className="mx-auto max-w-7xl border-t public-rule px-5 py-12 lg:px-8 lg:py-14"><div className="mb-5 flex items-end justify-between gap-4"><div><p className="editorial-kicker !text-orange-500">Recién publicados</p><h2 className="mt-1 text-xl font-bold tracking-tight">Nuevas publicaciones</h2></div><Link href="/autos" className="text-[11px] font-semibold text-zinc-400 transition-colors hover:text-white">Explorar catálogo&nbsp; →</Link></div>{listings.length ? <PublicListingGrid listings={listings.slice(0, 8)} /> : <p className="border border-dashed border-white/15 p-6 text-sm text-zinc-400">Aún no hay publicaciones disponibles.</p>}</section>
+      <ExploreGrid tabs={tabs} />
+      <section className="mx-auto max-w-7xl border-t public-rule px-5 py-12 lg:px-8 lg:py-16"><div className="mb-5 flex items-end justify-between gap-4"><div><p className="editorial-kicker !text-orange-500">Recién publicados</p><h2 className="mt-1 text-xl font-bold tracking-tight">Nuevas publicaciones</h2></div><Link href="/autos" className="text-[11px] font-semibold text-zinc-400 transition-colors hover:text-white">Explorar catálogo&nbsp; →</Link></div>{listings.length ? <PublicListingGrid listings={listings.slice(0, 8)} /> : <p className="border border-dashed border-white/15 p-6 text-sm text-zinc-400">Aún no hay publicaciones disponibles.</p>}</section>
       </div>
       <div className="lg:hidden">
         <h1 className="sr-only">Autos interesantes, publicados por sus propietarios</h1>

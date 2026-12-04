@@ -38,7 +38,7 @@ export function FeaturedRow({ listings }: { listings: PublicListingSummary[] }) 
 
   return (
     <section aria-labelledby="destacados-escritorio" data-nivel="seleccion"
-      className="bg-[linear-gradient(180deg,var(--color-nivel-semana)_0px,var(--section-bg)_10rem)] py-16">
+      className="bg-[linear-gradient(180deg,var(--color-nivel-semana)_0px,var(--section-bg)_10rem)] pt-14 pb-16">
       <div className="mx-auto max-w-7xl px-8">
         <p className="antetitulo pb-2.5 text-acento">02 · Selección</p>
         <div className="mb-7 flex items-end justify-between gap-4">
