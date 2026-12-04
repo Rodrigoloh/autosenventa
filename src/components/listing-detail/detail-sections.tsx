@@ -9,6 +9,7 @@ import { focusRing } from "@/components/ui/styles";
 import type { ListingDetail, OwnerText } from "@/lib/listing-detail";
 import { cn } from "@/lib/utils";
 import { OpenPhotoButton } from "./open-photo-button";
+import { SafetyLink } from "./safety-link";
 import type { LightboxPhoto } from "./photo-lightbox";
 
 const MOSAIC_LIMIT = 6;
@@ -230,6 +231,7 @@ export function SellerCard({ seller, primary = false }: { seller: ListingDetail[
         </div>
       </div>
       {primary ? <Link href={href} className={cn(buttonVariants(), "mt-5 w-full")}>Ver perfil del vendedor</Link> : null}
+      <SafetyLink className={primary ? "mt-3 justify-center" : "mt-4"} />
     </div>
   );
 }

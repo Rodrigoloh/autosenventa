@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Field, Textarea } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
+import { SafetyLink } from "./safety-link";
 import {
   CONTACT_MESSAGE_MAX, contactLoginHref, retryAfterText, validateContactMessage,
   type ContactSellerInput, type ContactSellerResult,
@@ -110,6 +111,7 @@ export function ContactSellerForm({ listingId, sellerUsername, profileHref, subm
           ? <Link href={profileHref} className={buttonVariants({ variant: "secondary" })}>Ver perfil</Link>
           : <Button type="submit" pending={pending} pendingLabel="Enviando…">Enviar mensaje</Button>}
       </div>
+      <SafetyLink />
     </form>
   );
 }
