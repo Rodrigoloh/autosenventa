@@ -51,6 +51,19 @@ create table seller_access_private.applications (
 create unique index seller_application_pending on seller_access_private.applications(user_id) where status='pending';
 create index seller_application_queue on seller_access_private.applications(status,submitted_at,id);
 
+create table seller_access_private.invite_key (
+  singleton boolean primary key default true check(singleton),
+  secret bytea not null default extensions.gen_random_bytes(32)
+);
+alter table seller_access_private.invite_key enable row level security;
+insert into seller_access_private.invite_key default values;
+
+create function seller_access_private.invite_code(invite_id uuid)
+returns text language sql stable set search_path='' as $$
+  select left(encode(extensions.hmac(convert_to(invite_id::text,'UTF8'),secret,'sha256'),'hex'),48)
+  from seller_access_private.invite_key
+$$;
+
 create table seller_access_private.invites (
   id uuid primary key default gen_random_uuid(),
   issuer_id uuid not null references public.profiles on delete cascade,
@@ -207,14 +220,15 @@ returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare actor uuid := auth.uid(); results jsonb;
 begin
   if actor is null then return jsonb_build_object('ok',false,'code','AUTH_REQUIRED'); end if;
-  select coalesce(jsonb_agg(jsonb_build_object('id',id,'issuedAt',issued_at,'expiresAt',expires_at,'redeemedAt',redeemed_at)
+  select coalesce(jsonb_agg(jsonb_build_object('id',id,'issuedAt',issued_at,'expiresAt',expires_at,'redeemedAt',redeemed_at,
+    'code',case when redeemed_at is null and expires_at>now() then seller_access_private.invite_code(id) end)
     order by issued_at,id),'[]'::jsonb) into results from seller_access_private.invites where issuer_id=actor;
   return jsonb_build_object('ok',true,'data',results);
 end $$;
 
 create function public.issue_seller_invites()
 returns jsonb language plpgsql security definer set search_path='' as $$
-declare actor uuid := auth.uid(); cfg seller_access_private.settings; remaining integer; raw_code text; issued seller_access_private.invites; result jsonb := '[]'::jsonb;
+declare actor uuid := auth.uid(); cfg seller_access_private.settings; remaining integer; invite_id uuid; raw_code text; issued seller_access_private.invites; result jsonb := '[]'::jsonb;
 begin
   if actor is null then return jsonb_build_object('ok',false,'code','AUTH_REQUIRED'); end if;
   perform pg_advisory_xact_lock(hashtextextended('seller-access:'||actor,0));
@@ -224,9 +238,10 @@ begin
   select * into cfg from seller_access_private.settings;
   select greatest(0,cfg.invite_limit-count(*)) into remaining from seller_access_private.invites where issuer_id=actor;
   for position in 1..remaining loop
-    raw_code := encode(extensions.gen_random_bytes(24),'hex');
-    insert into seller_access_private.invites(issuer_id,digest,expires_at) values
-      (actor,extensions.digest(raw_code,'sha256'),now()+make_interval(days=>cfg.invite_days)) returning * into issued;
+    invite_id := gen_random_uuid();
+    raw_code := seller_access_private.invite_code(invite_id);
+    insert into seller_access_private.invites(id,issuer_id,digest,expires_at) values
+      (invite_id,actor,extensions.digest(raw_code,'sha256'),now()+make_interval(days=>cfg.invite_days)) returning * into issued;
     result := result || jsonb_build_array(jsonb_build_object('id',issued.id,'code',raw_code,'expiresAt',issued.expires_at));
   end loop;
   return jsonb_build_object('ok',true,'data',result);
@@ -262,9 +277,51 @@ returns boolean language sql stable security definer set search_path='' as $$
     where p.username=lower(trim(target_username)) and a.founder_number is not null)
 $$;
 
+create table seller_access_private.weekly_queue (
+  listing_id uuid primary key references public.listings on delete cascade,
+  queued_at timestamptz not null
+);
+create index seller_weekly_queue_order on seller_access_private.weekly_queue(queued_at,listing_id);
+alter table seller_access_private.weekly_queue enable row level security;
+
+create function seller_access_private.week_start()
+returns timestamp language sql stable set search_path='' as $$
+  select date_trunc('week',now() at time zone 'America/Mexico_City')
+$$;
+
+create function seller_access_private.slots_left(weekly_limit integer)
+returns integer language sql stable set search_path='' as $$
+  select greatest(0,weekly_limit-count(*)::integer)
+  from seller_access_private.first_publications
+  where published_at >= seller_access_private.week_start() at time zone 'America/Mexico_City'
+$$;
+
+create function public.get_weekly_queue(target_ids uuid[])
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare actor uuid := auth.uid(); remaining integer; limit_per_week integer; result jsonb;
+begin
+  if actor is null then return jsonb_build_object('ok',false,'code','AUTH_REQUIRED'); end if;
+  if target_ids is null or cardinality(target_ids)>100 then return jsonb_build_object('ok',false,'code','INVALID'); end if;
+  select weekly_limit into limit_per_week from seller_access_private.settings where enabled;
+  if limit_per_week is null then return jsonb_build_object('ok',true,'data','[]'::jsonb); end if;
+  remaining := seller_access_private.slots_left(limit_per_week);
+  with ranked as (
+    select q.listing_id,q.queued_at,l.owner_id,row_number() over(order by q.queued_at,q.listing_id)-1 as ahead
+    from seller_access_private.weekly_queue q join public.listings l on l.id=q.listing_id
+    where l.status in ('submitted','in_review') and l.deletion_started_at is null
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('listingId',listing_id,'queuedAt',queued_at,'opensAt',
+    (seller_access_private.week_start() + make_interval(weeks=>case when ahead<remaining then 0
+      else ((ahead-remaining)/limit_per_week)::integer+1 end)) at time zone 'America/Mexico_City')
+    order by queued_at,listing_id),'[]'::jsonb) into result
+  from ranked where owner_id=actor and listing_id=any(target_ids);
+  return jsonb_build_object('ok',true,'data',result);
+end $$;
+
 create function seller_access_private.guard_listing()
 returns trigger language plpgsql security definer set search_path='' as $$
-declare cfg seller_access_private.settings; previous_active boolean := false; bounds timestamptz;
+declare cfg seller_access_private.settings; previous_active boolean := false;
+  needs_first_publication boolean; first_in_queue uuid; remaining integer;
 begin
   if tg_op='UPDATE' then
     if new.status=old.status then return new; end if;
@@ -282,14 +339,29 @@ begin
       raise exception 'SELLER_ACTIVE_LIMIT';
     end if;
   end if;
-  if new.status='published' and not exists(select 1 from seller_access_private.first_publications where listing_id=new.id) then
-    if cfg.enabled then
-      perform pg_advisory_xact_lock(hashtextextended('seller-weekly-publications',0));
-      bounds := date_trunc('week',now() at time zone 'America/Mexico_City') at time zone 'America/Mexico_City';
-      if (select count(*) from seller_access_private.first_publications where published_at>=bounds)>=cfg.weekly_limit then
-        raise exception 'SELLER_WEEKLY_LIMIT';
-      end if;
+  needs_first_publication := not exists(
+    select 1 from seller_access_private.first_publications where listing_id=new.id
+  );
+  if cfg.enabled and needs_first_publication and new.status in ('submitted','in_review','published') then
+    perform pg_advisory_xact_lock(hashtextextended('seller-weekly-publications',0));
+    remaining := seller_access_private.slots_left(cfg.weekly_limit);
+    if new.status='published' then
+      if remaining=0 then raise exception 'SELLER_WEEKLY_LIMIT'; end if;
+      -- At rollover outstanding queue entries retain their priority.
+      select q.listing_id into first_in_queue
+      from seller_access_private.weekly_queue q join public.listings l on l.id=q.listing_id
+      where (l.status in ('submitted','in_review') or l.id=new.id) and l.deletion_started_at is null
+      order by q.queued_at,q.listing_id limit 1;
+      if first_in_queue is not null and first_in_queue<>new.id then raise exception 'SELLER_WEEKLY_QUEUE_ORDER'; end if;
+    elsif remaining=0 or exists(select 1 from seller_access_private.weekly_queue) then
+      insert into seller_access_private.weekly_queue(listing_id,queued_at)
+      values(new.id,coalesce(new.submitted_at,now())) on conflict do nothing;
     end if;
+  end if;
+  if new.status not in ('submitted','in_review') then
+    delete from seller_access_private.weekly_queue where listing_id=new.id;
+  end if;
+  if new.status='published' and needs_first_publication then
     insert into seller_access_private.first_publications(listing_id,published_at)
     values(new.id,coalesce(new.published_at,now()));
   end if;
@@ -323,3 +395,6 @@ grant execute on function public.get_my_seller_access(),public.apply_to_sell(tex
   public.list_seller_applications(text,integer),public.review_seller_application(uuid,text,text),public.get_my_seller_invites(),
   public.issue_seller_invites(),public.redeem_seller_invite(text) to authenticated;
 grant execute on function public.get_founding_seller(text) to anon, authenticated;
+
+revoke all on function public.get_weekly_queue(uuid[]) from public,anon,authenticated;
+grant execute on function public.get_weekly_queue(uuid[]) to authenticated;

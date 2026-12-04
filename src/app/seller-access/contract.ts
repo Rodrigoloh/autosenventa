@@ -24,7 +24,8 @@ export type SellerAccess = {
 };
 
 export type SellerDecision = { id: string; status: SellerApplicationStatus };
-export type SellerInvite = { id: string; issuedAt: string; expiresAt: string; redeemedAt: string | null };
+export type SellerInvite = { id: string; issuedAt: string; expiresAt: string; redeemedAt: string | null; code: string | null };
+export type WeeklyQueueEntry = { listingId: string; queuedAt: string; opensAt: string };
 export type IssuedSellerInvite = { id: string; code: string; expiresAt: string };
 export type SellerApplication = {
   id: string;
