@@ -29,9 +29,12 @@ Las formas propuestas son un punto de partida; Codex define el esquema y los per
 | BR-16 | Guardados de anuncios | P1 | Web móvil | Aprobada |
 | BR-17 | Conteos facetados y total en vivo | P1 | Web móvil | Aprobada; implementar con BR-08 |
 | BR-18 | Sugerencias de marcas y modelos | P2 | Web móvil | Aprobada; depende de BR-17 |
-| BR-19 | Selección editorial de «Auto de la semana» | P2 | Web móvil | Manual aprobada, ampliación propuesta |
+| BR-19 | Auto de la semana y Destacados | P2 | Web móvil | Manual aprobada, ampliación propuesta |
 | BR-20 | Flujo de venta y visibilidad de anuncios vendidos | P2 | Web móvil | Pendiente de definir |
 | BR-21 | Motor con cilindros, desplazamiento y aspiración | P2 | Ficha y edición | Propuesta |
+| BR-22 | Transferencia de propiedad | P2 | Cuenta y bitácora | Propuesta |
+| BR-23 | Ubicación con radio | P2 | Catálogo y Explorar | Propuesta |
+| BR-24 | Acceso por invitación para vendedores | P2 | Lanzamiento controlado | Propuesta |
 
 ## BR-00. Datos de ejemplo y acceso a la pila aislada
 
@@ -420,77 +423,60 @@ Orden aprobado: BR-16 → BR-08 y BR-17 juntos → BR-18. La base de estas solic
 
 ## BR-19. Auto de la semana y Destacados
 
-La selección editorial con vigencia y cita corta conserva el alcance aprobado. La rotación, el puntaje, los fijados de Destacados y los permisos descritos a continuación quedan pendientes de aprobación.
+Propuesta P2. La selección manual vigente conserva el alcance ya aprobado. Las reglas ampliadas, migraciones y contrato quedan pendientes de aprobación.
 
-### Selección propuesta
-
-- Participan anuncios publicados y visibles en el catálogo. El puntaje inicial suma 30 puntos por cuatro fotos o más disponibles, 25 por historia de propiedad, 20 por mantenimiento completo, 15 por documentos completos y hasta 10 por recencia. La recencia baja linealmente durante 90 días desde `published_at`. Desempate por `published_at` descendente y luego ID ascendente.
-- Una foto cuenta una vez aunque tenga variantes. Historia completa requiere `ownership_notes` con contenido y año de adquisición declarado. Mantenimiento completo requiere `service_history_level = 'complete'` y un servicio fechado. Documentos completos requiere tipo de documento y valores declarados para tenencias, tarjeta y verificación. «No» y «No aplica» cuentan como respuestas, «Desconocido» no. El puntaje mide completitud de la ficha, sin certificar el vehículo ni sus documentos.
-- La semana empieza el lunes a las 00:00 de `America/Mexico_City`. Se elige por puntaje y se excluyen los anuncios que se mostraron como Auto de la semana en cualquiera de las ocho semanas anteriores, incluidos los fijados manualmente. La selección automática se mantiene estable dentro de la semana. Si se despublica, se elige un reemplazo con las mismas reglas y se conserva la selección anterior en el historial.
-- Una fijación manual válida tiene prioridad durante el intervalo `[startsAt, endsAt)`. Puede repetir un auto con autorización editorial y queda en el historial. Al vencer, vuelve la selección automática si sigue disponible. Si no hay candidato elegible, la API devuelve `weekCar: null`; Diseño puede usar el destacado más reciente como respaldo con su etiqueta de destacado.
-- Destacados devuelve hasta seis anuncios distintos. Ordena primero los fijados vigentes por posición y completa por puntaje. Excluye siempre al Auto de la semana efectivo. Ignora fijaciones de anuncios despublicados, sin perder su historial.
-- La hora efectiva se calcula en SQL con la zona IANA, sin fijar un desfase UTC. La primera lectura del nuevo periodo calcula y registra la selección si falta, con una transacción y bloqueo por semana. Puede añadirse un job de Supabase Cron si está disponible en el entorno. La lectura funciona sin el job y la caché de la home vence como máximo en el siguiente cambio de semana o de vigencia manual. Las transiciones de publicación y los cambios editoriales invalidan la selección cacheada. [Supabase Cron](https://supabase.com/docs/guides/cron)
-
-### Migraciones propuestas
-
-1. Función SQL de puntaje y tabla privada de pesos. Conservar las columnas de destacado existentes mientras se conecta la home nueva. Medir la consulta con datos locales antes de precomputar resultados. Los pesos se ajustan en base por operación autorizada y quedan fuera de esta primera UI.
-2. Historial de selecciones semanales y reemplazos, calendario manual, seis posiciones de Destacados y auditoría de cambios. Guardar anuncio, vigencia, posición o cita cuando corresponda, actor y fecha. Impedir intervalos solapados para Auto de la semana y duplicados de anuncio o posición entre Destacados vigentes. El orden se guarda completo en una transacción. Los destacados actuales pueden seguir sirviendo de respaldo durante la transición. Convertirlos en fijaciones requiere una decisión explícita y un actor identificable.
-3. Proyección pública con tarjetas existentes y RPC de administración con comprobación en base. El rol actual más alto es `admin`; propongo un permiso editorial explícito otorgado solo a superadministradores designados, sin cambiar el alcance de `staff` ni habilitar a todos los admins por defecto. Denegar acceso directo de clientes a las tablas de configuración, historial y auditoría. El backend entrega pruebas SQL de permisos, ocho semanas, concurrencia, zona horaria, expiración, reemplazo, duplicados y despublicación. Diseño implementará el panel después.
-
-### Contrato TypeScript propuesto
-
-Las fechas se devuelven como ISO 8601. `startsAt` y `endsAt` son obligatorios para las fijaciones del Auto de la semana. La cita es opcional y se propone un máximo de 180 caracteres. El editor de Destacados admite hasta seis IDs en el orden de la UI, con una vigencia común. Al vencer, esos lugares se completan por puntaje.
+- Requisitos para las tres listas: anuncio publicado y visible, cuatro fotos válidas o más, y portada de al menos 1600 px de ancho en la variante normalizada sin ampliar. Los textos completos requieren historia de propiedad con contenido, al menos un servicio fechado y documentación declarada con tipo de documento y respuestas para tenencias, tarjeta y verificación. Una respuesta «No» o «No aplica» cuenta como declarada. Los defectos pueden quedar vacíos cuando el vendedor no declara ninguno.
+- El puntaje SQL mide la completitud de la ficha y admite ajustes. Propuesta inicial sobre 100: fotos hasta 30 (20 por cuatro fotos y hasta 10 por fotos adicionales, con tope en ocho), historia hasta 25 (20 por la historia y 5 si declara año de adquisición y número de dueños), mantenimiento hasta 20 (15 por un servicio fechado y 5 si hay un segundo servicio fechado distinto), documentos hasta 15 (10 por la declaración mínima y 5 si responde los demás campos aplicables) y recencia hasta 10, que cae durante 90 días desde `published_at`. El desempate usa fecha de publicación descendente y UUID ascendente. El desglose privado permite afinar los pesos.
+- Auto de la semana: una selección estable desde el lunes a las 00:00 de `America/Mexico_City`, con historial de los autos que sí se mostraron. Se excluyen todas las selecciones de las ocho semanas anteriores, incluidas las manuales y los reemplazos. Si el seleccionado sale de publicación, se elige otro elegible. Si se agota el conjunto, se devuelve `null`.
+- Premium: hasta cuatro. Primero entran los fijados vigentes, en su orden. Se ignoran los que pierdan elegibilidad o coincidan con el Auto de la semana. Los lugares libres se completan por puntaje. Normales: hasta seis por puntaje, excluyendo al Auto de la semana y a todos los Premium. Si faltan candidatos, todas las listas devuelven menos elementos y preservan los requisitos y la deduplicación. Con cinco anuncios elegibles puede haber un Auto de la semana y cuatro Premium.
+- Fijaciones: superadmin programa un Auto de la semana y un orden de hasta cuatro Premium, cada programación con intervalo `[startsAt, endsAt)`. El Auto de la semana admite cita opcional de hasta 180 caracteres. Se guarda actor y fecha por alta, cambio y cancelación. Los intervalos por sección no se solapan. La caducidad devuelve los lugares a la selección automática. Una fijación vigente de la semana también debe respetar las ocho semanas. Si ya no califica al llegar la fecha, entra el automático.
+- Migraciones propuestas: función SQL y pesos privados. Después, tablas de selección, exclusión histórica, ventanas manuales y auditoría. Por último, RPC pública de lectura y RPC privadas con comprobación explícita de permiso editorial para superadmins designados. El rol `staff` y los `admin` sin ese permiso conservan su alcance. Las banderas actuales se mantienen durante la transición de la home.
+- Las tres proyecciones comparten un cálculo de selección. Escriben el historial semanal una sola vez en una transacción y usan bloqueo por semana. La zona IANA define el periodo. La caché vence en el siguiente cambio de semana o de vigencia, con invalidación al despublicar o cambiar fijaciones. Probar solapamientos, despublicación, escasez, expiración, dos solicitudes concurrentes, permisos y las ocho semanas.
 
 ```ts
-type EditorialSource = "automatic" | "manual";
 type EditorialPeriod = { startsAt: string; endsAt: string };
-
-type HomeEditorialSelection = {
-  weekCar: (EditorialPeriod & {
-    listing: PublicListingSummary;
-    source: EditorialSource;
-    quote: string | null;
-  }) | null;
-  featured: { listing: PublicListingSummary; source: EditorialSource }[];
-  nextRefreshAt: string;
+type EditorialPick = {
+  listing: PublicListingSummary;
+  source: "manual" | "automatic";
 };
+type WeeklyPick = EditorialPick & EditorialPeriod & { quote: string | null };
 
-type EditorialWeekPin = EditorialPeriod & {
-  listingId: string;
-  quote: string | null;
+declare function getWeeklyPick(): Promise<WeeklyPick | null>;
+declare function getPremiumPicks(): Promise<EditorialPick[]>; // hasta 4, por orden
+declare function getFeatured(): Promise<EditorialPick[]>; // hasta 6, por orden
+
+type EditorialAdminCommand =
+  | { type: "scheduleWeekly"; listingId: string; period: EditorialPeriod; quote: string | null }
+  | { type: "schedulePremium"; listingIds: string[]; period: EditorialPeriod }
+  | { type: "cancel"; scheduleId: string };
+
+type EditorialSchedule = (Exclude<EditorialAdminCommand, { type: "cancel" }>) & {
+  id: string;
+  changedAt: string;
+  actorId: string;
 };
-
-type EditorialAuditStamp = { actorId: string; changedAt: string };
 type EditorialAdminState = {
   revision: number;
-  selection: HomeEditorialSelection;
-  weekPins: (EditorialWeekPin & EditorialAuditStamp & { id: string })[];
-  featuredPins: (EditorialPeriod & EditorialAuditStamp & { listingId: string; position: number })[];
+  weekly: WeeklyPick | null;
+  premium: EditorialPick[];
+  schedules: EditorialSchedule[];
 };
-
 type EditorialError =
-  | "AUTH_REQUIRED" | "FORBIDDEN" | "INVALID" | "NOT_FOUND"
-  | "NOT_PUBLISHED" | "SCHEDULE_OVERLAP" | "CONFLICT" | "UNKNOWN";
-
+  | "AUTH_REQUIRED" | "FORBIDDEN" | "INVALID" | "NOT_ELIGIBLE" | "NOT_FOUND"
+  | "SCHEDULE_OVERLAP" | "CONFLICT" | "UNKNOWN";
 type EditorialResult<T> = { ok: true; data: T } | { ok: false; code: EditorialError };
-type EditorialAdminCommand =
-  | { type: "scheduleWeekCar"; pin: EditorialWeekPin }
-  | { type: "cancelWeekCar"; pinId: string }
-  | { type: "setFeaturedOrder"; listingIds: string[]; period: EditorialPeriod };
-
-declare function getHomeEditorialSelection(): Promise<HomeEditorialSelection>;
 declare function getEditorialAdminState(): Promise<EditorialResult<EditorialAdminState>>;
 declare function updateEditorial(
-  command: EditorialAdminCommand,
-  expectedRevision: number,
+  command: EditorialAdminCommand, expectedRevision: number,
 ): Promise<EditorialResult<EditorialAdminState>>;
 ```
 
-La revisión evita que dos administradores sobrescriban cambios sin enterarse. La home solo recibe la selección, sin datos de auditoría. El contrato del catálogo se conserva y la integración de la home sustituye su selección local una vez aprobada y validada.
+La home puede leer las tres listas en la misma solicitud y compartir un resultado para evitar mezclas mientras cambia una vigencia. El catálogo y el detalle mantienen su contrato. El panel recibe actor y fecha por separado de las proyecciones públicas.
+
 
 ## BR-20. Flujo de venta
 
-Al marcar un auto como vendido, usar un estado `sold` o una transición que lo saque de `published`. El anuncio desaparece del catálogo y de Guardados. Se conserva la fila del guardado para que cuente como no disponible. Diseño puede mostrar «Vendido» en el detalle si se aprueba una proyección pública específica para ese estado.
+Al marcar un auto como vendido, usar un estado `sold` o una transición que lo saque de `published`. El anuncio desaparece del catálogo y de Guardados. Se conserva la fila del guardado para que cuente como no disponible. Diseño puede mostrar «Vendido» en el detalle si se aprueba una proyección pública específica para ese estado. BR-22 completa este flujo con una oferta de transferencia opcional y la bitácora del vehículo.
 
 ## BR-21. Motor con cilindros, desplazamiento y aspiración
 
@@ -498,3 +484,46 @@ Al marcar un auto como vendido, usar un estado `sold` o una transición que lo s
 - Contrato propuesto para edición, detalle público y revisión staff: `engineCylinders: number | null`, `engineDisplacementCc: number | null`, `engineAspiration: "naturally_aspirated" | "turbocharged" | "supercharged" | "twincharged" | "other" | null`. La UI puede mostrar litros a partir de cm³. Conserva la ficha pública existente y añade campos opcionales; el catálogo no necesita este cambio hasta que haya un filtro aprobado.
 - Migración de datos propuesta: añadir columnas nulas y hacer primero un inventario de `engine`. Preparar un backfill idempotente que sólo llene campos vacíos a partir de valores explícitos y unívocos, por ejemplo `V6`, `1,598 cm³` o `turbo`. No inferir especificaciones a partir de marca, modelo o año. Dejar textos ambiguos para revisión y conservar `engine` intacto. Medir filas reconocidas, ambiguas y sin dato antes de aplicar.
 - Probar unidades, límites, valores nulos, vehículos sin cilindros, textos ambiguos y ausencia de sobrescritura al repetir el backfill. Cualquier ejecución remota requiere aprobación, respaldo y dry-run.
+
+## BR-22. Transferencia de propiedad
+
+Propuesta para completar BR-20. La cuenta vendedora puede marcar un anuncio como `sold`, con una oferta de transferencia opcional a un usuario identificado por username. Al marcarlo vendido deja catálogo y Guardados. Sólo el comprador indicado puede aceptar. La oferta admite cancelación del vendedor, rechazo del comprador y caducidad. Si no se acepta, el anuncio sigue vendido y no nace un periodo de propiedad.
+
+Proponer un registro estable de vehículo, periodos consecutivos de propiedad y ofertas privadas con un único pendiente por vehículo. Al aceptar, una transacción bloquea la oferta y el vehículo, cierra el periodo anterior, abre el del comprador una sola vez y crea su borrador vinculado. El anuncio anterior conserva su dueño original. Para republicar, el comprador pasa por la revisión normal. La migración agrega `sold`, un enlace vehículo–anuncio inicialmente nullable y las nuevas tablas. El backfill crea un vehículo por anuncio legado cuando haga falta y conserva la información de adquisición declarada sin inferir identidad ni ventas previas.
+
+Servicio y fotos se conservan vinculados al vehículo y a su registro original. La bitácora pública proyecta fechas y eventos permitidos sin UUID, contactos, VIN ni documentos privados. La publicación de fotos históricas se rige por visibilidad y licencia. Separar el acceso a historial privado de los permisos para editar el nuevo borrador. Probar doble aceptación, compradores ajenos, caducidad, republicación y ausencia de filtraciones.
+
+Contrato propuesto con acciones tipadas `markSold(listingId, buyerUsername?)`, `acceptOwnershipTransfer(transferId)`, `cancelOwnershipTransfer(transferId)` y `declineOwnershipTransfer(transferId)`. `acceptOwnershipTransfer` devuelve el ID del borrador. Errores `AUTH_REQUIRED`, `NOT_FOUND`, `NOT_OWNER`, `NOT_BUYER`, `EXPIRED` y `CONFLICT`. Proyección de bitácora con `type`, `occurredAt` y datos públicos del evento. Queda por decidir si el detalle histórico muestra «Vendido» o deja de resolver públicamente.
+
+## BR-23. Búsqueda por municipio y radio
+
+Usar las claves de área municipal y estatal del INEGI como identidad estable. Importar una edición fechada del Marco Geoestadístico, calcular centroides de los polígonos municipales y guardar la geometría de búsqueda en un esquema privado. El buscador normaliza acentos, mayúsculas y espacios, incluye estado y reconoce alcaldías. Las coordenadas representan únicamente el centroide municipal. [Marco Geoestadístico del INEGI](https://www.inegi.org.mx/programas/mg/default.html) · [Catálogo Único de Claves](https://www.inegi.org.mx/servicios/catalogounico.html)
+
+Recomiendo **PostGIS** con `geography(Point, 4326)`, índice GiST, `ST_DWithin` en metros y `ST_Distance` para la respuesta. Permite indexar distancias geodésicas y trabajar con los polígonos de origen usando la misma extensión. `earthdistance` serviría para radios aproximados sobre una esfera, pero requeriría importar y convertir las geometrías por separado. Crear la extensión en `extensions`. [PostGIS en Supabase](https://supabase.com/docs/guides/database/extensions/postgis)
+
+Añadir `municipality_id` nullable a anuncios y migrar el texto de ciudad/estado con claves, aliases confirmados y coincidencia inequívoca que respete el estado. Un valor ambiguo queda pendiente de selección por el propietario, sin asignación automática. Conservar el texto para compatibilidad. Los anuncios sin municipio aparecen en «Todo México» y se excluyen de radios finitos. El predicado común de BR-17 lo aplica una vez a catálogo, total y todas las facetas. Incluir pruebas de límites exactos, acentos, municipios homónimos y filas sin ubicación.
+
+```ts
+type RadiusKm = 10 | 25 | 50 | 100 | 250 | 500;
+type LocationFilter =
+  | { municipalityId: string; radiusKm: RadiusKm }
+  | { lat: number; lng: number; radiusKm: RadiusKm };
+// Todo México se representa con location ausente.
+type MunicipalitySuggestion = { id: string; name: string; state: string };
+declare function searchMunicipalities(query: string): Promise<MunicipalitySuggestion[]>;
+// Los resultados del catálogo añaden distanceKm: number | null.
+```
+
+La distancia de la respuesta se redondea a kilómetros enteros después de aplicar el radio exacto. La respuesta nunca incluye coordenadas. La ubicación precisa del visitante entra únicamente por solicitud privada sin guardar, sin telemetría de parámetros y sin caché compartida. Las búsquedas por municipio pueden usar la clave de la ubicación en caché.
+
+## BR-24. Invitaciones para vendedores
+
+Propuesta de lanzamiento controlado. Una cuenta confirmada solicita acceso con marca, modelo, año, municipio o ciudad, foto privada y texto breve. Staff puede aprobar o rechazar con motivo y auditoría. Al aprobar se concede capacidad de vender y crear borradores. La cola de moderación de anuncios sigue revisando cada publicación como hoy. La foto usa validación binaria y normalización, y solo es visible para el solicitante y staff.
+
+Cada nuevo vendedor aprobado recibe tres códigos por defecto, configurable. El código puede redimirlo una cuenta confirmada, una sola vez y antes de la caducidad. Guardar un hash del código, emisor, fecha de vencimiento y canje. La propuesta es que el canje habilite a vender y no genere más códigos automáticamente, para mantener controlado el crecimiento. Los códigos que se otorguen a una cuenta se generan con aleatoriedad suficiente, con límites por cuenta y por IP en el perímetro.
+
+El cupo semanal configurable cuenta primeras aprobaciones de anuncios a nivel sitio, en la zona de Ciudad de México. Reservar y consumir cupo en la misma transacción que publica. Un anuncio pausado o enviado otra vez a revisión conserva su primera aprobación. El máximo por defecto es de tres anuncios simultáneos por cuenta en revisión o publicados, incluidos los pausados. Los borradores tienen un límite de frecuencia separado. Aplicar límites configurables al registro, las solicitudes y los mensajes e impedir solicitudes pendientes duplicadas.
+
+Los primeros 50 vendedores distintos aprobados por staff reciben `isFoundingSeller` en su perfil público. Registrar el orden bajo bloqueo para evitar exceder 50 por concurrencia. La migración propone tablas de solicitudes, acceso, configuración, invitaciones y auditoría. Las cuentas vendedoras ya activas requieren una regla de transición explícita para que conservemos el acceso existente sin otorgar insignias retroactivas sin decisión. Probar RLS de medios privados, rechazo, códigos agotados o expirados, cupos concurrentes y compatibilidad con la cola.
+
+Contratos propuestos `applyToSell(input)`, `getMySellerAccess()`, `reviewSellerApplication(id, decision, reason)`, `getMySellerInvites()` y `redeemSellerInvite(code)`. Los errores tipados exponen estado pendiente, cupo agotado, límite de activos, invitación inválida o caducada y límites de frecuencia. El panel staff ve su cola y auditoría. El perfil público recibe únicamente la bandera de fundador.
