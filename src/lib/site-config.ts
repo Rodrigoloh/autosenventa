@@ -9,6 +9,8 @@ export const siteConfig = {
   publishCost: "Publicar es gratis durante el lanzamiento.",
   /** Provisional (DECIDIR 2): plazo de revisión. */
   reviewTime: "menos de 48 horas hábiles",
+  /** Cuenta de Instagram de DRVN (footer). */
+  instagram: "drvnmarket",
   /** Funciones que los textos mencionan y que todavía no están en producción. */
   features: {
     /** Botón «Contactar al vendedor» y relevo por correo (BR-01): hoy solo existe en /dev/ui. */
@@ -19,6 +21,8 @@ export const siteConfig = {
     reviewEmails: false,
     /** La bitácora acompaña al auto cuando cambia de dueño dentro de DRVN. */
     historyTransfer: false,
+    /** «Recibe la selección de la semana» en el footer: falta el envío de correos. */
+    newsletter: false,
   },
 } as const;
 

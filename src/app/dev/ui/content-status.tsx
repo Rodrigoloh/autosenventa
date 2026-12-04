@@ -16,6 +16,7 @@ const gated: Array<[string, string, boolean]> = [
   ["Contacto por DRVN: «Tus datos se quedan contigo», mensajes por correo, «¿Cómo contacto al vendedor?», «¿Mi teléfono aparece?»", "features.contactRelay", siteConfig.features.contactRelay],
   ["Guardados: «¿Puedo guardar autos?» y el estado vacío de abajo", "features.saved", siteConfig.features.saved],
   ["Aviso de revisión: «Te avisamos por correo cuando esté publicado…»", "features.reviewEmails", siteConfig.features.reviewEmails],
+  ["Footer: «Recibe la selección de la semana» con campo de correo", "features.newsletter", siteConfig.features.newsletter],
   ["Bitácora que sigue al auto al cambiar de dueño (Nosotros y Preguntas)", "features.historyTransfer", siteConfig.features.historyTransfer],
 ];
 
