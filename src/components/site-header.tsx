@@ -11,7 +11,7 @@ export async function SiteHeader() {
   return (
     // Móvil: fijo, vidrio gris neutro, solo placa y búsqueda (el menú pasa a la barra inferior).
     // Escritorio: el encabezado de siempre. El orden del DOM deja primero el de escritorio.
-    <header className="vidrio sticky top-0 z-30 border-b border-white/6 bg-[rgb(17_17_17/0.72)] pt-[env(safe-area-inset-top)] text-hueso lg:relative lg:border-0 lg:bg-[var(--driven-ink)] lg:pt-0 lg:text-[var(--driven-paper)] lg:[backdrop-filter:none]">
+    <header className="vidrio sticky top-0 z-30 border-b border-white/6 bg-[rgb(17_17_17/0.72)] pt-[env(safe-area-inset-top)] text-hueso lg:border-0 lg:bg-[var(--driven-ink)] lg:pt-0 lg:text-[var(--driven-paper)] lg:[backdrop-filter:none]">
       <div className="mx-auto hidden max-w-7xl flex-wrap lg:flex items-center gap-x-6 gap-y-3 px-5 py-4 lg:flex-nowrap lg:px-8 lg:py-5">
         <Link href="/" className={`-my-2.5 inline-flex min-h-11 shrink-0 items-center ${focusRing}`}><DrvnLogo /></Link>
         <nav aria-label="Principal" className="order-3 flex w-full items-center gap-5 overflow-x-auto border-t public-rule pt-3 text-[11px] font-semibold sm:gap-7 lg:order-none lg:w-auto lg:overflow-visible lg:border-0 lg:pt-0">

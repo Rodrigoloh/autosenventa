@@ -35,7 +35,8 @@ export default async function RootLayout({
     >
       <body className="flex min-h-full flex-col bg-noche text-hueso">
         <SiteHeader />
-        {children}
+        {/* Protección contra el desborde horizontal: el clip va aquí y no en un ancestro del header, para no romper su sticky. */}
+        <div className="flex min-w-0 flex-1 flex-col overflow-x-clip">{children}</div>
         <SiteFooter sellHref={sellHref} />
         <BottomNav sellHref={sellHref} viewer={viewer ? { username: viewer.username ?? null, displayName: viewer.display_name ?? null, role: viewer.role } : null} />
       </body>

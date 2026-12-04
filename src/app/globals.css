@@ -135,7 +135,9 @@
 }
 body { background: var(--color-noche); color: var(--color-hueso); }
 ::selection { background: #fed7aa; }
-html { overflow-x: clip; background-color: var(--color-noche); }
+html { background-color: var(--color-noche); }
+/* El header es sticky también en escritorio: anclas y columnas fijas descuentan su alto. */
+@media (min-width: 64rem) { html { scroll-padding-top: 5.5rem; } }
 /*
  * El body va en noche en todo el sitio (layout.tsx). Las páginas claras pintan su fondo en su propio
  * contenedor; la sombra extiende ese fondo a todo el ancho aunque el contenedor esté centrado.
@@ -211,6 +213,6 @@ button, select { cursor: pointer; }
 @utility columna-fija {
   @media (min-width: 64rem) and (min-height: 50rem) {
     position: sticky;
-    top: 1.5rem;
+    top: 6.25rem; /* alto del header de escritorio (4.75rem) + 1.5rem */
   }
 }
