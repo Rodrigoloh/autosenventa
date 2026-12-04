@@ -139,7 +139,11 @@ body { background: var(--background); color: var(--foreground); }
   body { background-image: linear-gradient(var(--color-noche), var(--color-noche)); background-size: 100% calc(4.0625rem + env(safe-area-inset-top)); background-repeat: no-repeat; }
 }
 ::selection { background: #fed7aa; }
-html { overflow-x: clip; }
+html { overflow-x: clip; background-color: var(--color-noche); }
+/* Páginas oscuras: el body también va en noche, así nunca asoma un fondo claro. */
+body:has(.public-shell, [data-fondo="noche"]) { background-color: var(--color-noche); }
+/* Texto escrito por usuarios: una URL o palabra larga sin espacios nunca ensancha la página. */
+.texto-usuario { overflow-wrap: anywhere; word-break: break-word; }
 button, select { cursor: pointer; }
 
 .public-shell {

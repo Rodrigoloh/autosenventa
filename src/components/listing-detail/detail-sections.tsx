@@ -2,6 +2,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SpecSheet } from "@/components/patterns/dotted-list";
+import { LinkedText } from "@/components/patterns/linked-text";
 import { VehicleTimeline } from "@/components/patterns/vehicle-timeline";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { focusRing } from "@/components/ui/styles";
@@ -36,7 +37,7 @@ export function OwnerWords({ items, title = "En palabras del propietario" }: { i
         {items.map((item) => (
           <div key={item.label}>
             <h4 className="etiqueta mb-2 text-meta text-tabaco">{item.label}</h4>
-            <p className="max-w-[65ch] whitespace-pre-wrap text-arena">{item.body}</p>
+            <p className="max-w-[65ch] whitespace-pre-wrap text-arena"><LinkedText>{item.body}</LinkedText></p>
           </div>
         ))}
       </div>
@@ -92,7 +93,7 @@ export function StorySection({ detail }: { detail: ListingDetail }) {
   if (!detail.story && !detail.storyExtras.length) return null;
   return (
     <DetailSection id="historia" title="Su historia">
-      {detail.story ? <p className="max-w-[65ch] whitespace-pre-wrap text-guia leading-relaxed text-hueso">{detail.story}</p> : null}
+      {detail.story ? <p className="max-w-[65ch] whitespace-pre-wrap text-guia leading-relaxed text-hueso"><LinkedText>{detail.story}</LinkedText></p> : null}
       <OwnerWords items={detail.storyExtras} title={null} />
     </DetailSection>
   );
@@ -149,7 +150,7 @@ export function KnowSection({ detail, photos }: { detail: ListingDetail; photos:
                     <span aria-hidden="true" className="size-2 rounded-full bg-acento" />{flaw.kicker}
                   </p>
                   <h3 className="mt-2 text-nombre tracking-[-0.02em]">{flaw.title}</h3>
-                  <p className="mt-1.5 max-w-[65ch] text-arena">{flaw.description}</p>
+                  <p className="mt-1.5 max-w-[65ch] text-arena"><LinkedText>{flaw.description}</LinkedText></p>
                 </div>
               </li>
             );
