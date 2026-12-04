@@ -9,7 +9,6 @@ import { cn } from "@/lib/utils";
 
 type Viewer = { username: string | null; displayName: string | null; role: "user" | "staff" | "admin" } | null;
 
-const publicPrefixes = ["/autos", "/eventos", "/nosotros", "/u/", "/marcas/", "/categorias/", "/terminos", "/privacidad", "/guardados"];
 
 /** El detalle tiene su propia barra de precio y /dev/ui no es parte del sitio. */
 function hidden(pathname: string) {
@@ -28,7 +27,6 @@ export function NavIndicator() {
 export function BottomNav({ viewer, sellHref }: { viewer: Viewer; sellHref: string }) {
   const pathname = usePathname();
   if (hidden(pathname)) return null;
-  const isPublic = pathname === "/" || publicPrefixes.some((prefix) => pathname.startsWith(prefix));
   const current = pathname === "/" ? "inicio"
     : pathname.startsWith("/autos") ? "explorar"
       : pathname.startsWith("/guardados") ? "guardados"
@@ -46,7 +44,7 @@ export function BottomNav({ viewer, sellHref }: { viewer: Viewer; sellHref: stri
   return (
     <>
       {/* Espacio para que la barra no tape el final de la página. */}
-      <div aria-hidden="true" className={cn("h-[calc(6.5rem+env(safe-area-inset-bottom))] shrink-0 lg:hidden", isPublic && "public-shell")} />
+      <div aria-hidden="true" className="h-[calc(6.5rem+env(safe-area-inset-bottom))] shrink-0 lg:hidden" />
       <nav aria-label="Navegación"
         className="vidrio fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-40 flex h-15 -translate-x-1/2 items-center gap-1 rounded-full border border-hueso/10 bg-[rgb(28_26_23/0.78)] px-2 shadow-[0_12px_36px_rgb(0_0_0/0.55)] lg:hidden">
         {item("inicio", "/", "Inicio", <House className={icon} aria-hidden="true" />)}
