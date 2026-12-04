@@ -42,7 +42,7 @@
 
 ## Home
 
-1. **Auto de la semana:** foto a sangre, de orilla a orilla, que se funde con el fondo en un degradado. Debajo, marca pequeña, modelo enorme en Inter Tight 200, precio, «año · ciudad» en mono, una línea fina y la cita del dueño en itálica con flecha (BR-14; si no hay cita, se omite).
+1. **Auto de la semana:** carrusel a sangre con las fotos del anuncio (scroll-snap), de orilla a orilla, que se funde con el fondo en un degradado. Contador «3 / 9» en DM Mono. Avanza solo cada 5 s deslizando en 400 ms; se pausa al tocarlo o arrastrarlo y reanuda 5 s después de soltarlo; no avanza fuera de pantalla, con la pestaña oculta ni con movimiento reducido; de la última vuelve a la primera. Debajo, marca pequeña, modelo enorme en Inter Tight 200, precio, «año · ciudad» en mono, una línea fina y la cita del dueño en itálica con flecha (BR-14; si no hay cita, se omite).
 2. **Destacados:** carrusel con scroll-snap. La tarjeta activa (~300 px) va elevada con sombra neutra y contorno al 7 %. Lleva guardar, chips con contorno neutro (km, ciudad), precio y año/color en itálica. La siguiente se asoma al 92 % de escala y atenuada al 45 %. Contador «01 / 06» y barra de progreso.
 3. **Explorar:** selector Estilo · Presupuesto · Época y filas-tarjeta con miniatura, nombre en tipo ligero grande y conteo. Botón «Ver todo el inventario».
 
@@ -69,3 +69,11 @@
 - Hojas inferiores con resorte y arrastre (skill `gestures`), y ajustes de sensación nativa (`mobile-native`).
 - Indicador de la barra y carrusel coordinados (`choreograph`) y probados con datos extremos (`break-ui`).
 - Todo se desactiva con `prefers-reduced-motion`.
+
+## Detalle
+
+La portada es un carrusel deslizable con scroll-snap y contador «1 / 9», sin avance automático. Tocar cualquier foto abre la galería en esa foto.
+
+## Fondo
+
+El body va en noche en todo el sitio. Las páginas claras (acceso, registro, cuenta, staff, marcas y categorías) pintan su fondo en su contenedor con `.pagina-clara`.
