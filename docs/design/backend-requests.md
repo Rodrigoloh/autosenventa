@@ -31,6 +31,7 @@ Las formas propuestas son un punto de partida; Codex define el esquema y los per
 | BR-18 | Sugerencias de marcas y modelos | P2 | Web móvil | Aprobada; depende de BR-17 |
 | BR-19 | Selección editorial de «Auto de la semana» | P2 | Web móvil | Aprobada |
 | BR-20 | Flujo de venta y visibilidad de anuncios vendidos | P2 | Web móvil | Pendiente de definir |
+| BR-21 | Motor con cilindros, desplazamiento y aspiración | P2 | Ficha y edición | Propuesta |
 
 ## BR-00. Datos de ejemplo y acceso a la pila aislada
 
@@ -424,3 +425,10 @@ Selección manual de un anuncio con fechas de inicio y fin y una cita corta opci
 ## BR-20. Flujo de venta
 
 Al marcar un auto como vendido, usar un estado `sold` o una transición que lo saque de `published`. El anuncio desaparece del catálogo y de Guardados. Se conserva la fila del guardado para que cuente como no disponible. Diseño puede mostrar «Vendido» en el detalle si se aprueba una proyección pública específica para ese estado.
+
+## BR-21. Motor con cilindros, desplazamiento y aspiración
+
+- Proponer tres campos opcionales de la ficha: número entero de cilindros, desplazamiento entero en cm³ y aspiración normalizada (natural, turbo, supercargada, turbo y supercargador, u otra). Dejar `null` cuando no aplique o el propietario no lo haya declarado. Mantener `engine` como texto libre para detalles y vehículos rotativos, eléctricos o con configuraciones que no encajen en esos campos.
+- Contrato propuesto para edición, detalle público y revisión staff: `engineCylinders: number | null`, `engineDisplacementCc: number | null`, `engineAspiration: "naturally_aspirated" | "turbocharged" | "supercharged" | "twincharged" | "other" | null`. La UI puede mostrar litros a partir de cm³. Conserva la ficha pública existente y añade campos opcionales; el catálogo no necesita este cambio hasta que haya un filtro aprobado.
+- Migración de datos propuesta: añadir columnas nulas y hacer primero un inventario de `engine`. Preparar un backfill idempotente que sólo llene campos vacíos a partir de valores explícitos y unívocos, por ejemplo `V6`, `1,598 cm³` o `turbo`. No inferir especificaciones a partir de marca, modelo o año. Dejar textos ambiguos para revisión y conservar `engine` intacto. Medir filas reconocidas, ambiguas y sin dato antes de aplicar.
+- Probar unidades, límites, valores nulos, vehículos sin cilindros, textos ambiguos y ausencia de sobrescritura al repetir el backfill. Cualquier ejecución remota requiere aprobación, respaldo y dry-run.
