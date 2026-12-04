@@ -57,17 +57,19 @@ type MarketplaceRow = {
 
 const PUBLIC_SUMMARY_FIELDS = "id,title,year,variant,price_mxn,mileage_km,city,state_region,is_featured,featured_order,published_at,brands(name),models(name),listing_media(id,storage_path,variants,width,height,sort_order,is_cover,deletion_started_at)";
 
-export async function getPublishedListings() {
+export async function getPublishedListings(listingIds?: string[]) {
+  if (listingIds?.length === 0) return [];
   // La colección pública existente no tiene todavía un RPC de listado. Esta lectura
   // queda confinada al servidor, selecciona sólo campos públicos y exige published.
   const admin = createAdminClient();
-  const { data, error } = await admin
+  const query = admin
     .from("listings")
     .select(PUBLIC_SUMMARY_FIELDS)
     .eq("status", "published")
     .is("deletion_started_at", null)
     .order("published_at", { ascending: false, nullsFirst: false })
     .limit(240);
+  const { data, error } = await (listingIds ? query.in("id", listingIds) : query);
 
   if (error) throw new Error("No pudimos cargar el catálogo público.");
   const rows = (data ?? []) as unknown as MarketplaceRow[];
