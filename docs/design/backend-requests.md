@@ -30,6 +30,7 @@ Las formas propuestas son un punto de partida; Codex define el esquema y los per
 | BR-17 | Conteos facetados y total en vivo | P1 | Web móvil | Aprobada; implementar con BR-08 |
 | BR-18 | Sugerencias de marcas y modelos | P2 | Web móvil | Aprobada; depende de BR-17 |
 | BR-19 | Selección editorial de «Auto de la semana» | P2 | Web móvil | Aprobada |
+| BR-20 | Flujo de venta y visibilidad de anuncios vendidos | P2 | Web móvil | Pendiente de definir |
 
 ## BR-00. Datos de ejemplo y acceso a la pila aislada
 
@@ -419,3 +420,7 @@ Orden aprobado: BR-16 → BR-08 y BR-17 juntos → BR-18. La base de estas solic
 ## BR-19. Selección editorial de «Auto de la semana»
 
 Selección manual de un anuncio con fechas de inicio y fin y una cita corta opcional. Mientras no haya una selección vigente disponible, el frontend muestra el destacado más reciente.
+
+## BR-20. Flujo de venta
+
+Al marcar un auto como vendido, usar un estado `sold` o una transición que lo saque de `published`. El anuncio desaparece del catálogo y de Guardados. Se conserva la fila del guardado para que cuente como no disponible. Diseño puede mostrar «Vendido» en el detalle si se aprueba una proyección pública específica para ese estado.
