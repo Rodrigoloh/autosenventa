@@ -17,19 +17,22 @@ const control = cn("grid size-10 place-items-center rounded-full border border-h
  * con la franja de datos debajo. Rota auto de la semana + 4 premium: fundido de 500 ms cada 6 s.
  *
  * Con movimiento reducido sigue avanzando (solo es un fundido de opacidad, sin desplazamiento);
- * el botón de pausa es el control. También se pausa con hover o foco, fuera de pantalla y con la pestaña oculta.
+ * el botón de pausa es el control. También se pausa con hover o foco sobre los controles (no sobre todo el hero:
+ * en una laptop el cursor casi siempre está encima), fuera de pantalla y con la pestaña oculta.
  */
 export function HeroRotator({ weekly, premium }: { weekly: PublicListingSummary | null; premium: PublicListingSummary[] }) {
   const slides = [...(weekly ? [{ listing: weekly, weekly: true }] : []), ...premium.map((listing) => ({ listing, weekly: false }))];
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   const section = useRef<HTMLElement>(null);
+  const controls = useRef<HTMLDivElement>(null);
   const count = slides.length;
   const go = useCallback((step: number) => setActive((current) => (current + step + count) % count), [count]);
 
   useEffect(() => {
     const node = section.current;
-    if (!node || count < 2 || paused) return;
+    const bar = controls.current;
+    if (!node || !bar || count < 2 || paused) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let visible = false, hovered = false, focused = false;
     const stop = () => { clearTimeout(timer); timer = undefined; };
@@ -43,15 +46,15 @@ export function HeroRotator({ weekly, premium }: { weekly: PublicListingSummary 
     const handlers: Array<[string, () => void]> = [
       ["pointerover", set(() => { hovered = true; })], ["pointerleave", set(() => { hovered = false; })],
       ["focusin", set(() => { focused = true; })],
-      ["focusout", set(() => { focused = node.contains(document.activeElement); })],
+      ["focusout", set(() => { focused = bar.contains(document.activeElement); })],
     ];
-    for (const [name, handler] of handlers) node.addEventListener(name, handler);
+    for (const [name, handler] of handlers) bar.addEventListener(name, handler);
     const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; schedule(); }, { threshold: 0.4 });
     observer.observe(node);
     document.addEventListener("visibilitychange", schedule);
     return () => {
       stop(); observer.disconnect();
-      for (const [name, handler] of handlers) node.removeEventListener(name, handler);
+      for (const [name, handler] of handlers) bar.removeEventListener(name, handler);
       document.removeEventListener("visibilitychange", schedule);
     };
   }, [count, go, paused]);
@@ -73,7 +76,7 @@ export function HeroRotator({ weekly, premium }: { weekly: PublicListingSummary 
             const isActive = index === active;
             const href = `/autos/${listing.id}`;
             return (
-              <div key={listing.id} data-listing-id={listing.id} aria-roledescription="diapositiva" aria-label={`${index + 1} de ${count}`}
+              <div key={listing.id} data-listing-id={isActive ? listing.id : undefined} aria-roledescription="diapositiva" aria-label={`${index + 1} de ${count}`}
                 inert={!isActive} aria-hidden={!isActive}
                 className={cn("[grid-area:1/1] transition-[opacity,visibility] duration-500 ease-out", isActive ? "visible opacity-100" : "invisible opacity-0")}>
                 <Link href={href} tabIndex={-1} aria-hidden="true"
@@ -107,7 +110,7 @@ export function HeroRotator({ weekly, premium }: { weekly: PublicListingSummary 
           })}
           {count > 1 ? (
             <div className="pointer-events-none relative z-10 flex items-end justify-end [grid-area:1/1]">
-              <div className="pointer-events-auto flex h-[4.75rem] items-center gap-2">
+              <div ref={controls} className="pointer-events-auto flex h-[4.75rem] items-center gap-2">
                 <button type="button" aria-label="Anterior" onClick={() => go(-1)} className={control}><ChevronLeft className="size-4.5" /></button>
                 <p className="etiqueta min-w-14 text-center text-meta text-hueso tabular-nums" aria-live={paused ? "polite" : "off"}>
                   {active + 1} <span className="text-tabaco">/ {count}</span>
