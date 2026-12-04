@@ -1,7 +1,13 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { ListingPhotoGallery } from "@/components/listing-photo-gallery";
+import { ListingDetailBody } from "@/components/listing-detail/listing-detail-body";
+import type { LightboxPhoto } from "@/components/listing-detail/photo-lightbox";
+import { StatusLabel } from "@/components/status-label";
+import { buttonVariants } from "@/components/ui/button-variants";
+import { buildListingDetail } from "@/lib/listing-detail";
+import { getOwnerRichListing } from "@/lib/owner-rich-listing";
 import { ListingSubmissionPanel } from "@/components/listing-submission-panel";
 import { requireUser } from "@/lib/auth";
 import { formatDate, formatMxn } from "@/lib/listing-display";
@@ -17,10 +23,13 @@ const REVIEW_NOTICE = siteConfig.features.reviewEmails
   : "Lo estamos revisando.";
 
 export const dynamic = "force-dynamic";
+/** Fuera del panel de Mi cuenta: la vista previa se ve igual que el detalle público. */
+export const metadata: Metadata = { title: "Vista previa", robots: { index: false, follow: false } };
 
 type PreviewListing = {
   id: string; title: string; status: ListingStatus; submitted_at: string | null; variant: string | null; year: number | null;
   price_mxn: number | string | null; mileage_km: number | null; city: string | null; state_region: string | null;
+  exterior_color: string | null; interior_color: string | null;
   body_style: string | null; transmission: string | null; drivetrain: string | null; fuel_type: string | null; engine: string | null;
   owner_description: string | null; ownership_history: string | null; maintenance_history: string | null;
   modifications: string | null; known_issues: string | null; sale_reason: string | null;
@@ -31,12 +40,14 @@ type PostPublicationEvent = {
   listing_id: string; action: "paused" | "resumed" | "returned_to_review"; reason: string | null; created_at: string;
 };
 
-function Detail({ label, value }: { label: string; value: React.ReactNode }) {
-  return <div className="border-t py-4"><dt className="text-xs font-bold uppercase tracking-wide text-stone-500">{label}</dt><dd className="mt-1 font-semibold">{value || "Sin especificar"}</dd></div>;
-}
-
-function Story({ title, body }: { title: string; body: string | null }) {
-  return <section className="border-t py-7"><h2 className="text-xl font-black tracking-tight">{title}</h2><p className="mt-3 whitespace-pre-wrap leading-7 text-stone-700">{body || "Sin información todavía."}</p></section>;
+/** Aviso de estado sobre noche: punto y etiqueta en DM Mono, texto y acciones; sin cajas de color. */
+function Notice({ status, label, children, tone = "normal" }: { status: ListingStatus; label: string; children: React.ReactNode; tone?: "normal" | "peligro" }) {
+  return (
+    <section role="status" className={`grid gap-2 border-l-2 py-1 pl-4 ${tone === "peligro" ? "border-peligro" : "border-hueso/20"}`}>
+      <StatusLabel status={status} label={label} />
+      <div className="grid gap-1.5 text-arena [&_h2]:text-hueso">{children}</div>
+    </section>
+  );
 }
 
 export default async function ListingPreviewPage({ params }: { params: Promise<{ id: string }> }) {
@@ -45,7 +56,7 @@ export default async function ListingPreviewPage({ params }: { params: Promise<{
   if (!z.uuid().safeParse(id).success) notFound();
   const supabase = await createClient();
   const { data } = await supabase.from("listings").select(
-    "id,title,status,submitted_at,variant,year,price_mxn,mileage_km,city,state_region,body_style,transmission,drivetrain,fuel_type,engine,owner_description,ownership_history,maintenance_history,modifications,known_issues,sale_reason,brands(name),models(name)",
+    "id,title,status,submitted_at,variant,year,price_mxn,mileage_km,city,state_region,exterior_color,interior_color,body_style,transmission,drivetrain,fuel_type,engine,owner_description,ownership_history,maintenance_history,modifications,known_issues,sale_reason,brands(name),models(name)",
   ).eq("id", id).eq("owner_id", viewer.id).maybeSingle();
   if (!data) notFound();
   const listing = data as unknown as PreviewListing;
@@ -58,58 +69,55 @@ export default async function ListingPreviewPage({ params }: { params: Promise<{
     supabase.rpc("get_owner_post_publication_events"),
   ]);
   const publicationEvent = ((events.data ?? []) as PostPublicationEvent[]).find((event) => event.listing_id === id);
+  const rich = await getOwnerRichListing(supabase, id);
+  const detail = buildListingDetail({
+    ...listing, brand_name: listing.brands?.name ?? null, model_name: listing.models?.name ?? null, owner_username: viewer.username ?? "tu-usuario",
+  }, rich);
+  const visiblePhotos: LightboxPhoto[] = (photos ?? []).flatMap((photo) => (
+    !photo.deletionPending && photo.signedUrl ? [{ id: photo.id, signedUrl: photo.signedUrl, width: photo.width, height: photo.height }] : []
+  ));
+  const inReview = listing.status === "submitted" || (listing.status === "in_review" && publicationEvent?.action !== "returned_to_review");
 
-  return (
-    <article>
-      {listing.status === "published" ? <div className="border-2 border-emerald-700 bg-emerald-50 p-4 text-sm font-bold text-emerald-950" role="status">Publicado. {publicationEvent?.action === "resumed" ? "Tu anuncio está nuevamente visible en el marketplace." : "Tu anuncio ya está visible en el marketplace."} <Link href={`/autos/${id}`} className="ml-2 underline">Ver publicación</Link></div> : <div className="border-2 border-amber-600 bg-amber-50 p-4 text-sm font-bold text-amber-950" role="note">Vista previa privada. Este anuncio todavía no está publicado.</div>}
-      {listing.status === "submitted" || (listing.status === "in_review" && publicationEvent?.action !== "returned_to_review") ? <div className="mt-4 border border-emerald-700 bg-emerald-50 p-4 text-sm font-bold text-emerald-900">{listing.status === "submitted" ? "Enviado a revisión" : "En revisión"}{listing.submitted_at ? ` · ${formatDate(listing.submitted_at)}` : ""}<p className="mt-1 font-normal">{REVIEW_NOTICE}</p></div> : null}
-      {listing.status === "paused" ? <section className="mt-4 border border-amber-800 bg-amber-50 p-4 text-amber-950"><p className="text-sm font-bold uppercase tracking-wide">Publicación pausada</p><h2 className="mt-1 font-black">Tu anuncio no está visible actualmente.</h2>{publicationEvent?.reason ? <p className="mt-2 whitespace-pre-wrap">{publicationEvent.reason}</p> : null}{publicationEvent?.created_at ? <p className="mt-2 text-sm">Fecha: {formatDate(publicationEvent.created_at)}</p> : null}</section> : null}
-      {listing.status === "in_review" && publicationEvent?.action === "returned_to_review" ? <section className="mt-4 border border-blue-800 bg-blue-50 p-4 text-blue-950"><p className="text-sm font-bold uppercase tracking-wide">En revisión</p><h2 className="mt-1 font-black">Tu anuncio regresó a revisión.</h2><p className="mt-1 text-sm">El equipo está revisando nuevamente la publicación.</p>{publicationEvent.reason ? <p className="mt-2 whitespace-pre-wrap">{publicationEvent.reason}</p> : null}<p className="mt-2 text-sm">Fecha: {formatDate(publicationEvent.created_at)}</p></section> : null}
+  const banner = (
+    <div className="mx-5 mb-8 grid gap-6 sm:mx-0">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-linea pb-5">
+        <div className="min-w-0">
+          <p className="antetitulo text-acento">{listing.status === "published" ? "Tu anuncio" : "Vista previa"}</p>
+          <h2 className="titulo mt-2 text-titulo-xs [overflow-wrap:anywhere]">{listing.title}</h2>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {editable ? <Link href={`/cuenta/anuncios/${id}/editar`} className={buttonVariants()}>Volver a editar</Link> : null}
+          <Link href="/cuenta/anuncios" className={buttonVariants({ variant: "secondary" })}>Mis anuncios</Link>
+        </div>
+      </div>
+      {listing.status === "published"
+        ? <Notice status="published" label="Publicado"><p>Publicado. {publicationEvent?.action === "resumed" ? "Tu anuncio está nuevamente visible en el marketplace." : "Tu anuncio ya está visible en el marketplace."} <Link href={`/autos/${id}`} className="text-hueso underline underline-offset-4">Ver publicación</Link></p></Notice>
+        : <p role="note" className="ayuda">Vista previa privada. Este anuncio todavía no está publicado.</p>}
+      {inReview ? <Notice status={listing.status} label={listing.status === "submitted" ? "Enviado a revisión" : "En revisión"}><p>{REVIEW_NOTICE}{listing.submitted_at ? ` Enviado el ${formatDate(listing.submitted_at)}.` : ""}</p></Notice> : null}
+      {listing.status === "paused" ? <Notice status="paused" label="Publicación pausada"><h2>Tu anuncio no está visible actualmente.</h2>{publicationEvent?.reason ? <p className="whitespace-pre-wrap">{publicationEvent.reason}</p> : null}</Notice> : null}
+      {listing.status === "in_review" && publicationEvent?.action === "returned_to_review" ? <Notice status="in_review" label="En revisión"><h2>Tu anuncio regresó a revisión.</h2><p>El equipo está revisando nuevamente la publicación.</p>{publicationEvent.reason ? <p className="whitespace-pre-wrap">{publicationEvent.reason}</p> : null}</Notice> : null}
       {listing.status === "changes_requested" ? (
-        <section className="mt-4 border border-amber-700 bg-amber-50 p-4 text-amber-950" aria-labelledby="review-update-heading">
-          <p className="text-sm font-bold uppercase tracking-wide">Cambios solicitados</p>
-          <h2 id="review-update-heading" className="mt-1 font-black">Tu anuncio requiere cambios.</h2>
-          {decision.data?.message ? <p className="mt-2 whitespace-pre-wrap">{decision.data.message}</p> : null}
-          {decision.data?.created_at ? <p className="mt-2 text-sm">Fecha de decisión: {formatDate(decision.data.created_at)}</p> : null}
-          <Link href={`/cuenta/anuncios/${id}/editar`} className="mt-3 inline-flex min-h-11 items-center font-bold underline">Editar y corregir</Link>
-        </section>
+        <Notice status="changes_requested" label="Cambios solicitados" tone="peligro">
+          <h2 id="review-update-heading">Tu anuncio requiere cambios.</h2>
+          {decision.data?.message ? <p className="whitespace-pre-wrap">{decision.data.message}</p> : null}
+          {decision.data?.created_at ? <p className="ayuda">Fecha de decisión: {formatDate(decision.data.created_at)}</p> : null}
+          <Link href={`/cuenta/anuncios/${id}/editar`} className="w-fit text-hueso underline underline-offset-4">Editar y corregir</Link>
+        </Notice>
       ) : null}
       {listing.status === "rejected" ? (
-        <section className="mt-4 border border-red-800 bg-red-50 p-4 text-red-950" aria-labelledby="review-update-heading">
-          <p className="text-sm font-bold uppercase tracking-wide">Rechazado</p>
-          <h2 id="review-update-heading" className="mt-1 font-black">Tu anuncio fue rechazado.</h2>
-          {decision.data?.message ? <p className="mt-2 whitespace-pre-wrap">{decision.data.message}</p> : null}
-          {decision.data?.created_at ? <p className="mt-2 text-sm">Fecha de decisión: {formatDate(decision.data.created_at)}</p> : null}
-          <p className="mt-3 text-sm font-semibold">Este anuncio no puede editarse ni reenviarse en esta versión.</p>
-        </section>
+        <Notice status="rejected" label="Rechazado" tone="peligro">
+          <h2 id="review-update-heading">Tu anuncio fue rechazado.</h2>
+          {decision.data?.message ? <p className="whitespace-pre-wrap">{decision.data.message}</p> : null}
+          {decision.data?.created_at ? <p className="ayuda">Fecha de decisión: {formatDate(decision.data.created_at)}</p> : null}
+          <p>Este anuncio no puede editarse ni reenviarse en esta versión.</p>
+        </Notice>
       ) : null}
-      <header className="py-10">
-        <p className="text-sm font-bold uppercase tracking-[0.18em] text-accent">{[listing.brands?.name, listing.models?.name].filter(Boolean).join(" · ") || "Vehículo por identificar"}</p>
-        <h1 className="mt-3 text-4xl font-black tracking-tight sm:text-6xl">{listing.title}</h1>
-        <p className="mt-5 text-3xl font-black">{formatMxn(listing.price_mxn)}</p>
-        <div className="mt-7 flex flex-wrap gap-3">
-          {editable ? <Link href={`/cuenta/anuncios/${id}/editar`} className="bg-stone-950 px-5 py-3 text-sm font-bold text-white hover:bg-accent">Volver a editar</Link> : null}
-          <Link href="/cuenta/anuncios" className="border px-5 py-3 text-sm font-bold hover:border-accent hover:text-accent">Mis anuncios</Link>
-        </div>
-      </header>
-      <ListingPhotoGallery photos={photos ?? []} />
-      {canSubmit && readiness ? <ListingSubmissionPanel listingId={id} readinessCodes={(readiness.data as string[] | null) ?? []} /> : null}
-      <dl className="grid gap-x-8 border-b sm:grid-cols-2 lg:grid-cols-3">
-        <Detail label="Marca" value={listing.brands?.name} /><Detail label="Modelo" value={listing.models?.name} />
-        <Detail label="Variante" value={listing.variant} /><Detail label="Año" value={listing.year} />
-        <Detail label="Kilometraje" value={listing.mileage_km === null ? null : `${new Intl.NumberFormat("es-MX").format(listing.mileage_km)} km`} />
-        <Detail label="Ubicación" value={[listing.city, listing.state_region].filter(Boolean).join(", ")} />
-        <Detail label="Carrocería" value={listing.body_style} /><Detail label="Transmisión" value={listing.transmission} />
-        <Detail label="Tracción" value={listing.drivetrain} /><Detail label="Combustible" value={listing.fuel_type} /><Detail label="Motor" value={listing.engine} />
-      </dl>
-      <div className="mt-8">
-        <Story title="Descripción del propietario" body={listing.owner_description} />
-        <Story title="Historia de propiedad" body={listing.ownership_history} />
-        <Story title="Mantenimiento" body={listing.maintenance_history} />
-        <Story title="Modificaciones" body={listing.modifications} />
-        <Story title="Problemas conocidos" body={listing.known_issues} />
-        <Story title="Motivo de venta" body={listing.sale_reason} />
-      </div>
-    </article>
+      {canSubmit && readiness ? <div className="cromo-privado"><ListingSubmissionPanel listingId={id} readinessCodes={(readiness.data as string[] | null) ?? []} /></div> : null}
+    </div>
+  );
+
+  return (
+    <ListingDetailBody detail={detail} photos={visiblePhotos} price={formatMxn(listing.price_mxn)} banner={banner}
+        stickyAction={editable ? <Link href={`/cuenta/anuncios/${id}/editar`} className={buttonVariants()}>Volver a editar</Link> : <Link href="/cuenta/anuncios" className={buttonVariants()}>Mis anuncios</Link>} />
   );
 }

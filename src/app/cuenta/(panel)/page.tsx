@@ -52,13 +52,13 @@ export default async function AccountPage() {
   }
 
   return <>
-    <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">Cuenta</p>
-    <h1 className="mt-3 text-4xl font-black tracking-tight">Hola{viewer.display_name ? `, ${viewer.display_name}` : ""}</h1>
-    <p className="mt-4 text-stone-600">Administra tus borradores y revisa cómo se verá la información que proporcionaste.</p>
+    <p className="antetitulo text-acento">Cuenta</p>
+    <h1 className="mt-3 text-4xl titulo">Hola{viewer.display_name ? `, ${viewer.display_name}` : ""}</h1>
+    <p className="mt-4 text-arena">Administra tus borradores y revisa cómo se verá la información que proporcionaste.</p>
     <dl className="mt-6 grid max-w-xl gap-3 border-y py-5 text-sm"><div><dt className="font-bold">Username</dt><dd>{viewer.username ? `@${viewer.username}` : "Usuario sin username"}</dd></div><div><dt className="font-bold">Correo privado</dt><dd>{viewer.email ?? "No disponible"}</dd></div><div><dt className="font-bold">Rol</dt><dd>{viewer.role === "user" ? "Usuario" : viewer.role === "staff" ? "Staff" : "Admin"}</dd></div></dl>
     {!viewer.username ? <CompleteProfileForm /> : null}
     <section className="mt-10 border-t pt-8" aria-labelledby="listing-updates-heading">
-      <h2 id="listing-updates-heading" className="text-2xl font-black tracking-tight">Actualizaciones de tus anuncios</h2>
+      <h2 id="listing-updates-heading" className="text-2xl titulo">Actualizaciones de tus anuncios</h2>
       {updates.length ? (
         <div className="mt-5 divide-y border-y">
           {updates.map((listing) => {
@@ -72,12 +72,12 @@ export default async function AccountPage() {
             return (
               <article key={listing.id} className="py-5">
                 <p className="font-black">{title}</p>
-                <p className="mt-1 text-sm font-semibold text-stone-700">{listing.title}</p>
-                {listing.status === "published" ? <p className="mt-2 text-sm text-stone-600">{event?.action === "resumed" ? "Tu anuncio está nuevamente visible en el marketplace." : "Tu anuncio ya está visible en el marketplace."}</p> : null}
-                {listing.status === "paused" ? <p className="mt-2 text-sm text-stone-600">Tu anuncio no está visible actualmente.</p> : null}
-                {listing.status === "in_review" ? <p className="mt-2 text-sm text-stone-600">El equipo está revisando nuevamente la publicación.</p> : null}
+                <p className="mt-1 text-sm font-semibold text-arena">{listing.title}</p>
+                {listing.status === "published" ? <p className="mt-2 text-sm text-arena">{event?.action === "resumed" ? "Tu anuncio está nuevamente visible en el marketplace." : "Tu anuncio ya está visible en el marketplace."}</p> : null}
+                {listing.status === "paused" ? <p className="mt-2 text-sm text-arena">Tu anuncio no está visible actualmente.</p> : null}
+                {listing.status === "in_review" ? <p className="mt-2 text-sm text-arena">El equipo está revisando nuevamente la publicación.</p> : null}
                 {(listing.status === "paused" || listing.status === "in_review") && event?.reason ? <p className="mt-2 whitespace-pre-wrap text-sm">{event.reason}</p> : null}
-                {event && ["paused", "in_review", "published"].includes(listing.status) ? <p className="mt-2 text-xs text-stone-500">Actualización del {formatDate(event.created_at)}</p> : decisionDate ? <p className="mt-2 text-xs text-stone-500">Decisión del {formatDate(decisionDate)}</p> : null}
+                {event && ["paused", "in_review", "published"].includes(listing.status) ? <p className="mt-2 text-xs text-tabaco">Actualización del {formatDate(event.created_at)}</p> : decisionDate ? <p className="mt-2 text-xs text-tabaco">Decisión del {formatDate(decisionDate)}</p> : null}
                 <Link href={listing.status === "published" ? `/autos/${listing.id}` : `/cuenta/anuncios/${listing.id}/${listing.status === "changes_requested" ? "editar" : "vista-previa"}`} className="mt-3 inline-flex min-h-11 items-center font-bold underline">
                   {listing.status === "changes_requested" ? "Editar y corregir" : listing.status === "published" ? "Ver publicación" : listing.status === "rejected" ? "Ver motivo" : "Ver detalle"}
                 </Link>
@@ -85,10 +85,10 @@ export default async function AccountPage() {
             );
           })}
         </div>
-      ) : <p className="mt-4 text-sm text-stone-600">No tienes actualizaciones de revisión pendientes.</p>}
+      ) : <p className="mt-4 text-sm text-arena">No tienes actualizaciones de revisión pendientes.</p>}
     </section>
     <div className="mt-8 flex flex-wrap gap-3">
-      <Link href="/cuenta/anuncios" className="bg-stone-950 px-5 py-3 text-sm font-bold text-white hover:bg-accent">Mis anuncios</Link>
+      <Link href="/cuenta/anuncios" className="bg-hueso px-5 py-3 text-sm font-bold text-noche hover:bg-hueso/90 rounded-full">Mis anuncios</Link>
     </div>
   </>;
 }

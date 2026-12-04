@@ -10,7 +10,7 @@ export function CreateListingForm() {
   return (
     <form action={action} className="mt-8">
       <SubmitButton idle="Crear anuncio" pending="Creando borrador…" />
-      {state.status === "error" ? <p role="alert" className="mt-4 text-sm font-medium text-red-700">{state.message}</p> : null}
+      {state.status === "error" ? <p role="alert" className="mt-4 text-sm font-medium text-peligro">{state.message}</p> : null}
     </form>
   );
 }

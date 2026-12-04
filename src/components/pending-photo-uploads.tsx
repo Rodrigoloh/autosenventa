@@ -28,16 +28,16 @@ export function PendingPhotoUploads({ uploads }: { uploads: PendingListingPhotoU
 
   if (!items.length) return null;
   return (
-    <section className="border-y border-amber-700 bg-amber-50 p-5" aria-labelledby="pending-uploads-title">
-      <h2 id="pending-uploads-title" className="text-xl font-black">Subidas pendientes</h2>
-      <p className="mt-1 text-sm text-amber-950">Cancela estas subidas para poder enviar tu anuncio.</p>
+    <section className="border-y border-hueso/12 bg-transparent p-5" aria-labelledby="pending-uploads-title">
+      <h2 id="pending-uploads-title" className="text-xl titulo">Subidas pendientes</h2>
+      <p className="mt-1 text-sm text-arena">Cancela estas subidas para poder enviar tu anuncio.</p>
       <ul className="mt-4 space-y-3">
         {items.map((item) => (
-          <li key={item.id} className="border border-amber-300 bg-white p-3 text-sm">
+          <li key={item.id} className="border border-hueso/12 bg-campo p-3 text-sm">
             <p className="font-bold">
               {item.expectedMimeType} · {new Intl.NumberFormat("es-MX").format(item.expectedSizeBytes)} bytes
             </p>
-            <p className="mt-1 text-stone-600">
+            <p className="mt-1 text-arena">
               {new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.createdAt))}
               {" · "}{item.expired ? "Expirada" : "Vigente"}
             </p>
@@ -45,7 +45,7 @@ export function PendingPhotoUploads({ uploads }: { uploads: PendingListingPhotoU
               type="button"
               disabled={busy !== null}
               onClick={() => void clean(item.id)}
-              className="mt-3 border border-red-700 px-3 py-2 font-bold text-red-800 disabled:opacity-50"
+              className="mt-3 border border-peligro/40 px-3 py-2 font-bold text-peligro disabled:opacity-50"
             >
               {busy === item.id ? "Limpiando…" : "Cancelar y limpiar subida"}
             </button>

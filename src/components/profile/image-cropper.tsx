@@ -60,7 +60,7 @@ export function ImageCropper({ file, aspect, outputWidth, round = false, onCance
   const s = baseScale() * zoom;
   return (
     <div className="grid gap-4">
-      <div ref={frame} className={`relative w-full touch-none overflow-hidden bg-stone-900 ${round ? "rounded-full" : "rounded-md"} cursor-grab active:cursor-grabbing`}
+      <div ref={frame} className={`relative w-full touch-none overflow-hidden bg-campo ${round ? "rounded-full" : "rounded-md"} cursor-grab active:cursor-grabbing`}
         style={{ aspectRatio: String(aspect), maxWidth: round ? 320 : undefined }}
         onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); drag.current = { start: { x: event.clientX, y: event.clientY }, from: offset }; }}
         onPointerMove={(event) => { const d = drag.current; if (d) setOffset(clamp({ x: d.from.x + event.clientX - d.start.x, y: d.from.y + event.clientY - d.start.y })); }}
@@ -73,10 +73,10 @@ export function ImageCropper({ file, aspect, outputWidth, round = false, onCance
         Acercar
         <input type="range" min={1} max={3} step={0.01} value={zoom} onChange={(event) => { const z = Number(event.target.value); setZoom(z); setOffset((o) => clamp(o, z)); }} />
       </label>
-      <p className="text-sm text-stone-600">Arrastra la foto para encuadrarla.</p>
+      <p className="text-sm text-arena">Arrastra la foto para encuadrarla.</p>
       <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={exportCrop} disabled={!natural.w} className="min-h-11 bg-stone-950 px-5 text-sm font-bold text-white hover:bg-accent disabled:opacity-50">Usar este recorte</button>
-        <button type="button" onClick={onCancel} className="min-h-11 border px-5 text-sm font-semibold">Cancelar</button>
+        <button type="button" onClick={exportCrop} disabled={!natural.w} className="min-h-11 bg-hueso px-5 text-sm font-bold text-noche hover:bg-hueso/90 disabled:opacity-50 rounded-full">Usar este recorte</button>
+        <button type="button" onClick={onCancel} className="min-h-11 px-5 text-sm font-semibold underline-offset-4 hover:underline">Cancelar</button>
       </div>
     </div>
   );

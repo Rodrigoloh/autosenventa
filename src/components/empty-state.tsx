@@ -6,9 +6,9 @@ export function EmptyState({ title, description, href, action }: {
   return (
     <section className="border-y py-20 text-center">
       <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
-      <p className="mx-auto mt-4 max-w-xl text-stone-600">{description}</p>
+      <p className="mx-auto mt-4 max-w-xl text-arena">{description}</p>
       {href && action ? (
-        <Link href={href} className="mt-8 inline-flex bg-stone-950 px-5 py-3 text-sm font-semibold text-white hover:bg-accent">
+        <Link href={href} className="mt-8 inline-flex bg-hueso px-5 py-3 text-sm font-semibold text-noche hover:bg-hueso/90 rounded-full">
           {action}
         </Link>
       ) : null}

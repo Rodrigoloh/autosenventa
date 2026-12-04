@@ -33,24 +33,24 @@ export default async function StaffPage() {
   ];
 
   return <>
-    <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">Panel editorial</p>
-    <h1 className="mt-3 text-4xl font-black tracking-tight">Resumen</h1>
+    <p className="antetitulo text-acento">Panel editorial</p>
+    <h1 className="mt-3 text-4xl titulo">Resumen</h1>
     <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {cards.map((card) => (
         <Link
           key={card.label}
           href={card.href}
-          className="group block border p-5 transition hover:border-accent hover:bg-stone-50 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="group block border p-5 transition hover:border-acento hover:bg-tarjeta focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-acento"
         >
-          <p className="text-sm font-bold text-stone-600 group-hover:text-accent">{card.label}</p>
-          <p className="mt-2 text-4xl font-black">{card.count}</p>
+          <p className="text-sm font-bold text-arena group-hover:text-acento">{card.label}</p>
+          <p className="mt-2 text-4xl titulo">{card.count}</p>
         </Link>
       ))}
     </div>
     <div className="mt-8 flex flex-wrap gap-3">
-      <Link href="/staff/anuncios" className="bg-stone-950 px-5 py-3 text-sm font-bold text-white">Todas las revisiones</Link>
-      <Link href="/staff/taxonomia" className="border px-5 py-3 text-sm font-bold">Taxonomía</Link>
-      <Link href="/cuenta" className="border px-5 py-3 text-sm font-bold">Mi cuenta</Link>
+      <Link href="/staff/anuncios" className="bg-hueso px-5 py-3 text-sm font-bold text-noche rounded-full">Todas las revisiones</Link>
+      <Link href="/staff/taxonomia" className="px-5 py-3 text-sm font-bold underline-offset-4 hover:underline">Taxonomía</Link>
+      <Link href="/cuenta" className="px-5 py-3 text-sm font-bold underline-offset-4 hover:underline">Mi cuenta</Link>
     </div>
   </>;
 }

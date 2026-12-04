@@ -11,12 +11,12 @@ export default async function ProfileEditPage() {
   const viewer = await requireUser();
   return (
     <>
-      <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">Cuenta</p>
-      <h1 className="mt-3 text-4xl font-black tracking-tight">Perfil público</h1>
-      <p className="mt-4 mb-8 text-stone-600">Lo que ven los compradores en tu página de vendedor.</p>
+      <p className="antetitulo text-acento">Cuenta</p>
+      <h1 className="mt-3 text-4xl titulo">Perfil público</h1>
+      <p className="mt-4 mb-8 text-arena">Lo que ven los compradores en tu página de vendedor.</p>
       {viewer.username
         ? <ProfileEditor username={viewer.username} />
-        : <p className="border-y py-6 text-stone-600">Primero elige tu nombre de usuario en Mi cuenta.</p>}
+        : <p className="border-y py-6 text-arena">Primero elige tu nombre de usuario en Mi cuenta.</p>}
     </>
   );
 }

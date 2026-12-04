@@ -8,10 +8,10 @@ import { ListingSubmissionPanel } from "@/components/listing-submission-panel";
 import { RichListingForm } from "@/components/rich-listing-form";
 import { PendingPhotoUploads } from "@/components/pending-photo-uploads";
 import { requireUser } from "@/lib/auth";
-import { LISTING_STATUS_LABELS } from "@/lib/listing-display";
 import { getPendingListingPhotoUploads, getPrivateListingPhotoAvailability, getPrivateListingPhotos } from "@/lib/listing-media";
 import { EDITABLE_LISTING_STATUSES } from "@/lib/listing-validation";
 import { createClient } from "@/lib/supabase/server";
+import { StatusLabel } from "@/components/status-label";
 import type { ListingStatus } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
@@ -31,10 +31,10 @@ export default async function EditListingPage({ params, searchParams }: { params
   if (!EDITABLE_LISTING_STATUSES.includes(status as (typeof EDITABLE_LISTING_STATUSES)[number])) {
     return (
       <section className="max-w-2xl border-y py-12">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">{LISTING_STATUS_LABELS[status]}</p>
-        <h1 className="mt-3 text-4xl font-black tracking-tight">Este anuncio no se puede editar</h1>
-        <p className="mt-4 leading-7 text-stone-600">Sólo los borradores y los anuncios con cambios solicitados admiten modificaciones del propietario.</p>
-        <Link href={`/cuenta/anuncios/${id}/vista-previa`} className="mt-8 inline-flex bg-stone-950 px-5 py-3 text-sm font-bold text-white hover:bg-accent">Abrir vista previa</Link>
+        <StatusLabel status={status} />
+        <h1 className="mt-3 text-4xl titulo">Este anuncio no se puede editar</h1>
+        <p className="mt-4 leading-7 text-arena">Sólo los borradores y los anuncios con cambios solicitados admiten modificaciones del propietario.</p>
+        <Link href={`/cuenta/anuncios/${id}/vista-previa`} className="mt-8 inline-flex bg-hueso px-5 py-3 text-sm font-bold text-noche hover:bg-hueso/90 rounded-full">Abrir vista previa</Link>
       </section>
     );
   }
@@ -64,9 +64,9 @@ export default async function EditListingPage({ params, searchParams }: { params
   return (
     <section>
       <div className="border-b pb-7">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">{LISTING_STATUS_LABELS[status]}</p>
-        <h1 className="mt-3 text-4xl font-black tracking-tight">Datos del vehículo</h1>
-        <p className="mt-3 max-w-2xl leading-7 text-stone-600">Guarda tu avance cuando quieras. El anuncio sigue siendo privado y su estado no cambiará.</p>
+        <StatusLabel status={status} />
+        <h1 className="mt-3 text-4xl titulo">Datos del vehículo</h1>
+        <p className="mt-3 max-w-2xl leading-7 text-arena">Guarda tu avance cuando quieras. El anuncio sigue siendo privado y su estado no cambiará.</p>
       </div>
       <div className="mt-10 space-y-8">
         <PendingPhotoUploads uploads={pendingUploads} />
