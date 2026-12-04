@@ -28,7 +28,7 @@ test("mobile home facets link to the same live catalog counts", async ({ page })
       expect(count).toBeGreaterThan(0);
       await row.click();
       await expect(page).toHaveURL(href);
-      await expect(page.getByText(`${count} ${count === 1 ? "auto" : "autos"}`, { exact: true })).toBeVisible();
+      await expect(page.getByRole("main").getByText(`${count} ${count === 1 ? "auto publicado" : "autos publicados"}`, { exact: true })).toBeVisible();
       await expect(page.locator(`[data-listing-id="${included.id}"]`)).toBeVisible();
       await expect(page.locator(`[data-listing-id="${excluded.id}"]`)).toHaveCount(0);
     }
