@@ -22,7 +22,9 @@ export function PhotoLightbox({ photos }: { photos: LightboxPhoto[] }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
-  const touchStart = useRef<number | null>(null);
+  const trackRef = useRef<HTMLUListElement>(null);
+  /** Índice que acaba de llegar del dedo: no hay que volver a desplazar la pista. */
+  const fromScroll = useRef(false);
   const isOpen = index !== null;
   const changePhoto = useCallback((step: number) => setIndex((current) => current === null ? null : (current + step + photos.length) % photos.length), [photos.length]);
 
@@ -46,6 +48,21 @@ export function PhotoLightbox({ photos }: { photos: LightboxPhoto[] }) {
     return () => { document.body.style.overflow = previousOverflow; document.removeEventListener("keydown", onKey); openerRef.current?.focus(); };
   }, [changePhoto, isOpen]);
 
+  // Botones, teclado y miniaturas mueven la pista; el dedo la mueve solo.
+  useEffect(() => {
+    const track = trackRef.current;
+    if (index === null || !track) return;
+    if (fromScroll.current) { fromScroll.current = false; return; }
+    track.scrollTo({ left: index * track.clientWidth, behavior: "instant" });
+  }, [index]);
+
+  const onScroll = () => {
+    const track = trackRef.current;
+    if (!track?.clientWidth) return;
+    const next = Math.round(track.scrollLeft / track.clientWidth);
+    if (next !== index && Math.abs(track.scrollLeft - next * track.clientWidth) < 2) { fromScroll.current = true; setIndex(next); }
+  };
+
   useEffect(() => {
     const open = (event: Event) => {
       const target = photos.findIndex((photo) => photo.id === (event as CustomEvent<string>).detail);
@@ -58,32 +75,32 @@ export function PhotoLightbox({ photos }: { photos: LightboxPhoto[] }) {
   }, [photos]);
 
   if (index === null) return null;
-  const photo = photos[index];
   return (
     <div
       ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label="Galería a pantalla completa"
-      className="fixed inset-0 z-[100] flex flex-col bg-noche text-hueso"
-      onTouchStart={(event) => { touchStart.current = event.touches[0]?.clientX ?? null; }}
-      onTouchEnd={(event) => {
-        if (touchStart.current === null) return;
-        const delta = (event.changedTouches[0]?.clientX ?? touchStart.current) - touchStart.current;
-        if (Math.abs(delta) > 45) changePhoto(delta > 0 ? -1 : 1);
-        touchStart.current = null;
-      }}
+      className="fixed inset-0 z-[100] bg-noche text-hueso"
     >
-      <div className="flex h-16 shrink-0 items-center justify-between px-4 pt-[env(safe-area-inset-top)]">
-        <span className="etiqueta text-dato tabular-nums">{index + 1} / {photos.length}</span>
+      {/* Pista a pantalla completa: cada foto centrada con contain, sin recorte. Se desliza con el dedo. */}
+      <ul ref={trackRef} onScroll={onScroll} className="sin-barra absolute inset-0 flex snap-x snap-mandatory overflow-x-auto overscroll-contain">
+        {photos.map((item, itemIndex) => (
+          <li key={item.id} aria-hidden={itemIndex !== index} className="grid h-full w-full flex-none snap-center snap-always place-items-center">
+            {Math.abs(itemIndex - index) <= 2 ? (
+              <img src={item.signedUrl} alt={`Fotografía ${itemIndex + 1} del vehículo`} width={item.width} height={item.height} draggable={false}
+                className="max-h-full max-w-full object-contain select-none" />
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between bg-linear-to-b from-noche/80 to-transparent px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-6 [&>*]:pointer-events-auto">
         <button ref={closeRef} type="button" aria-label="Cerrar galería" onClick={() => setIndex(null)} className={control}><X className="size-5" /></button>
+        <span className="etiqueta rounded-full bg-noche/80 px-3 py-2 text-dato tabular-nums" aria-live="polite">{index + 1} / {photos.length}</span>
       </div>
-      <div className="relative min-h-0 flex-1">
-        <img src={photo?.signedUrl ?? ""} alt={`Fotografía ${index + 1} del vehículo`} width={photo?.width} height={photo?.height} className="size-full object-contain" />
-        <button type="button" aria-label="Fotografía anterior" onClick={() => changePhoto(-1)} className={cn(control, "absolute top-1/2 left-3 -translate-y-1/2")}><ChevronLeft /></button>
-        <button type="button" aria-label="Siguiente fotografía" onClick={() => changePhoto(1)} className={cn(control, "absolute top-1/2 right-3 -translate-y-1/2")}><ChevronRight /></button>
-      </div>
-      <div className="flex h-24 shrink-0 gap-2 overflow-x-auto p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <button type="button" aria-label="Fotografía anterior" onClick={() => changePhoto(-1)} className={cn(control, "absolute top-1/2 left-3 hidden -translate-y-1/2 sm:grid")}><ChevronLeft /></button>
+      <button type="button" aria-label="Siguiente fotografía" onClick={() => changePhoto(1)} className={cn(control, "absolute top-1/2 right-3 hidden -translate-y-1/2 sm:grid")}><ChevronRight /></button>
+      <div className="sin-barra absolute inset-x-0 bottom-0 flex h-20 gap-2 overflow-x-auto bg-linear-to-t from-noche/85 to-transparent px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {photos.map((item, itemIndex) => (
           <button
             key={item.id}
@@ -91,7 +108,7 @@ export function PhotoLightbox({ photos }: { photos: LightboxPhoto[] }) {
             aria-label={`Abrir fotografía ${itemIndex + 1}`}
             aria-current={itemIndex === index ? "true" : undefined}
             onClick={() => setIndex(itemIndex)}
-            className={cn("relative aspect-[4/3] h-full shrink-0 overflow-hidden rounded-[6px] border-2", itemIndex === index ? "border-hueso" : "border-transparent opacity-70 hover:opacity-100", focusRing)}
+            className={cn("relative aspect-[4/3] h-full shrink-0 overflow-hidden rounded-[6px] border-2", itemIndex === index ? "border-hueso" : "border-transparent opacity-60 hover:opacity-100", focusRing)}
           >
             <img src={item.signedUrl} alt="" loading="lazy" className="size-full object-cover" />
           </button>
