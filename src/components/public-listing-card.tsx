@@ -19,7 +19,7 @@ export function PublicListingCard({ listing }: { listing: PublicListingSummary }
           {listing.isFeatured ? <span className="absolute left-2.5 top-2.5 bg-emerald-950/90 px-2 py-1 text-[8px] font-bold uppercase tracking-[0.16em] text-emerald-50">Destacado</span> : null}
         </div>
         <div className="pt-3">
-          <h3 className="truncate text-[16px] font-bold tracking-[-0.02em] text-zinc-100 transition-colors group-hover:text-white">{vehicle}</h3>
+          <h3 className="line-clamp-2 text-[16px] leading-tight font-bold tracking-[-0.02em] text-balance text-zinc-100 transition-colors group-hover:text-white">{vehicle}</h3>
           {listing.variant ? <p className="mt-0.5 truncate text-[11px] text-zinc-400">{listing.variant}</p> : null}
           <p className="mt-2 text-[15px] font-bold tracking-tight text-white">{formatMxn(listing.priceMxn)}</p>
           <div className="mt-2 flex min-w-0 items-center justify-between gap-3 text-[10px] text-zinc-400">

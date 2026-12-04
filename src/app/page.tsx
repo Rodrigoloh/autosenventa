@@ -5,6 +5,7 @@ import { ExploreLevels, type ExploreTab } from "@/components/home-mobile/explore
 import { FeaturedCarousel } from "@/components/home-mobile/featured-carousel";
 import { WeekCar } from "@/components/home-mobile/week-car";
 import { matchesExplore } from "@/lib/explore";
+import { pickHomeSelection } from "@/lib/home-selection";
 import type { ExploreCounts } from "@/lib/marketplace-filters";
 import { readExploreCounts } from "@/lib/marketplace-queries";
 import { getPublishedListings, type PublicListingSummary } from "@/lib/public-marketplace";
@@ -17,10 +18,7 @@ export default async function HomePage() {
     .sort((a, b) => (a.featuredOrder ?? Number.MAX_SAFE_INTEGER) - (b.featuredOrder ?? Number.MAX_SAFE_INTEGER));
   const highlights = (featured.length ? featured : listings).slice(0, 5);
   const selection = (featured.length ? featured : listings).slice(0, 8);
-  const newest = (a: PublicListingSummary, b: PublicListingSummary) => new Date(b.publishedAt ?? 0).getTime() - new Date(a.publishedAt ?? 0).getTime();
-  // Auto de la semana: el destacado más reciente (la selección editorial será BR-19).
-  const weekCar = [...featured].sort(newest)[0] ?? listings[0];
-  const mobileFeatured = (featured.length ? featured : listings).filter((listing) => listing.id !== weekCar?.id).slice(0, 6);
+  const { weekCar, featured: mobileFeatured } = pickHomeSelection(listings);
   return (
     <main className="public-shell min-w-0 flex-1">
       <div className="hidden lg:block">

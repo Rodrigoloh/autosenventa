@@ -11,8 +11,8 @@ import { cn } from "@/lib/utils";
 const pad = (value: number) => String(value).padStart(2, "0");
 
 /**
- * Nivel 02 (selección). Carrusel con scroll-snap: la tarjeta activa va elevada con sombra neutra
- * y la siguiente se asoma al 92 % y atenuada. El índice sale del scroll, así que sigue al dedo.
+ * Nivel 02 (selección). Carrusel con scroll-snap de 4 a 6 tarjetas: la activa va elevada con sombra neutra
+ * y de la siguiente asoman unos 40 px, atenuada. El índice sale del scroll, así que sigue al dedo.
  */
 export function FeaturedCarousel({ listings }: { listings: PublicListingSummary[] }) {
   const track = useRef<HTMLUListElement>(null);
@@ -44,7 +44,7 @@ export function FeaturedCarousel({ listings }: { listings: PublicListingSummary[
           const isActive = index === active;
           return (
             <li key={listing.id} data-listing-id={listing.id}
-              className={cn("w-[min(18.75rem,78vw)] flex-none snap-start origin-left transition-[opacity,scale] duration-300 ease-out", !isActive && "scale-[0.92] opacity-45")}>
+              className={cn("w-[min(20rem,calc(100vw-4.5rem))] flex-none snap-start transition-opacity duration-300 ease-out", !isActive && "opacity-45")}>
               <Link href={`/autos/${listing.id}`} onFocus={() => setActive(index)}
                 className={cn("block overflow-hidden rounded-[1.25rem] border border-hueso/7 bg-tarjeta", focusRing,
                   isActive && "shadow-[0_28px_56px_-20px_rgb(0_0_0/0.7)]")}>
@@ -52,11 +52,12 @@ export function FeaturedCarousel({ listings }: { listings: PublicListingSummary[
                   {cover?.url ? <Image src={cover.url} alt="" fill unoptimized sizes="300px" className="object-cover" /> : null}
                 </div>
                 <div className="px-4.5 pt-4 pb-4.5">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <h3 className="min-w-0 truncate text-xl tracking-[-0.02em]">{name}</h3>
+                  {/* Hasta dos renglones, partidos entre palabras; el precio va siempre debajo. */}
+                  <h3 className="line-clamp-2 text-xl leading-[1.15] tracking-[-0.02em] text-balance [overflow-wrap:normal] [word-break:normal]">{name}</h3>
+                  <div className="mt-1.5 flex items-baseline justify-between gap-3">
+                    {listing.year ? <p className="acento-serif text-[1.0625rem] text-tabaco">{listing.year}</p> : <span />}
                     <p className="precio shrink-0 text-[1.0625rem] font-normal">{formatMxn(listing.priceMxn)}</p>
                   </div>
-                  {listing.year ? <p className="acento-serif text-[1.0625rem] text-tabaco">{listing.year}</p> : null}
                   {chips.length ? <ul className="mt-3 flex flex-wrap gap-1.5">{chips.map((chip) => (
                     <li key={chip} className="etiqueta inline-flex h-6.5 items-center rounded-full border border-hueso/12 px-2.5 text-[0.625rem] text-arena">{chip}</li>
                   ))}</ul> : null}
