@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(16);
 select ok((select count(*)>=2400 and count(distinct left(id,2))=32 from marketplace_geo.municipalities),'INEGI coverage includes 32 states');
 select ok(not has_schema_privilege('anon','marketplace_geo','USAGE'),'geometry schema is private');
 select ok(exists(select 1 from public.search_marketplace_municipalities('queretaro') where id='22014'),'search folds accents');
@@ -24,5 +24,11 @@ select is((select (public.get_marketplace_catalog(filters,'newest',1,12)->>'tota
 select is((select public.get_marketplace_catalog(filters,'newest',1,12)->'distanceKm'->>'e7100000-0000-4000-8000-000000000001' from geography_filters),'0','result has rounded kilometers');
 select is((select (public.get_marketplace_facets(filters,'[]','[]',array['Convertible'])->'style'->0->>'count')::int from geography_filters),1,'same geo predicate applies to facets');
 select ok(not (select public.get_marketplace_catalog(filters,'newest',1,12) ?| array['lat','lng','center'] from geography_filters),'projections omit coordinates');
+update public.listings set transmission = case when id='e7100000-0000-4000-8000-000000000001' then 'Manual' else 'CVT' end
+where id in ('e7100000-0000-4000-8000-000000000001','e7100000-0000-4000-8000-000000000002');
+select is((select public.get_marketplace_total(filters||'{"transmission":"manual"}') from geography_filters),1::bigint,'municipality radius and manual share the catalog predicate');
+select is((select public.get_marketplace_total(filters||'{"transmission":"automatica"}') from geography_filters),0::bigint,'automatic outside the radius is excluded');
+select is((select (public.get_marketplace_facets(filters||'{"transmission":"automatica"}','[]','[]',array['Convertible'])->'transmission'->0->>'count')::int from geography_filters),1,
+  'transmission ignores its own filter and preserves the radius');
 select * from finish();
 rollback;
