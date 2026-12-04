@@ -11,6 +11,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
+import { ExploreLevels } from "@/components/home-mobile/explore-levels";
+import { getExploreCountsMock } from "@/lib/explore-counts.mock";
 import { ContactDemo, DialogDemo, PendingDemo, TabsDemo, ToastDemo } from "./demos";
 import { CardSpecimens, DetailSpecimens, EditorialCardSpecimen, InventorySpecimen } from "./specimens";
 
@@ -222,10 +224,24 @@ export default function DesignSystemPage() {
 
         <Section id="detalle" title="Detalle móvil"><DetailSpecimens /></Section>
 
+        <Section id="niveles" title="Niveles del home móvil (BR-17, conteos simulados)"><LevelsDemo /></Section>
+
         <Section id="contacto" title="Contacto con el vendedor (BR-01, simulado)"><ContactDemo /></Section>
 
         <p className="border-t border-linea pt-6 text-nota text-tabaco">Esta página solo existe en desarrollo.</p>
       </div>
     </main>
   );
+}
+
+/** Tokens por nivel y Explorar con el adaptador simulado de BR-17. */
+async function LevelsDemo() {
+  const counts = await getExploreCountsMock({});
+  const tab = (key: "estilo" | "presupuesto" | "epoca", label: string, facet: "style" | "budget" | "era") => ({ key, label, rows: counts[facet].filter((row) => row.count).map((row) => ({ ...row, href: `/autos?${key}=${encodeURIComponent(row.key)}`, photo: null })) });
+  return <div className="grid gap-6 lg:grid-cols-[1fr_24.375rem]">
+    <ul className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">{([["semana", "Auto de la semana"], ["destacados", "Destacados"], ["explorar", "Explorar"]] as const).map(([nivel, label]) => (
+      <li key={nivel} data-nivel={nivel} className="flex items-center justify-between rounded-panel bg-[var(--section-bg)] p-4 ring-1 ring-linea"><span className="text-nota text-hueso">{label}</span><span className="etiqueta rounded-full bg-[var(--section-accent)] px-2.5 py-1 text-meta text-[var(--section-on-accent)]">Acento</span></li>
+    ))}</ul>
+    <div className="overflow-hidden rounded-panel ring-1 ring-linea"><ExploreLevels tabs={[tab("estilo", "Estilo", "style"), tab("presupuesto", "Presupuesto", "budget"), tab("epoca", "Época", "era")]} /></div>
+  </div>;
 }
