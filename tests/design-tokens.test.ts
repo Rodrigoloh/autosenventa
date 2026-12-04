@@ -33,6 +33,9 @@ const textPairs = [
   // Niveles del home móvil (V5)
   ...["hueso", "arena", "tabaco", "acento"].flatMap((color) => ["nivel-seleccion", "nivel-inventario", "tarjeta"].map((background) => [color, background])),
   ["noche", "acento"],
+  // Páginas privadas (Cromo V5): texto, ayudas y errores sobre campos y tarjetas
+  ...["hueso", "arena", "tabaco", "peligro", "acento"].flatMap((color) => ["campo", "tarjeta"].map((background) => [color, background])),
+  ["peligro", "noche"], ["tabaco", "noche"],
 ];
 
 test("los tokens de texto cumplen contraste AA (4.5:1)", () => {

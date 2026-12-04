@@ -3,7 +3,7 @@
 :root {
   --background: #fafaf9;
   --foreground: #1c1917;
-  --accent: #b0442f;
+  --accent: #ec8340; /* Único acento: naranja (antes rojo #b0442f) */
   --driven-ink: #0c0e0d;
   --driven-charcoal: #111312;
   --driven-raised: #171918;
@@ -47,6 +47,7 @@
   --color-nivel-seleccion: #171512;
   --color-nivel-inventario: #1b1916;
   --color-tarjeta: #1f1d1a; /* Tarjetas, filas y pestañas sobre los niveles */
+  --color-campo: #1b1916; /* Fondo de campos de formulario */
 
   --color-exito: #a3c29f;
   --color-exito-suave: #1d261e;
@@ -118,7 +119,29 @@
 
 /* En la capa base para que las utilidades de Tailwind puedan sobrescribirlas. */
 @layer base {
-  *, ::before, ::after { border-color: #e7e5e4; }
+  /* Borde por omisión: línea fina hueso al 12 % (las páginas privadas usan `border` sin color). */
+  *, ::before, ::after { border-color: rgb(236 230 218 / 0.12); }
+
+  /*
+   * Formularios Cromo V5 de las páginas privadas (contenedor .cromo-privado). En la capa base: cualquier
+   * utilidad los sobrescribe. Campos sobre #1B1916, borde fino y foco con anillo naranja; etiquetas en gris cálido.
+   */
+  .cromo-privado :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="hidden"]), select, textarea) {
+    background-color: var(--color-campo);
+    border: 1px solid rgb(236 230 218 / 0.12);
+    border-radius: 0.625rem;
+    color: var(--color-hueso);
+  }
+  .cromo-privado :is(input, textarea)::placeholder { color: var(--color-tabaco); }
+  .cromo-privado :is(input:not([type="checkbox"], [type="radio"]), select, textarea):focus-visible {
+    outline: 2px solid var(--color-acento);
+    outline-offset: 1px;
+    border-color: transparent;
+  }
+  input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: var(--color-acento); }
+  .cromo-privado { color: var(--color-hueso); }
+  .cromo-privado label { color: var(--color-arena); }
+  .cromo-privado select option { background-color: var(--color-campo); color: var(--color-hueso); }
   a, button, input { outline-color: var(--accent); }
 
   /* Evita que la página se desplace detrás de un <dialog> modal. */
@@ -138,16 +161,6 @@ body { background: var(--color-noche); color: var(--color-hueso); }
 html { background-color: var(--color-noche); }
 /* El header es sticky también en escritorio: anclas y columnas fijas descuentan su alto. */
 @media (min-width: 64rem) { html { scroll-padding-top: 5.5rem; } }
-/*
- * El body va en noche en todo el sitio (layout.tsx). Las páginas claras pintan su fondo en su propio
- * contenedor; la sombra extiende ese fondo a todo el ancho aunque el contenedor esté centrado.
- */
-.pagina-clara {
-  background-color: var(--background);
-  color: #0c0a09;
-  box-shadow: 0 0 0 100vmax var(--background);
-  clip-path: inset(0 -100vmax);
-}
 /* Texto escrito por usuarios: una URL o palabra larga sin espacios nunca ensancha la página. */
 .texto-usuario { overflow-wrap: anywhere; word-break: break-word; }
 button, select { cursor: pointer; }
@@ -219,3 +232,16 @@ button, select { cursor: pointer; }
 
 /* Rayita de progreso del hero de escritorio. */
 @keyframes llenar { from { width: 0; } to { width: 100%; } }
+
+/* Ayudas de formulario: DM Mono pequeño, sin mayúsculas, en gris cálido. */
+@utility ayuda {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.1rem;
+  color: var(--color-tabaco);
+}
+
+/* Staff: mismo lenguaje, más denso para trabajar rápido (tablas y listas compactas). */
+.privado-denso { font-size: 0.9375rem; }
+.privado-denso :is(td, th) { padding-top: 0.45rem; padding-bottom: 0.45rem; }
+.privado-denso :is(th) { font-family: var(--font-mono); font-size: 0.6875rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-tabaco); font-weight: 400; }

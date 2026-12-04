@@ -15,9 +15,11 @@ export const buttonVariants = cva(
         primary: "border-transparent bg-hueso text-noche hover:bg-hueso/90",
         // Solo para un llamado secundario por página. El principal es `primary`.
         accent: "border-transparent bg-acento text-noche hover:bg-acento/90",
-        secondary: "border-linea-fuerte text-hueso hover:border-hueso",
+        // Solo texto, sin contorno (acordado en móvil). El subrayado aparece al pasar el mouse.
+        secondary: "border-transparent text-hueso underline-offset-6 hover:underline",
         ghost: "border-transparent text-hueso underline-offset-6 hover:underline",
-        danger: "border-peligro text-peligro hover:bg-peligro hover:text-noche",
+        // Destructivo: texto en rojo cálido apagado, solo para acciones destructivas.
+        danger: "border-transparent text-peligro underline-offset-6 hover:underline",
       },
       size: {
         md: "min-h-11 px-5 py-2",
