@@ -24,7 +24,7 @@ Oscuro, cálido y elegante, con la soltura del sur de California. Es elegante si
 | `hueso` | `#ECE6DA` | Texto principal, botones primarios (con texto `noche`) | ~15:1 sobre `noche` |
 | `arena` | `#B8B0A3` | Texto secundario | ~8.7:1 sobre `noche` |
 | `tabaco` | `#8C857A` | Etiquetas y metadatos | ~5.2:1 sobre `noche` |
-| `acento` | `#E2793F` (terracota) | Uso mínimo: ver abajo | ~5.5:1 sobre `noche`; texto `noche` sobre acento ~5.5:1 |
+| `acento` | `#EC8340` (naranja, V5) | Uso mínimo: ver abajo; único acento del sitio | ~7.1:1 sobre `noche`; texto `noche` sobre acento ~7.1:1 |
 
 Acentos alternativos ya validados en la maqueta: salvia `#9CB89A` y arena dorada `#D4B483`. Deja el acento como **un solo token** para poder cambiarlo.
 
@@ -52,7 +52,7 @@ Toda la app es oscura, incluidas cuenta y staff. Para formularios largos usa `ca
   - **Uso:** `hueso` sobre `noche`. Nunca en acento ni sobre fotos. Escritorio: el lockup a 40 px de alto en encabezado y footer. Móvil: la placa a 34 px en el encabezado. El enlace se llama «DRVN».
   - **Tamaño mínimo:** placa 24 px; lockup 32 px de alto; logotipo solo, 12 px de alto. Por debajo de 24 px se usa el favicon.
   - **Área de respeto:** el diámetro de un remache alrededor del logo, unos 9 a escala 116 de la placa (≈ 3 px a 40 px). Ningún texto, borde ni control entra en esa zona.
-  - **Favicon:** `drvn-placa-solida.svg` en hueso `#EDE6DA` (`icon.svg` y `favicon.ico` de 16, 32 y 48). Las versiones de línea (`drvn-placa-favicon*.svg`) quedan solo como respaldo. Apple: placa sólida al 75 % sobre `noche`.
+  - **Favicon:** `drvn-placa-solida.svg`. `icon.svg` se adapta al tema: placa `noche` en tema claro y hueso `#EDE6DA` en oscuro. `favicon.ico` (16, 32 y 48) queda en hueso como respaldo. Las versiones de línea (`drvn-placa-favicon*.svg`) quedan solo como respaldo. Apple: placa sólida al 75 % sobre `noche`.
   - **Imagen para compartir:** `opengraph-image.png`, 1200 × 630, fondo `noche` con el lockup en hueso centrado, de unos 520 px de ancho, sin más texto.
 - **Lista de inventario:** nombre + nota en serif itálica + línea punteada + precio. Es el patrón firma de la marca: «todo a la vista, con precio».
 - **Ficha técnica:** el mismo patrón de línea punteada. Los valores de hasta 14 caracteres van en DM Mono mayúscula; los más largos, en Inter Tight con tamaño y caja normales. Solo se muestran las filas con dato. Si no hay ninguno: «El propietario aún no completa la ficha.»

@@ -90,12 +90,12 @@ export function UserMenu({ username, displayName, role, variant = "encabezado", 
           if (event.key === "ArrowUp") { event.preventDefault(); openFromKeyboard("last"); }
         }}
         className={inBar
-          ? cn("relative grid size-12 place-items-center rounded-full", active || open ? "text-hueso" : "text-[#9a9a9a] hover:text-hueso", focusRing)
+          ? cn("relative grid size-12 place-items-center rounded-full", active || open ? "text-hueso" : "text-tabaco hover:text-hueso", focusRing)
           : "flex cursor-pointer items-center gap-2 font-bold text-zinc-200 transition-colors hover:text-white"}
       >
         {inBar ? <>
           <UserRound className="size-[21px] stroke-[1.6]" aria-hidden="true" />
-          {active ? <span aria-hidden="true" className="absolute bottom-1.5 size-1 rounded-full bg-[var(--section-accent)]" /> : null}
+          {active ? <span aria-hidden="true" className="absolute bottom-1.5 h-0.5 w-3.5 rounded-full bg-acento" /> : null}
         </> : <>
         <span className="grid size-9 place-items-center rounded-full border border-white/15 bg-zinc-900 text-white">
           {(username ?? displayName ?? "U").slice(0, 1).toUpperCase()}

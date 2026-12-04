@@ -2,24 +2,28 @@
 
 - **Fecha:** 2026-12-03
 - **Estado:** aprobada por Rodrigo. Extiende Cromo ([02-direccion-cromo.md](02-direccion-cromo.md)); donde haya conflicto, manda este documento para móvil.
-- **Referencias** (maquetas, no código): `docs/design/movil/Movil-Inicio-v3.dc.html` (inicio, prototipo con scroll), `Movil-Busqueda.dc.html` y `Movil-Explorar.dc.html`.
+- **Referencias** (maquetas, no código): `docs/design/movil/Movil-Inicio-v5.dc.html` (inicio y color; reemplaza el sistema de tintes de V3), `Movil-Busqueda.dc.html` y `Movil-Explorar.dc.html`.
 
 ## Principios
 
 - **Se siente como app nativa.** Todo al alcance del pulgar, hojas que suben desde abajo y transiciones suaves.
 - **Menos contenido, más detalle.** El home tiene solo tres secciones; lo demás vive en Explorar.
-- **Cada sección es un «nivel».** Tiene su propio gris de fondo y su propio acento. El paso de una a otra es un degradado de unos 90 px, nunca un corte.
+- **Cada sección es un «nivel».** Cambia solo la luminosidad del fondo, en la misma temperatura cálida, con un único acento naranja. El paso de una a otra es un degradado de 160 px, nunca un corte.
 
-## Niveles de sección (home)
+## Niveles de sección (home), V5
 
-| Sección | Fondo | Acento | Uso del acento |
-|---|---|---|---|
-| Auto de la semana | `#12110F` | naranja `#E2793F` | Etiqueta «Auto de la semana», flecha de la cita |
-| Destacados | `#1A1C1E` | verde `#5CC48F` | Contador, barra de progreso, etiqueta «Destacado», filo de la tarjeta activa |
-| Explorar | `#13161C` | cobalto `#5B8CFF` | Pestaña activa, fila seleccionada, botón «Ver todo el inventario» |
+| Sección | Fondo | Antetítulo |
+|---|---|---|
+| Auto de la semana | `#12110F` | «01 · Auto de la semana» |
+| Destacados | `#171512` | «02 · Selección» |
+| Explorar | `#1B1916` | «03 · Inventario» |
 
-- Los acentos se definen como tokens por sección (`--section-accent`, `--section-bg`), no como colores sueltos.
-- El texto sobre un acento va en casi negro. Verifica el contraste AA de cada par.
+- **Un solo acento: naranja `#EC8340`** (token `acento`). No hay verde ni cobalto.
+- Cada sección lleva un antetítulo en DM Mono, en naranja, con una raya fina delante (utilidad `antetitulo`).
+- Los fondos son tokens (`nivel-semana`, `nivel-seleccion`, `nivel-inventario`), y la sección declara `data-nivel`. Transiciones de 160 px.
+- Tarjetas, filas y pestañas sobre `#1F1D1A` (`tarjeta`), sin bordes de color ni brillos: solo contorno neutro `rgba(236,230,218,0.07)` y sombra neutra en la tarjeta activa.
+- Pestaña activa en hueso con texto noche. Pastillas solo con contorno neutro.
+- Texto sobre el naranja en noche. Contraste AA verificado en las pruebas de tokens.
 - En escritorio, mismo concepto pero más sutil (decisión en la 2A).
 
 ## Encabezado
@@ -31,14 +35,15 @@
 
 - Flotante y centrada, de 60 px de alto, en pastilla de vidrio con sombra.
 - Íconos sin texto (con `aria-label`): Inicio · Explorar · **+ Vender** (botón circular) · Guardados · Cuenta.
-- **Cambia con la sección visible:** el vidrio toma el tinte de la sección, y el «+» y el punto bajo el ícono activo toman su acento. Transición de 300 ms; sin animación con `prefers-reduced-motion`.
+- **No cambia de color:** vidrio fijo `rgba(28,26,23,0.78)` con blur. Solo se mueve el indicador del destino activo, una raya de 14 × 2 en naranja.
+- El botón **+** va relleno de naranja con el ícono en noche.
 - Respeta `safe-area-inset-bottom`. El contenido deja espacio para que la barra no tape nada.
 - Solo en móvil (por debajo de 1024 px). En escritorio se mantiene el encabezado actual.
 
 ## Home
 
 1. **Auto de la semana:** foto a sangre, de orilla a orilla, que se funde con el fondo en un degradado. Debajo, marca pequeña, modelo enorme en Inter Tight 200, precio, «año · ciudad» en mono, una línea fina y la cita del dueño en itálica con flecha (BR-14; si no hay cita, se omite).
-2. **Destacados:** carrusel con scroll-snap. La tarjeta activa (~300 px) va elevada: superficie más clara, sombra profunda y filo del acento. Lleva etiqueta, guardar, chips (transmisión, km, ciudad), precio y año/color en itálica. La siguiente se asoma al 92 % de escala y atenuada. Contador «01 / 06» y barra de progreso.
+2. **Destacados:** carrusel con scroll-snap. La tarjeta activa (~300 px) va elevada con sombra neutra y contorno al 7 %. Lleva guardar, chips con contorno neutro (km, ciudad), precio y año/color en itálica. La siguiente se asoma al 92 % de escala y atenuada al 45 %. Contador «01 / 06» y barra de progreso.
 3. **Explorar:** selector Estilo · Presupuesto · Época y filas-tarjeta con miniatura, nombre en tipo ligero grande y conteo. Botón «Ver todo el inventario».
 
 ## Búsqueda
@@ -62,5 +67,5 @@
 
 - Transición de la tarjeta al detalle con View Transitions: la foto se expande hasta la portada.
 - Hojas inferiores con resorte y arrastre (skill `gestures`), y ajustes de sensación nativa (`mobile-native`).
-- Cambio de tinte de la barra coordinado con el scroll (`choreograph`) y probado con datos extremos (`break-ui`).
+- Indicador de la barra y carrusel coordinados (`choreograph`) y probados con datos extremos (`break-ui`).
 - Todo se desactiva con `prefers-reduced-motion`.

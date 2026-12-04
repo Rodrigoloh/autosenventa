@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
+import { NavIndicator } from "@/components/bottom-nav";
 import { ExploreLevels } from "@/components/home-mobile/explore-levels";
 import { mockExploreCounts } from "@/lib/explore-counts";
 import { ContactDemo, DialogDemo, PendingDemo, TabsDemo, ToastDemo } from "./demos";
@@ -27,7 +28,7 @@ const colors = [
   ["linea-fuerte", "#3A3732", "Botones secundarios"], ["punteado", "#4A4640", "Listas y fichas"],
   ["borde-control", "#7A7368", "Borde de campos, 3:1"], ["hueso", "#ECE6DA", "Texto y botón primario"],
   ["arena", "#B8B0A3", "Texto secundario"], ["tabaco", "#8C857A", "Metadatos"],
-  ["acento", "#E2793F", "Uso mínimo"], ["exito", "#A3C29F", "Acción completada"],
+  ["acento", "#EC8340", "Único acento"], ["exito", "#A3C29F", "Acción completada"],
   ["aviso", "#DDBB78", "Requiere atención"], ["peligro", "#F0958A", "Errores y borrado"],
 ] as const;
 
@@ -94,7 +95,7 @@ export default function DesignSystemPage() {
                   <figcaption className="etiqueta text-meta text-tabaco">{size} px</figcaption>
                 </figure>
               ))}
-              <p className="text-nota text-arena">Favicon: placa sólida en hueso. A 16 px solo se reconoce la placa.</p>
+              <p className="text-nota text-arena">Favicon: placa sólida; noche en tema claro y hueso en oscuro. A 16 px solo se reconoce la placa.</p>
             </div>
           </div>
         </Section>
@@ -224,7 +225,7 @@ export default function DesignSystemPage() {
 
         <Section id="detalle" title="Detalle móvil"><DetailSpecimens /></Section>
 
-        <Section id="niveles" title="Niveles del home móvil (BR-17, conteos simulados)"><LevelsDemo /></Section>
+        <Section id="niveles" title="Niveles del home móvil (V5; conteos de BR-17 simulados)"><LevelsDemo /></Section>
 
         <Section id="contacto" title="Contacto con el vendedor (BR-01, simulado)"><ContactDemo /></Section>
 
@@ -234,14 +235,25 @@ export default function DesignSystemPage() {
   );
 }
 
-/** Tokens por nivel y Explorar con el adaptador simulado de BR-17. */
+/** Niveles V5: un solo acento naranja, fondos por luminosidad y la barra inferior fija. */
 async function LevelsDemo() {
   const counts = await mockExploreCounts.getExploreCounts({});
   const tab = (key: "estilo" | "presupuesto" | "epoca", label: string, facet: "style" | "budget" | "era") => ({ key, label, rows: counts[facet].filter((row) => row.count).map((row) => ({ ...row, href: `/autos?${key}=${encodeURIComponent(row.key)}`, photo: null })) });
+  const levels = [["semana", "01 · Auto de la semana", "#12110F"], ["seleccion", "02 · Selección", "#171512"], ["inventario", "03 · Inventario", "#1B1916"]] as const;
   return <div className="grid gap-6 lg:grid-cols-[1fr_24.375rem]">
-    <ul className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">{([["semana", "Auto de la semana"], ["destacados", "Destacados"], ["explorar", "Explorar"]] as const).map(([nivel, label]) => (
-      <li key={nivel} data-nivel={nivel} className="flex items-center justify-between rounded-panel bg-[var(--section-bg)] p-4 ring-1 ring-linea"><span className="text-nota text-hueso">{label}</span><span className="etiqueta rounded-full bg-[var(--section-accent)] px-2.5 py-1 text-meta text-[var(--section-on-accent)]">Acento</span></li>
-    ))}</ul>
+    <div className="grid content-start gap-6">
+      <ul className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">{levels.map(([nivel, label, hex]) => (
+        <li key={nivel} data-nivel={nivel} className="grid gap-3 rounded-panel bg-[var(--section-bg)] p-4 ring-1 ring-hueso/7"><p className="antetitulo text-acento">{label}</p><span className="etiqueta text-meta text-tabaco">{hex}</span></li>
+      ))}</ul>
+      <p className="max-w-[60ch] text-nota text-arena">Un solo acento, naranja <span className="etiqueta">#EC8340</span>. Los niveles cambian solo de luminosidad, con degradados de 160 px. Tarjetas sin bordes de color: contorno neutro al 7 %. La barra inferior no cambia de color; solo se mueve la raya del destino activo.</p>
+      <div className="flex justify-center rounded-panel bg-nivel-inventario p-6">
+        <div className="vidrio flex h-15 items-center gap-1 rounded-full border border-hueso/10 bg-[rgb(28_26_23/0.78)] px-2 shadow-[0_12px_36px_rgb(0_0_0/0.55)]">
+          {["Inicio", "Explorar"].map((label, i) => <span key={label} className={`relative grid size-12 place-items-center text-meta ${i === 0 ? "text-hueso" : "text-tabaco"}`}>{label.slice(0, 3)}{i === 0 ? <NavIndicator /> : null}</span>)}
+          <span className="mx-1 grid size-11 place-items-center rounded-full bg-acento text-noche">+</span>
+          {["Guar", "Cta"].map((label) => <span key={label} className="grid size-12 place-items-center text-meta text-tabaco">{label}</span>)}
+        </div>
+      </div>
+    </div>
     <div className="overflow-hidden rounded-panel ring-1 ring-linea"><ExploreLevels tabs={[tab("estilo", "Estilo", "style"), tab("presupuesto", "Presupuesto", "budget"), tab("epoca", "Época", "era")]} /></div>
   </div>;
 }
