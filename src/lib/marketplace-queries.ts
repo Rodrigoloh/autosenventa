@@ -4,7 +4,7 @@ import { unstable_cache } from "next/cache";
 import { z } from "zod";
 import { BODY_STYLES } from "@/lib/listing-validation";
 import {
-  BUDGET_RANGES, ERA_RANGES, type ExploreCounts, type MarketplaceFilterInput, type MarketplaceFilters,
+  BUDGET_RANGES, ERA_RANGES, type ExploreCounts, type MarketplaceFilterInput, type MarketplaceFilters, type Suggestion,
 } from "@/lib/marketplace-filters";
 import { getPublishedListings } from "@/lib/public-marketplace";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -75,9 +75,37 @@ function cachedFacets(filters: ReturnType<typeof databaseFilters>, revision: str
   })();
 }
 
+async function readMarketplaceRevision(): Promise<string | null> {
+  const { data, error } = await createAdminClient().rpc("get_marketplace_facet_revision");
+  return !error && typeof data === "string" ? data : null;
+}
+
 export async function readExploreCounts(filters: MarketplaceFilterInput): Promise<ExploreCounts> {
   const normalized = databaseFilters(filters);
-  const { data, error } = await createAdminClient().rpc("get_marketplace_facet_revision");
-  if (error || typeof data !== "string") return readFacets(normalized);
-  return cachedFacets(normalized, data);
+  const revision = await readMarketplaceRevision();
+  return revision === null ? readFacets(normalized) : cachedFacets(normalized, revision);
+}
+
+const suggestionFields = { id: z.string(), label: z.string() };
+const suggestions = z.array(z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("brand"), ...suggestionFields }),
+  z.object({ kind: z.literal("model"), ...suggestionFields, brand: z.object(suggestionFields) }),
+])).max(8);
+
+async function querySuggestions(query: string): Promise<Suggestion[]> {
+  const { data, error } = await createAdminClient().rpc("get_marketplace_suggestions", { query });
+  if (error) throw new Error("No pudimos consultar las sugerencias.");
+  return suggestions.parse(data);
+}
+
+export async function readSuggestions(query: string): Promise<Suggestion[]> {
+  if (typeof query !== "string") return [];
+  const normalized = Array.from(query.trim()).slice(0, 80).join("")
+    .normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLowerCase();
+  if (Array.from(normalized).length < 2) return [];
+  const revision = await readMarketplaceRevision();
+  if (revision === null) return querySuggestions(normalized);
+  return unstable_cache(() => querySuggestions(normalized), ["marketplace-suggestions-v1", revision, normalized], {
+    revalidate: 30,
+  })();
 }
