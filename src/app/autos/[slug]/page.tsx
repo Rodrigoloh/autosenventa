@@ -1,10 +1,10 @@
-/* eslint-disable @next/next/no-img-element -- las fotografías usan URLs privadas firmadas y efímeras */
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import {
   DetailSection, GallerySection, KnowSection, PapersSection, SellerCard, SpecSection, StorySection, TimelineSection, VideosSection,
 } from "@/components/listing-detail/detail-sections";
+import { CoverCarousel } from "@/components/listing-detail/cover-carousel";
 import { OpenPhotoButton } from "@/components/listing-detail/open-photo-button";
 import { PhotoLightbox, type LightboxPhoto } from "@/components/listing-detail/photo-lightbox";
 import { ListingComments, type PublicComment } from "@/components/listing-comments";
@@ -57,18 +57,8 @@ export default async function AutoPage({ params }: { params: Promise<{ slug: str
             frameClassName={orientation === "portrait" ? "lg:aspect-[4/3] lg:h-auto lg:min-h-0" : undefined}
             photoOrientation={orientation}
             photoCount={visiblePhotos.length}
-            photo={cover ? (
-              <OpenPhotoButton photoId={cover.id} aria-label="Abrir fotografía principal" className={cn("absolute inset-0 block size-full", focusRing, "focus-visible:-outline-offset-4")}>
-                <img
-                  src={cover.signedUrl}
-                  alt="Fotografía principal del vehículo"
-                  width={cover.width}
-                  height={cover.height}
-                  fetchPriority="high"
-                  className={cn("size-full object-cover", orientation === "portrait" && "lg:object-contain")}
-                />
-              </OpenPhotoButton>
-            ) : undefined}
+            showCounter={false}
+            photo={cover ? <CoverCarousel photos={visiblePhotos} portrait={orientation === "portrait"} /> : undefined}
             galleryAction={cover ? (
               <OpenPhotoButton photoId={cover.id} className={cn(buttonVariants({ variant: "secondary" }), "border-transparent bg-noche/90 hover:border-hueso")}>
                 Ver galería

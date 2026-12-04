@@ -6,7 +6,7 @@ import { UnbrokenName } from "./unbroken-name";
 type Orientation = "landscape" | "portrait";
 
 /** Portada limpia: sin título ni degradado. Solo el contador y la acción de galería, con fondo propio. */
-export function VehicleCover({ photo, photoOrientation = "landscape", photoCount, galleryAction, className, frameClassName }: {
+export function VehicleCover({ photo, photoOrientation = "landscape", photoCount, galleryAction, className, frameClassName, showCounter = true }: {
   photo?: ReactNode;
   /** Según el ancho y alto de la portada. Sin fotos se usa 4:3. */
   photoOrientation?: Orientation;
@@ -15,6 +15,8 @@ export function VehicleCover({ photo, photoOrientation = "landscape", photoCount
   className?: string;
   /** Ajustes del marco por página, por ejemplo en escritorio. */
   frameClassName?: string;
+  /** false cuando la foto trae su propio contador (carrusel). */
+  showCounter?: boolean;
 }) {
   return (
     <div className={cn("relative", className)}>
@@ -25,10 +27,12 @@ export function VehicleCover({ photo, photoOrientation = "landscape", photoCount
       </PhotoFrame>
       {photoCount > 0 ? (
         <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-end justify-between gap-3 [&>*]:pointer-events-auto">
-          <p className="etiqueta rounded-full bg-noche/90 px-3 py-2 text-dato">
-            <span className="sr-only">Foto </span>1 / {photoCount}
-          </p>
-          {galleryAction}
+          {showCounter ? (
+            <p className="etiqueta rounded-full bg-noche/90 px-3 py-2 text-dato">
+              <span className="sr-only">Foto </span>1 / {photoCount}
+            </p>
+          ) : null}
+          <div className="ml-auto">{galleryAction}</div>
         </div>
       ) : null}
     </div>
