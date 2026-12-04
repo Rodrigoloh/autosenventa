@@ -9,12 +9,12 @@ const base: PublicListing = {
   brand_name: "Mazda", model_name: "MX-5", owner_username: "prueba",
 };
 
-test("sin datos, «Antes de ir a verlo» dice que no hay información y no «sin defectos»", () => {
+test("sin datos, «Lo que cuenta el vendedor» dice «Sin detalle» y no «sin defectos»", () => {
   const detail = buildListingDetail(base, EMPTY_RICH);
-  assert.deepEqual(detail.checklist.map((item) => [item.state, item.text]), [
-    ["unknown", "Sin información sobre defectos"],
-    ["unknown", "Sin información sobre servicios"],
-    ["unknown", "Sin información sobre documentos"],
+  assert.deepEqual(detail.checklist.map((item) => [item.label, item.status]), [
+    ["Mantenimiento", "Sin detalle"],
+    ["Detalles a considerar", "Sin detalle"],
+    ["Documentos", "Sin información"],
   ]);
   assert.equal(detail.specs.some((item) => item.value), false);
   assert.equal(detail.papers.some((item) => item.value), false);
@@ -38,12 +38,11 @@ test("los datos declarados llenan la lista, la bitácora y la ficha sin estimar"
     ],
   };
   const detail = buildListingDetail({ ...base, mileage_km: 128000, transmission: "Manual", known_issues: "Texto libre" }, rich);
-  assert.deepEqual(detail.checklist.map((item) => item.text), [
-    "2 defectos declarados, 1 con foto",
-    "Historial de servicio parcial, 2 registros",
-    "Factura original",
+  assert.deepEqual(detail.checklist.map((item) => [item.status, item.note]), [
+    ["Incluido", "Historial parcial, 2 registros, con comprobante"],
+    ["Incluido", "2 detalles declarados, 1 con foto"],
+    ["Declarados", "Factura original"],
   ]);
-  assert.equal(detail.checklist[1].source, "El propietario declara tener comprobante");
   assert.deepEqual(detail.timeline.map((event) => [event.year, event.mileageKm, event.text]), [
     [2021, null, "Con el propietario actual desde marzo de 2021"],
     [2023, 90000, "Frenos"],
@@ -63,4 +62,12 @@ test("la portada es vertical solo si es más alta que ancha", () => {
   assert.equal(coverOrientation(undefined), "landscape");
   assert.equal(coverOrientation({ width: 2400, height: 1600 }), "landscape");
   assert.equal(coverOrientation({ width: 1600, height: 2400 }), "portrait");
+});
+
+test("el mantenimiento se marca con cualquier dato: texto libre, registros o nivel", () => {
+  const status = (listing: PublicListing, rich: RichListingData) => buildListingDetail(listing, rich).checklist[0].status;
+  assert.equal(status({ ...base, maintenance_history: "Afinación en 2024" }, EMPTY_RICH), "Incluido");
+  assert.equal(status(base, { ...EMPTY_RICH, documentation: { service_history_level: "complete" } }), "Incluido");
+  assert.equal(status(base, { ...EMPTY_RICH, serviceRecords: [{ id: "s", service_date: null, mileage_km: null, description: "Frenos", document_available: false }] }), "Incluido");
+  assert.equal(status(base, { ...EMPTY_RICH, documentation: { service_history_level: "unknown" } }), "Sin detalle");
 });

@@ -38,8 +38,6 @@ export const EMPTY_RICH: RichListingData = {
 export type OwnerText = { label: string; body: string };
 
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
-const FROM_OWNER = "Según el propietario";
-const MISSING = "El propietario no agregó este dato";
 
 const text = (value: string | null | undefined) => (value?.trim() ? value.trim() : null);
 const formatKm = (value: number) => `${new Intl.NumberFormat("es-MX").format(value)} km`;
@@ -60,41 +58,41 @@ export function videoEmbed(url: string) {
   return null;
 }
 
-/** Las tres filas siempre aparecen: «sin información» no significa «sin defectos». */
+/**
+ * «Lo que cuenta el vendedor»: las tres filas siempre aparecen. «Sin detalle» no significa «sin defectos».
+ * Mantenimiento cuenta cualquier dato: nivel de historial, registros o texto libre.
+ */
 export function buildChecklist(listing: PublicListing, rich: RichListingData): VisitChecklistItem[] {
   const flaws = rich.flaws.length;
   const withPhoto = rich.flaws.filter((flaw) => flaw.photo_id).length;
-  const photoNote = withPhoto === flaws ? ", con foto" : withPhoto ? `, ${withPhoto} con foto` : ", sin foto";
-  const defects: VisitChecklistItem = flaws
-    ? { id: "defectos", state: "disclosed", text: `${plural(flaws, "defecto declarado", "defectos declarados")}${photoNote}`, source: FROM_OWNER, href: "#lo-que-debes-saber" }
-    : text(listing.known_issues)
-      ? { id: "defectos", state: "disclosed", text: "Describe problemas conocidos", source: FROM_OWNER, href: "#lo-que-debes-saber" }
-      : { id: "defectos", state: "unknown", text: "Sin información sobre defectos", source: MISSING };
+  const photoNote = !flaws ? "" : withPhoto === flaws ? ", con foto" : withPhoto ? `, ${withPhoto} con foto` : ", sin foto";
+  const details: VisitChecklistItem = flaws || text(listing.known_issues)
+    ? {
+      id: "detalles", label: "Detalles a considerar", state: "included", status: "Incluido", href: "#lo-que-debes-saber",
+      note: flaws ? `${plural(flaws, "detalle declarado", "detalles declarados")}${photoNote}` : "Descritos por el vendedor",
+    }
+    : { id: "detalles", label: "Detalles a considerar", state: "missing", status: "Sin detalle" };
 
   const records = rich.serviceRecords.length;
   const level = rich.documentation?.service_history_level;
   const proof = rich.serviceRecords.some((record) => record.document_available);
-  const levelText = level === "complete" ? "Historial completo, según el propietario"
-    : level === "partial" ? "Historial de servicio parcial"
-      : level === "none" ? "Sin historial de servicio, según el propietario" : null;
-  const recordsText = records ? plural(records, "registro", "registros") : null;
-  const services: VisitChecklistItem = levelText || records
+  const levelText = level === "complete" ? "Historial completo" : level === "partial" ? "Historial parcial" : level === "none" ? "Sin historial de servicio" : null;
+  const maintenanceText = text(listing.maintenance_history);
+  const maintenance: VisitChecklistItem = levelText || records || maintenanceText
     ? {
-      id: "servicios", state: "declared",
-      text: [levelText ?? "Servicios declarados", recordsText].filter(Boolean).join(", "),
-      source: proof ? "El propietario declara tener comprobante" : FROM_OWNER,
-      href: records ? "#bitacora" : undefined,
+      id: "mantenimiento", label: "Mantenimiento", state: "included", status: "Incluido",
+      href: records || maintenanceText ? "#bitacora" : "#papeles",
+      note: [levelText, records ? plural(records, "registro", "registros") : null, proof ? "con comprobante" : null].filter(Boolean).join(", ")
+        || "Descrito por el vendedor",
     }
-    : text(listing.maintenance_history)
-      ? { id: "servicios", state: "declared", text: "Describe el mantenimiento", source: FROM_OWNER, href: "#bitacora" }
-      : { id: "servicios", state: "unknown", text: "Sin información sobre servicios", source: MISSING };
+    : { id: "mantenimiento", label: "Mantenimiento", state: "missing", status: "Sin detalle" };
 
   const documentType = known(DOCUMENT_TYPE_LABELS, rich.documentation?.document_type);
-  const document: VisitChecklistItem = documentType
-    ? { id: "documento", state: "declared", text: documentType, source: "Declarado por el propietario" }
-    : { id: "documento", state: "unknown", text: "Sin información sobre documentos", source: MISSING };
+  const documents: VisitChecklistItem = documentType
+    ? { id: "documentos", label: "Documentos", state: "included", status: "Declarados", note: documentType, href: "#papeles" }
+    : { id: "documentos", label: "Documentos", state: "missing", status: "Sin información" };
 
-  return [defects, services, document];
+  return [maintenance, details, documents];
 }
 
 /** Solo eventos con fecha. La llegada con el dueño actual no tiene kilometraje declarado. */

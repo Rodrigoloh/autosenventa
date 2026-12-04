@@ -27,8 +27,6 @@ type SampleCar = {
   specs: Array<{ label: string; value: string | null }>;
 };
 
-const fromOwner = "Según el propietario";
-const missing = "El propietario no agregó este dato";
 
 // Datos ficticios. Solo usan campos que ya existen en el anuncio o en la ficha enriquecida.
 const cars: SampleCar[] = [
@@ -37,9 +35,9 @@ const cars: SampleCar[] = [
     brand: "Mercedes-Benz", model: "380 SL", year: 1984, color: "champagne", price: 520000, location: "CDMX",
     mileage: "128,000 km", facts: ["128,000 km", "Automática", "3.8 L V8"], photo: "landscape", photoCount: 12,
     checklist: [
-      { id: "defectos", state: "disclosed", text: "2 defectos declarados, con foto", source: fromOwner, href: "#detalle" },
-      { id: "servicios", state: "declared", text: "Historial de servicio parcial, 3 registros", source: fromOwner, href: "#detalle" },
-      { id: "documento", state: "declared", text: "Factura original", source: "Declarada por el propietario" },
+      { id: "mantenimiento", label: "Mantenimiento", state: "included", status: "Incluido", note: "Historial parcial, 3 registros", href: "#detalle" },
+      { id: "detalles", label: "Detalles a considerar", state: "included", status: "Incluido", note: "2 detalles declarados, con foto", href: "#detalle" },
+      { id: "documentos", label: "Documentos", state: "included", status: "Declarados", note: "Factura original" },
     ],
     events: [
       { id: "1", year: 2008, mileageKm: 96500, text: "Llega con su dueño actual" },
@@ -56,9 +54,9 @@ const cars: SampleCar[] = [
     id: "incompleto", caseName: "Datos incompletos, sin fotos",
     brand: "Nissan", model: "Tsuru", year: 1995, price: 92000, facts: [], photo: "none", photoCount: 0,
     checklist: [
-      { id: "defectos", state: "unknown", text: "Sin información sobre defectos", source: missing },
-      { id: "servicios", state: "unknown", text: "Sin información sobre servicios", source: missing },
-      { id: "documento", state: "unknown", text: "Sin información sobre documentos", source: missing },
+      { id: "mantenimiento", label: "Mantenimiento", state: "missing", status: "Sin detalle" },
+      { id: "detalles", label: "Detalles a considerar", state: "missing", status: "Sin detalle" },
+      { id: "documentos", label: "Documentos", state: "missing", status: "Sin información" },
     ],
     events: [],
     specs: [
@@ -72,9 +70,9 @@ const cars: SampleCar[] = [
     location: "San Pedro Garza García, N. L.", mileage: "231,000 km",
     facts: ["231,000 km", "Manual", "Tracción 4x4", "4.0 L, seis cilindros"], photo: "portrait-dark", photoCount: 20,
     checklist: [
-      { id: "defectos", state: "disclosed", text: "1 defecto declarado, sin foto", source: fromOwner, href: "#detalle" },
-      { id: "servicios", state: "declared", text: "Historial completo, según el propietario", source: "El propietario declara tener comprobante" },
-      { id: "documento", state: "unknown", text: "Sin información sobre documentos", source: missing },
+      { id: "mantenimiento", label: "Mantenimiento", state: "included", status: "Incluido", note: "Historial completo, con comprobante" },
+      { id: "detalles", label: "Detalles a considerar", state: "included", status: "Incluido", note: "1 detalle declarado, sin foto", href: "#detalle" },
+      { id: "documentos", label: "Documentos", state: "missing", status: "Sin información" },
     ],
     events: [{ id: "1", year: 2021, mileageKm: 224000, text: "Reconstrucción del sistema de enfriamiento, con radiador, mangueras y bomba de agua nuevos" }],
     specs: [
@@ -189,7 +187,7 @@ export function DetailSpecimens() {
               />
               <div className="grid gap-11 px-5 py-11">
                 <section>
-                  <h4 className="titulo mb-3.5 text-titulo-s">Antes de ir a verlo</h4>
+                  <h4 className="titulo mb-3.5 text-titulo-s">Lo que cuenta el vendedor</h4>
                   <VisitChecklist items={car.checklist} />
                 </section>
                 <section>

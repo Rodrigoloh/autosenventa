@@ -41,8 +41,8 @@ export default async function AutoPage({ params }: { params: Promise<{ slug: str
   const sellerHref = `/u/${listing.owner_username}`;
 
   return (
-    <main className="min-w-0 flex-1 bg-noche text-cuerpo text-hueso scheme-dark">
-      {/* Sin overflow en el artículo: la barra fija necesita que ningún contenedor la recorte. */}
+    <main data-fondo="noche" className="texto-usuario min-w-0 flex-1 overflow-x-clip bg-noche text-cuerpo text-hueso scheme-dark">
+      {/* `clip` y no `hidden`: no crea contenedor de scroll, así la barra fija sigue funcionando. */}
       <article className="mx-auto w-full max-w-7xl pt-3 sm:px-5 lg:px-8 lg:pt-10">
         {viewer && ["staff", "admin"].includes(viewer.role) ? (
           <aside aria-label="Navegación staff" className="mx-5 mb-5 flex flex-wrap items-center justify-between gap-3 rounded-panel border border-linea px-4 py-3 text-nota sm:mx-0">
@@ -90,16 +90,15 @@ export default async function AutoPage({ params }: { params: Promise<{ slug: str
             <div className="mt-7 hidden border-t border-linea pt-6 lg:block">
               <SellerCard seller={detail.seller} primary />
             </div>
-            <section aria-labelledby="antes-titulo" className="mt-10 lg:mt-9">
-              <h2 id="antes-titulo" className="titulo mb-3.5 text-titulo-s">Antes de ir a verlo</h2>
-              <VisitChecklist items={detail.checklist} />
-            </section>
           </header>
 
           <div className="grid min-w-0 gap-16 px-5 pt-16 pb-16 sm:px-0 lg:col-start-1 lg:row-start-2 lg:pb-24">
             <GallerySection photos={visiblePhotos} />
             <VideosSection videos={detail.videos} />
             <StorySection detail={detail} />
+            <DetailSection id="lo-que-cuenta" title="Lo que cuenta el vendedor">
+              <VisitChecklist items={detail.checklist} />
+            </DetailSection>
             <TimelineSection detail={detail} />
             <KnowSection detail={detail} photos={visiblePhotos} />
             <SpecSection detail={detail} />
