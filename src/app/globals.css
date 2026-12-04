@@ -216,3 +216,6 @@ button, select { cursor: pointer; }
     top: 6.25rem; /* alto del header de escritorio (4.75rem) + 1.5rem */
   }
 }
+
+/* Rayita de progreso del hero de escritorio. */
+@keyframes llenar { from { width: 0; } to { width: 100%; } }
