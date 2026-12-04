@@ -1,55 +1,27 @@
 import { cn } from "@/lib/utils";
 
-// Trazos de docs/design/logo (P6). Dibujados a trazo: no dependen de ninguna fuente.
-// `currentColor` toma el color del texto; en el sitio, hueso sobre noche.
+// Vectores de docs/design/logo/final (sin metadatos). Relleno con currentColor: en el sitio, hueso sobre noche.
+// Área libre: el diámetro de un remache, unos 9 a escala 116 de la placa (≈ 8 % de su alto).
 
-const plate = (
-  <>
-    <rect x="2" y="2" width="116" height="116" rx="8" strokeWidth={3} />
-    <circle cx="11" cy="11" r="2.5" fill="currentColor" stroke="none" opacity={0.55} />
-    <circle cx="109" cy="109" r="2.5" fill="currentColor" stroke="none" opacity={0.55} />
-    <g strokeWidth={5} strokeLinejoin="miter" strokeLinecap="square">
-      <path d="M24 20H38C49 20 54 27 54 38C54 49 49 56 38 56H24Z" />
-      <path d="M66 56V20H82C90 20 94 24 94 30C94 36 90 40 82 40H66M81 40L94 56" />
-      <path d="M24 64L39 100L54 64" />
-      <path d="M66 100V64L94 100V64" />
-    </g>
-  </>
-);
+const svgProps = { fill: "currentColor", "aria-hidden": true, focusable: false } as const;
 
-const wordmark = (
-  <g strokeWidth={4} strokeLinejoin="miter" strokeLinecap="square">
-    <path d="M2 2H16C27 2 32 9 32 20C32 31 27 38 16 38H2Z" />
-    <path d="M52 38V2H68C76 2 80 6 80 12C80 18 76 22 68 22H52M67 22L80 38" />
-    <path d="M100 2L115 38L130 2" />
-    <path d="M150 38V2L178 38V2" />
-  </g>
-);
-
-const svgProps = { fill: "none", stroke: "currentColor", "aria-hidden": true, focusable: false } as const;
-
-/** Placa cuadrada con remaches. Tamaño mínimo: 24 px. */
+/** Placa con remaches. Mínimo: 24 px. */
 export function DrvnIcon({ className }: { className?: string }) {
-  return <svg viewBox="0 0 120 120" {...svgProps} className={cn("block aspect-square h-10 w-auto", className)}>{plate}</svg>;
+  return <svg viewBox="0 0 120 120" {...svgProps} className={cn("block aspect-square h-10 w-auto", className)}><g><polygon points="90.7 92 87.2 92 74.6 69.9 74.6 92 71.3 92 71.3 64 74.7 64 87.4 86.1 87.4 64 90.7 64 90.7 92"/><path d="M90.2,56h-4l-5.6-11.5h-5.4v11.5h-3.4v-28h9.5c1.5,0,2.9.4,4.2,1,2,.9,3.4,2.5,4,4.6,1.2,4.6-.6,9.2-5.4,10.4l6.1,12h-.1ZM86.5,35.7c-.1-1.7-.9-3.1-2.3-3.9-1-.5-2.1-.7-3.3-.7h-5.7v10.4h6c1.1,0,2.3-.4,3.2-1,1.5-1,2.2-2.8,2.1-4.7h0Z"/><path d="M48.2,37.6c1.5,6.8-.2,15.5-7.7,17.7-1.6.5-3.3.7-5,.7h-6.2v-28h7c1.9,0,3.7.5,5.4,1.2,3.5,1.5,5.7,4.7,6.5,8.4h0ZM44.6,46.8c.9-3.2.9-6.5,0-9.6s-2.7-4.7-5.3-5.6c-1.2-.4-2.4-.5-3.7-.5h-2.9v21.8h3.4c1,0,2-.2,3.1-.5,2.7-.8,4.7-2.8,5.5-5.6Z"/><polygon points="46.3 64 50 64 41 92 37 92 28.1 64.1 31.7 64 39 87.6 46.3 64"/><circle cx="11.5" cy="11.5" r="2.5"/><circle cx="108.5" cy="108.5" r="2.5"/></g><path d="M108.4,118H11.6c-5.3,0-9.6-4.3-9.6-9.6V11.6C2,6.3,6.3,2,11.6,2h96.8c5.3,0,9.6,4.3,9.6,9.6v96.8c0,5.3-4.3,9.6-9.6,9.6ZM11.6,5.1c-3.6,0-6.5,2.9-6.5,6.5v96.8c0,3.6,2.9,6.5,6.5,6.5h96.8c3.6,0,6.5-2.9,6.5-6.5V11.6c0-3.6-2.9-6.5-6.5-6.5H11.6Z"/></svg>;
 }
 
-/** «DRVN» en línea. Tamaño mínimo: 12 px de alto. */
+/** «DRVN» en línea. Mínimo: 12 px de alto. */
 export function DrvnWordmark({ className }: { className?: string }) {
-  return <svg viewBox="0 0 196 40" {...svgProps} className={cn("block aspect-[196/40] h-4 w-auto", className)}>{wordmark}</svg>;
+  return <svg viewBox="1.3 0 124.8 28" {...svgProps} className={cn("block aspect-[124.8/28] h-4 w-auto", className)}><polygon points="126.1 28 122.6 28 109.9 5.9 109.8 28 106.6 28 106.5 0 110 0 122.7 22.1 122.7 0 126.1 0 126.1 28"/><path d="M55.6,28h-4l-5.6-11.5h-5.4v11.5h-3.4V0h9c1.5,0,2.8.2,4.2.7,2.3.9,4,2.7,4.7,5.1,1.1,4.5-.7,9-5.4,10.2l6.1,12h-.1ZM51.8,8.1c0-1.6-.5-3-1.8-4-1-.7-2.2-1-3.5-1.1h-6v10.4h5.6c3.3,0,5.7-1.9,5.7-5.3h0Z"/><path d="M20.3,10c1.2,6.3-.2,14.1-6.6,16.8-1.9.8-3.9,1.2-6,1.2H1.3V0h6.3c1.9,0,3.6.2,5.4.9,4.1,1.4,6.5,4.9,7.3,9.2h0ZM16.6,18.7c.9-3.2.9-6.5,0-9.6-.9-3.2-3.4-5.2-6.7-5.8s-3.4-.2-5.2-.2v21.8h2.7c1.2,0,2.4-.1,3.6-.5,2.8-.8,4.8-2.9,5.6-5.7h-.1Z"/><polygon points="88.4 0 92 0 83.1 28 79.1 28 70.1 0 73.7 0 81.1 23.6 88.4 0"/></svg>;
 }
 
-/** Placa y logotipo. Tamaño mínimo: 32 px de alto. */
+/** Placa y logotipo. Mínimo: 32 px de alto. */
 export function DrvnLockup({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 330 120" {...svgProps} className={cn("block aspect-[330/120] h-10 w-auto", className)}>
-      {plate}
-      <g transform="translate(150 40)">{wordmark}</g>
-    </svg>
-  );
+  return <svg viewBox="0 0 271.4 116" {...svgProps} className={cn("block aspect-[271.4/116] h-10 w-auto", className)}><g><polygon points="271.4 72.1 267.9 72.1 255.2 50 255.2 72.1 251.9 72.1 251.9 44.1 255.3 44.1 268 66.1 268 44.1 271.4 44.1 271.4 72.1"/><path d="M201,72.1h-4l-5.6-11.5h-5.4v11.5h-3.4v-27.9h9c1.5,0,2.8.2,4.2.7,2.3.9,4,2.7,4.7,5.1,1.1,4.5-.7,9-5.4,10.2l6.1,12h-.1ZM197.2,52.2c0-1.6-.5-3-1.8-4-1-.7-2.2-1-3.5-1.1h-6v10.4h5.6c3.3,0,5.7-1.9,5.7-5.3h0Z"/><path d="M165.7,54.1c1.2,6.3-.2,14.1-6.6,16.8-1.9.8-3.9,1.2-6,1.2h-6.4v-27.9h6.3c1.9,0,3.6.2,5.4.9,4.1,1.4,6.5,4.9,7.3,9.2h0ZM161.9,62.8c.9-3.2.9-6.5,0-9.6-.9-3.2-3.4-5.2-6.7-5.8s-3.4-.2-5.2-.2v21.8h2.7c1.2,0,2.4-.1,3.6-.5,2.8-.8,4.8-2.9,5.6-5.7h-.1Z"/><polygon points="233.7 44.1 237.3 44.1 228.4 72.1 224.4 72.1 215.5 44.1 219.1 44.1 226.4 67.7 233.7 44.1"/><polygon points="88.8 90.1 85.3 90.1 72.6 68 72.6 90.1 69.3 90.1 69.3 62.1 72.7 62.1 85.5 84.1 85.5 62.1 88.8 62.1 88.8 90.1"/><path d="M88.2,54.1h-4l-5.6-11.5h-5.4v11.5h-3.4v-28h9.5c1.5,0,2.9.4,4.2,1,2,.9,3.4,2.5,4,4.6,1.2,4.6-.6,9.2-5.4,10.4l6.1,12h-.1ZM84.5,33.8c-.1-1.7-.9-3.1-2.3-3.9-1-.5-2.1-.7-3.3-.7h-5.7v10.4h6c1.1,0,2.3-.4,3.2-1,1.5-1,2.2-2.8,2.1-4.7h0Z"/><path d="M46.2,35.6c1.5,6.8-.2,15.5-7.7,17.7-1.6.5-3.3.7-5,.7h-6.2v-28h7c1.9,0,3.7.5,5.4,1.2,3.5,1.5,5.7,4.7,6.5,8.4h0ZM42.6,44.8c.9-3.2.9-6.5,0-9.6s-2.7-4.7-5.3-5.6c-1.2-.4-2.4-.5-3.7-.5h-2.9v21.8h3.4c1,0,2-.2,3.1-.5,2.7-.8,4.7-2.8,5.5-5.6Z"/><polygon points="44.3 62.1 48 62.1 39 90.1 35 90.1 26.1 62.1 29.7 62.1 37 85.7 44.3 62.1"/><circle cx="9.5" cy="9.6" r="2.5"/><circle cx="106.5" cy="106.5" r="2.5"/></g><path d="M106.4,116H9.6c-5.3,0-9.6-4.3-9.6-9.6V9.6C0,4.3,4.3,0,9.6,0h96.8c5.3,0,9.6,4.3,9.6,9.6v96.8c0,5.3-4.3,9.6-9.6,9.6ZM9.6,3.1c-3.6,0-6.5,2.9-6.5,6.5v96.8c0,3.6,2.9,6.5,6.5,6.5h96.8c3.6,0,6.5-2.9,6.5-6.5V9.6c0-3.6-2.9-6.5-6.5-6.5H9.6Z"/></svg>;
 }
 
 /**
- * Logo del sitio: solo la placa en móvil y la placa con el logotipo desde `lg`.
+ * Logo del sitio: la placa en móvil y el lockup desde `lg`.
  * El nombre accesible es «DRVN»; los SVG internos están ocultos.
  */
 export function DrvnLogo({ className }: { className?: string }) {

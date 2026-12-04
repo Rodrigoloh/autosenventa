@@ -48,17 +48,17 @@ Toda la app es oscura, incluidas cuenta y staff. Para formularios largos usa `ca
 
 - **Radios:** 10 px en fotos y tarjetas, 14 px en paneles grandes, pastilla completa (`9999px`) en botones, buscador y contadores.
 - **Fotos:** limpias, sin texto encima; solo controles pequeños con fondo propio (contador «1 / 12», «Ver galería»). Tarjetas de catálogo, home y perfil en **4:3**. El **4:5** es solo para espacios editoriales («En portada»), con el encuadre de BR-12. Portada ancha del home en 21:9. Detalle móvil: **4:3 si la portada es horizontal** y ~440 px de alto si es vertical.
-- **Logo (P6, definitivo):** placa cuadrada con «DR/VN» y dos remaches, dibujada a trazo (no depende de ninguna fuente). Archivos en `docs/design/logo/`; en el código, `DrvnIcon`, `DrvnWordmark` y `DrvnLockup` (`src/components/patterns/drvn-logo.tsx`), con `currentColor`.
-  - **Uso:** `hueso` sobre `noche`. Nunca en acento ni sobre fotos. Encabezado y footer: el lockup desde 1024 px y solo la placa en móvil, a 40 px de alto. El enlace se llama «DRVN».
+- **Logo (final):** placa con «DR/VN» y dos remaches, en vectores de relleno (no depende de ninguna fuente). Archivos en `docs/design/logo/final/`; en el código, `DrvnIcon`, `DrvnWordmark` y `DrvnLockup` (`src/components/patterns/drvn-logo.tsx`), SVG en línea con `fill="currentColor"`.
+  - **Uso:** `hueso` sobre `noche`. Nunca en acento ni sobre fotos. Escritorio: el lockup a 40 px de alto en encabezado y footer. Móvil: la placa a 34 px en el encabezado. El enlace se llama «DRVN».
   - **Tamaño mínimo:** placa 24 px; lockup 32 px de alto; logotipo solo, 12 px de alto. Por debajo de 24 px se usa el favicon.
-  - **Área de respeto:** un remache de distancia alrededor del logo, es decir 9/120 del alto de la placa (3 px a 40 px). Ningún texto, borde ni control entra en esa zona.
-  - **Favicon:** `drvn-favicon.svg`, fondo `noche`, trazo `hueso` más grueso y sin remaches. Se lee a 32 px; a 16 px solo se reconoce la placa.
-  - **Imagen para compartir:** `opengraph-image.png`, 1200 × 630, fondo `noche` con el lockup centrado.
+  - **Área de respeto:** el diámetro de un remache alrededor del logo, unos 9 a escala 116 de la placa (≈ 3 px a 40 px). Ningún texto, borde ni control entra en esa zona.
+  - **Favicon:** `drvn-placa-solida.svg` en hueso `#EDE6DA` (`icon.svg` y `favicon.ico` de 16, 32 y 48). Las versiones de línea (`drvn-placa-favicon*.svg`) quedan solo como respaldo. Apple: placa sólida al 75 % sobre `noche`.
+  - **Imagen para compartir:** `opengraph-image.png`, 1200 × 630, fondo `noche` con el lockup en hueso centrado, de unos 520 px de ancho, sin más texto.
 - **Lista de inventario:** nombre + nota en serif itálica + línea punteada + precio. Es el patrón firma de la marca: «todo a la vista, con precio».
 - **Ficha técnica:** el mismo patrón de línea punteada. Los valores de hasta 14 caracteres van en DM Mono mayúscula; los más largos, en Inter Tight con tamaño y caja normales. Solo se muestran las filas con dato. Si no hay ninguno: «El propietario aún no completa la ficha.»
 - **«Antes de ir a verlo»:** filas con punto de estado (acento = hay defectos declarados; contorno = información declarada), texto y la fuente del dato debajo en `tabaco`.
 - **Bitácora:** línea vertical fina, puntos `hueso`, el evento más reciente en acento, fecha y km en mono. Muestra los huecos («Sin información de… a…»), sin interpolar.
-- **Barra fija móvil:** fondo `noche` al 96 %, precio a la izquierda, botón `hueso` a la derecha. Respeta el área segura.
+- **Barra fija móvil:** fondo `noche` opaco, precio a la izquierda, botón `hueso` a la derecha. Respeta el área segura.
 - **Movimiento:** sutil (opacidad y subrayados, 150–250 ms) y desactivado con `prefers-reduced-motion`.
 
 ## Tono del copy

@@ -70,14 +70,14 @@ export default function DesignSystemPage() {
         <Section id="logo" title="Logo">
           <div className="grid gap-10">
             <div className="grid items-end gap-8 sm:grid-cols-3">
-              {/* Área de respeto: un remache de distancia (9/120 del alto de la placa) alrededor. */}
+              {/* Área de respeto: un remache de distancia (unos 9 a escala 116: ≈ 5 px a 64 px) alrededor. */}
               {[
                 ["Lockup", "Escritorio. Mínimo 32 px de alto.", <DrvnLockup key="l" className="h-16" />],
                 ["Ícono", "Móvil y espacios cuadrados. Mínimo 24 px.", <DrvnIcon key="i" className="h-16" />],
                 ["Logotipo", "Cuando la placa no cabe. Mínimo 12 px de alto.", <DrvnWordmark key="w" className="h-6" />],
               ].map(([name, use, mark]) => (
                 <figure key={name as string} className="grid gap-3">
-                  <div className="w-fit p-[6px] outline-1 outline-dashed outline-punteado">{mark}</div>
+                  <div className="w-fit p-[5px] outline-1 outline-dashed outline-punteado">{mark}</div>
                   <figcaption><span className="block">{name}</span><span className="text-nota text-arena">{use}</span></figcaption>
                 </figure>
               ))}
@@ -94,7 +94,7 @@ export default function DesignSystemPage() {
                   <figcaption className="etiqueta text-meta text-tabaco">{size} px</figcaption>
                 </figure>
               ))}
-              <p className="text-nota text-arena">Favicon: sin remaches y con trazo más grueso.</p>
+              <p className="text-nota text-arena">Favicon: placa sólida en hueso. A 16 px solo se reconoce la placa.</p>
             </div>
           </div>
         </Section>
