@@ -94,7 +94,7 @@ export function VehicleHeader({ photo, photoOrientation, photoCount, galleryActi
  */
 export function StickyPriceBar({ price, action, className }: { price: string; action: ReactNode; className?: string }) {
   return (
-    <div className={cn("sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-linea bg-noche/96 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]", className)}>
+    <div className={cn("sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-linea bg-noche px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]", className)}>
       <p className="precio text-nombre"><span className="sr-only">Precio: </span>{price}</p>
       {action}
     </div>
