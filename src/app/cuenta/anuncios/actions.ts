@@ -12,6 +12,7 @@ import {
 } from "@/lib/listing-validation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { sellerListingError, type SellerListingError } from "@/lib/seller-listing-errors";
 import { ATTESTATION_VERSION } from "@/lib/listing-review";
 
 const listingIdSchema = z.uuid();
@@ -20,6 +21,7 @@ export type SubmissionActionState = {
   status: "idle" | "success" | "error";
   message?: string;
   readinessCodes?: string[];
+  code?: SellerListingError;
 };
 
 export async function submitListingForReviewAction(
@@ -41,6 +43,8 @@ export async function submitListingForReviewAction(
     ...flags,
     target_attestation_version: ATTESTATION_VERSION,
   }).single();
+  const limit = sellerListingError(result.error?.message);
+  if (limit) return { status: "error", ...limit };
   if (result.error || !result.data) return { status: "error", message: "No pudimos enviar el anuncio de forma segura." };
   const response = result.data as { success: boolean; readiness_codes: string[] };
   if (!response.success) return { status: "error", message: "El anuncio todavía no está listo para revisión.", readinessCodes: response.readiness_codes };
@@ -67,7 +71,7 @@ export async function createDraftAction(
     .single();
 
   if (error || !data) {
-    return { status: "error", message: "No pudimos crear el borrador. Inténtalo de nuevo." };
+    return { status: "error", ...(sellerListingError(error?.message) ?? { message: "No pudimos crear el borrador. Inténtalo de nuevo." }) };
   }
 
   revalidatePath("/cuenta");

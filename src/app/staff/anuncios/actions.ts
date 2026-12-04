@@ -4,11 +4,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth";
+import { sellerListingError, type SellerListingError } from "@/lib/seller-listing-errors";
 import { createClient } from "@/lib/supabase/server";
 import { parseStaffListingView, STAFF_LISTING_VIEWS, staffListingViewHref } from "@/lib/staff-listing-views";
 
 export type ClaimActionState = { status: "idle" | "success" | "error"; message?: string };
-export type ReviewDecisionState = { status: "idle" | "success" | "error"; message?: string };
+export type ReviewDecisionState = { status: "idle" | "success" | "error"; message?: string; code?: SellerListingError };
 export type PublicationControlState = { status: "idle" | "success" | "error"; message?: string };
 export type PublicationControlOperation = "pause" | "resume" | "return_to_review";
 
@@ -64,6 +65,8 @@ export async function decideListingReviewAction(
     target_decision: decision,
     target_message: message,
   }).single();
+  const limit = sellerListingError(error?.message);
+  if (limit) return { status: "error", ...limit };
   if (error || !data) return { status: "error", message: "No pudimos registrar la decisión de forma segura." };
   const result = data as { success: boolean; conflict_code: string | null };
   if (result.conflict_code === "own_listing") return { status: "error", message: OWN_LISTING_REVIEW_MESSAGE };
