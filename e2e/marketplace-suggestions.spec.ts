@@ -35,7 +35,7 @@ test("suggestions expose only available taxonomy and lead to the public catalog"
     const filters = new URLSearchParams({ marca: brandLabel, modelo: modelLabel });
     await page.goto(`/autos?${filters}`);
     await expect(page.locator(`[data-listing-id="${listing.data!.id}"]`)).toBeVisible();
-    await expect(page.getByText("1 auto publicado", { exact: true })).toBeVisible();
+    await expect(page.getByText("1 auto", { exact: true })).toBeVisible();
     expect((await admin.from("listings").delete().eq("id", listing.data!.id)).error).toBeNull();
     const withdrawn = await admin.rpc("get_marketplace_suggestions", { query });
     expect(withdrawn.error).toBeNull();
