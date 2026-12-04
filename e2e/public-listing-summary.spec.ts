@@ -25,7 +25,7 @@ test("public summaries use the last publication and the shared transmission filt
     await page.goto(`/autos?q=${phrase}&transmision=automatica`);
     await expect(page.locator(`[data-listing-id="${automatic.id}"]`)).toBeVisible();
     await expect(page.locator(`[data-listing-id="${manual.id}"]`)).toHaveCount(0);
-    await expect(page.getByText("1 auto publicado", { exact: true })).toBeVisible();
+    await expect(page.getByRole("main").getByText("1 auto", { exact: true })).toBeVisible();
 
     const detail = await anonymousClient().rpc("get_public_listing", { target_listing_id: manual.id }).single();
     expect(detail.error).toBeNull();
