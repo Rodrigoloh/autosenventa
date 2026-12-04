@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(16);
 insert into auth.users(id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
 select id,'00000000-0000-0000-0000-000000000000','authenticated','authenticated',username||'@example.test','x',now(),'{}',jsonb_build_object('username',username),now(),now()
 from(values
@@ -13,9 +13,9 @@ update public.profiles set role='admin' where id in ('e6000000-0000-4000-8000-00
 select set_config('app.role_change','',true);
 insert into editorial_private.operator values('e6000000-0000-4000-8000-000000000002');
 
-create temp table editor_fixture as select n,gen_random_uuid() id from generate_series(1,12) n;
+create temp table editor_fixture as select n,gen_random_uuid() id from generate_series(1,13) n;
 insert into public.listings(id,owner_id,title,status,published_at,ownership_history)
-select id,'e6000000-0000-4000-8000-000000000001','Editorial '||n,'published',now()-make_interval(days=>n),'Historia del auto.' from editor_fixture;
+select id,'e6000000-0000-4000-8000-000000000001','Editorial '||n,'published',case when n=13 then null else now()-make_interval(days=>n) end,'Historia del auto.' from editor_fixture;
 insert into public.listing_documentation(listing_id,document_type,taxes_current,registration_card,emissions_status)
 select id,'original_invoice','yes','yes','not_applicable' from editor_fixture;
 insert into public.listing_service_records(listing_id,description,service_date)
@@ -27,7 +27,8 @@ from editor_fixture f cross join generate_series(1,4) i;
 create temp table editor_results (label text primary key, data jsonb);
 grant select on editor_fixture to authenticated;
 grant all on editor_results to authenticated;
-select is((select count(*) from editorial_private.scores s join editor_fixture f on f.id=s.id),11::bigint,'cover threshold is inclusive');
+select is((select count(*) from editorial_private.scores s join editor_fixture f on f.id=s.id),12::bigint,'cover threshold is inclusive');
+select ok(exists(select 1 from editorial_private.scores s join editor_fixture f on f.id=s.id where f.n=13),'missing legacy publication date contributes zero recency without disqualification');
 select is((editorial_private.select_home('2030-01-07 06:00:00+00')->'weekly'->>'startsAt')::timestamptz,'2030-01-07 06:00:00+00'::timestamptz,'week starts at Monday midnight in Mexico City');
 insert into editor_results values('initial',editorial_private.select_home('2030-01-07 06:00:00+00'));
 select is(jsonb_array_length((select data->'premium' from editor_results where label='initial')),4,'four premium picks');
