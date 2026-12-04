@@ -21,8 +21,16 @@ export type SellerAccess = {
   application: { id: string; status: SellerApplicationStatus; submittedAt: string; reviewedAt: string | null; reason: string | null } | null;
 };
 export type SellerDecision = { id: string; status: SellerApplicationStatus };
-/** Sin código: el contrato solo lo devuelve una vez, al emitir (IssuedSellerInvite). */
-export type SellerInvite = { id: string; issuedAt: string; expiresAt: string; redeemedAt: string | null };
+/**
+ * Acordado (pendiente en el contrato): el dueño recibe el código mientras la invitación está vigente;
+ * usada o vencida, `code` es null.
+ */
+export type SellerInvite = { id: string; issuedAt: string; expiresAt: string; redeemedAt: string | null; code: string | null };
+/**
+ * Acordado (forma provisional hasta el contrato): con el cupo semanal lleno, el anuncio no se rechaza;
+ * queda en fila y se publica cuando abre la semana siguiente.
+ */
+export type WeeklyQueueEntry = { listingId: string; queuedAt: string; opensAt: string };
 export type IssuedSellerInvite = { id: string; code: string; expiresAt: string };
 export type SellerApplication = {
   id: string; username: string | null; brand: string; model: string; year: number; city: string; description: string;
@@ -42,6 +50,8 @@ export type SellerAccessAdapter = {
   issueSellerInvites(): Promise<SellerResult<IssuedSellerInvite[]>>;
   redeemSellerInvite(code: string): Promise<SellerResult<SellerAccess>>;
   getFoundingSeller(username: string): Promise<boolean>;
+  /** Anuncios del dueño que están en fila por el cupo semanal. */
+  getWeeklyQueue(listingIds: string[]): Promise<SellerResult<WeeklyQueueEntry[]>>;
 };
 
 export const APPLICATION_LIMITS = { descriptionMin: 20, descriptionMax: 600, photoMaxBytes: 4 * 1024 * 1024 } as const;
@@ -66,7 +76,7 @@ export const SELLER_ERROR_TEXT: Record<SellerError, string> = {
 /** Cupos al crear o enviar un anuncio. */
 export function sellerLimitMessage(code: SellerListingError, activeLimit = 3) {
   if (code === "SELLER_ACTIVE_LIMIT") return `Ya tienes ${activeLimit} anuncios activos.`;
-  if (code === "SELLER_WEEKLY_LIMIT") return "Esta semana se llenó el cupo; te avisamos cuando se abra.";
+  if (code === "SELLER_WEEKLY_LIMIT") return "Esta semana se llenó el cupo: tu anuncio queda en fila para la próxima semana.";
   return "Tu cuenta necesita acceso para publicar. Solicítalo o canjea una invitación.";
 }
 

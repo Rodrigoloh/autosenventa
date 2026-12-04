@@ -1,12 +1,12 @@
 import type { SellerAccess, SellerAccessAdapter, SellerApplication, SellerInvite } from "@/lib/seller-access";
 
 /**
- * Adaptador simulado de BR-24. Escenarios: "sin-acceso", "pendiente", "aprobado", "fundador" o "cupo-lleno".
+ * Adaptador simulado de BR-24. Escenarios: "sin-acceso", "pendiente", "aprobado", "fundador", "cupo-lleno" o "en-fila".
  * El servidor lee DRVN_MOCK_SELLER (solo local) con `mockSellerScenario()` y se lo pasa a las pantallas,
  * que crean su propia instancia: el estado vive en memoria y no se guarda nada.
  */
-export type MockSellerScenario = "sin-acceso" | "pendiente" | "aprobado" | "fundador" | "cupo-lleno";
-const SCENARIOS: MockSellerScenario[] = ["sin-acceso", "pendiente", "aprobado", "fundador", "cupo-lleno"];
+export type MockSellerScenario = "sin-acceso" | "pendiente" | "aprobado" | "fundador" | "cupo-lleno" | "en-fila";
+const SCENARIOS: MockSellerScenario[] = ["sin-acceso", "pendiente", "aprobado", "fundador", "cupo-lleno", "en-fila"];
 export function mockSellerScenario(): MockSellerScenario {
   const value = process.env.DRVN_MOCK_SELLER as MockSellerScenario | undefined;
   return value && SCENARIOS.includes(value) ? value : "sin-acceso";
@@ -20,11 +20,11 @@ const scenario = () => current;
 
 let application: SellerAccess["application"] = scenario() === "pendiente"
   ? { id: "00000000-0000-4000-8000-000000009001", status: "pending", submittedAt: now(), reviewedAt: null, reason: null } : null;
-let source: SellerAccess["source"] = ["aprobado", "fundador", "cupo-lleno"].includes(scenario()) ? "staff" : null;
+let source: SellerAccess["source"] = ["aprobado", "fundador", "cupo-lleno", "en-fila"].includes(scenario()) ? "staff" : null;
 const invites: SellerInvite[] = [
-  { id: "inv-1", issuedAt: new Date(Date.now() - 9 * day).toISOString(), expiresAt: new Date(Date.now() + 21 * day).toISOString(), redeemedAt: new Date(Date.now() - 4 * day).toISOString() },
-  { id: "inv-2", issuedAt: new Date(Date.now() - 9 * day).toISOString(), expiresAt: new Date(Date.now() + 21 * day).toISOString(), redeemedAt: null },
-  { id: "inv-3", issuedAt: new Date(Date.now() - 40 * day).toISOString(), expiresAt: new Date(Date.now() - 10 * day).toISOString(), redeemedAt: null },
+  { id: "inv-1", issuedAt: new Date(Date.now() - 9 * day).toISOString(), expiresAt: new Date(Date.now() + 21 * day).toISOString(), redeemedAt: new Date(Date.now() - 4 * day).toISOString(), code: null },
+  { id: "inv-2", issuedAt: new Date(Date.now() - 9 * day).toISOString(), expiresAt: new Date(Date.now() + 21 * day).toISOString(), redeemedAt: null, code: "DRVN-K7P2-M4QX" },
+  { id: "inv-3", issuedAt: new Date(Date.now() - 40 * day).toISOString(), expiresAt: new Date(Date.now() - 10 * day).toISOString(), redeemedAt: null, code: null },
 ];
 const queue: SellerApplication[] = [
   { id: "00000000-0000-4000-8000-000000009101", username: "garage_norte", brand: "Datsun", model: "240Z", year: 1972, city: "Saltillo, Coahuila",
@@ -71,7 +71,7 @@ return {
     if (!source) return { ok: false, code: "FORBIDDEN" };
     const code = `DRVN-${Math.random().toString(36).slice(2, 6).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
     const issued = { id: `inv-${invites.length + 1}`, code, expiresAt: new Date(Date.now() + 30 * day).toISOString() };
-    invites.unshift({ id: issued.id, issuedAt: now(), expiresAt: issued.expiresAt, redeemedAt: null });
+    invites.unshift({ id: issued.id, issuedAt: now(), expiresAt: issued.expiresAt, redeemedAt: null, code });
     return { ok: true, data: [issued] };
   },
   async redeemSellerInvite(code) {
@@ -82,5 +82,11 @@ return {
     return { ok: true, data: access() };
   },
   async getFoundingSeller() { return scenario() === "fundador"; },
+  async getWeeklyQueue(listingIds) {
+    // "en-fila": el primer anuncio queda en fila hasta el lunes siguiente.
+    if (scenario() !== "en-fila" || !listingIds.length) return { ok: true, data: [] };
+    const opens = new Date(); opens.setDate(opens.getDate() + ((8 - opens.getDay()) % 7 || 7)); opens.setHours(9, 0, 0, 0);
+    return { ok: true, data: [{ listingId: listingIds[0], queuedAt: now(), opensAt: opens.toISOString() }] };
+  },
 };
 }

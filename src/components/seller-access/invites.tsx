@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { inviteHref, inviteState, SELLER_ERROR_TEXT, type IssuedSellerInvite, type SellerError, type SellerInvite } from "@/lib/seller-access";
+import { inviteHref, inviteState, SELLER_ERROR_TEXT, type SellerError, type SellerInvite } from "@/lib/seller-access";
 import { createMockSellerAccess, type MockSellerScenario } from "@/lib/seller-access-mock";
 
 const date = (iso: string) => new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
@@ -22,12 +22,11 @@ function CopyLink({ code }: { code: string }) {
 }
 
 /**
- * Mis invitaciones. El contrato no vuelve a mostrar un código después de emitirlo: el enlace se copia
- * justo al generarlo. La lista muestra cuáles siguen disponibles, cuáles se usaron y cuáles vencieron.
+ * Mis invitaciones: las vigentes traen su código y se pueden copiar en cualquier momento; también se
+ * muestran las que ya se usaron y las que vencieron.
  */
 export function MyInvites({ scenario, invites: initialInvites, allowance }: { scenario: MockSellerScenario; invites: SellerInvite[]; allowance: number }) {
   const adapter = useMemo(() => createMockSellerAccess(scenario), [scenario]);
-  const [issued, setIssued] = useState<IssuedSellerInvite[]>([]);
   const [invites, setInvites] = useState(initialInvites);
   const [error, setError] = useState<SellerError | null>(null);
   const [busy, setBusy] = useState(false);
@@ -42,29 +41,18 @@ export function MyInvites({ scenario, invites: initialInvites, allowance }: { sc
       </dl>
       <section aria-labelledby="generar-titulo" className="grid gap-4">
         <h2 id="generar-titulo" className="text-xl font-bold">Invitar a alguien</h2>
-        <p className="text-stone-600">Puedes invitar a {allowance} {allowance === 1 ? "persona" : "personas"}. Copia el enlace al generarlo: por seguridad, el código no se vuelve a mostrar.</p>
+        <p className="text-stone-600">Puedes invitar a {allowance} {allowance === 1 ? "persona" : "personas"}. Comparte el enlace de una invitación vigente; cada una sirve una sola vez.</p>
         <div>
           <button type="button" disabled={busy} className="min-h-11 bg-stone-950 px-5 text-sm font-bold text-white hover:bg-accent disabled:opacity-50" onClick={async () => {
             setBusy(true); setError(null);
             const result = await adapter.issueSellerInvites();
             setBusy(false);
             if (!result.ok) { setError(result.code); return; }
-            setIssued((current) => [...result.data, ...current]);
             const issuedAt = new Date().toISOString();
-            setInvites((current) => [...result.data.map((invite) => ({ id: invite.id, issuedAt, expiresAt: invite.expiresAt, redeemedAt: null })), ...current]);
+            setInvites((current) => [...result.data.map((invite) => ({ id: invite.id, issuedAt, expiresAt: invite.expiresAt, redeemedAt: null, code: invite.code })), ...current]);
           }}>{busy ? "Generando…" : "Generar invitación"}</button>
         </div>
         {error ? <p role="alert" className="text-sm text-red-700">{SELLER_ERROR_TEXT[error]}</p> : null}
-        {issued.length ? (
-          <ul className="grid gap-3">
-            {issued.map((invite) => (
-              <li key={invite.id} className="grid gap-2 border border-emerald-700 bg-emerald-50 p-4">
-                <p className="text-sm font-bold">Nueva invitación · vence el {date(invite.expiresAt)}</p>
-                <CopyLink code={invite.code} />
-              </li>
-            ))}
-          </ul>
-        ) : null}
       </section>
       <section aria-labelledby="lista-titulo">
         <h2 id="lista-titulo" className="text-xl font-bold">Tus invitaciones</h2>
@@ -73,9 +61,12 @@ export function MyInvites({ scenario, invites: initialInvites, allowance }: { sc
             {invites.map((invite) => {
               const state = inviteState(invite);
               return (
-                <li key={invite.id} className="flex flex-wrap items-center justify-between gap-3 py-3.5 text-sm">
-                  <span>Emitida el {date(invite.issuedAt)}{state === "usada" ? ` · usada el ${date(invite.redeemedAt!)}` : ` · vence el ${date(invite.expiresAt)}`}</span>
-                  <span className={state === "disponible" ? "font-bold text-emerald-800" : "text-stone-500"}>{STATE_TEXT[state]}</span>
+                <li key={invite.id} className="grid gap-2.5 py-3.5 text-sm">
+                  <span className="flex flex-wrap items-center justify-between gap-3">
+                    <span>Emitida el {date(invite.issuedAt)}{state === "usada" ? ` · usada el ${date(invite.redeemedAt!)}` : ` · vence el ${date(invite.expiresAt)}`}</span>
+                    <span className={state === "disponible" ? "font-bold text-emerald-800" : "text-stone-500"}>{STATE_TEXT[state]}</span>
+                  </span>
+                  {state === "disponible" && invite.code ? <CopyLink code={invite.code} /> : null}
                 </li>
               );
             })}
