@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { assertSafeImageDimensions, detectImageMime, MAX_PHOTO_PIXELS } from "@/lib/listing-photo-validation";
 import type {
   IssuedSellerInvite, SellerAccess, SellerApplication, SellerApplicationPage, SellerApplicationStatus,
-  SellerDecision, SellerInvite, SellerResult,
+  SellerDecision, SellerInvite, SellerResult, WeeklyQueueEntry,
 } from "./contract";
 
 const bucket = "seller-applications";
@@ -97,6 +97,12 @@ export async function reviewSellerApplication(id: string, decision: "approved" |
 
 export async function getMySellerInvites(): Promise<SellerResult<SellerInvite[]>> {
   return sellerRpc("get_my_seller_invites");
+}
+
+export async function getWeeklyQueue(listingIds: string[]): Promise<SellerResult<WeeklyQueueEntry[]>> {
+  const parsed = z.array(z.uuid()).max(100).safeParse(listingIds);
+  if (!parsed.success) return { ok: false, code: "INVALID" };
+  return sellerRpc("get_weekly_queue", { target_ids: parsed.data });
 }
 
 export async function issueSellerInvites(): Promise<SellerResult<IssuedSellerInvite[]>> {
