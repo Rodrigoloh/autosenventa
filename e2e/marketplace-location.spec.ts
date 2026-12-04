@@ -11,8 +11,8 @@ test("municipal search and the catalog share a privacy-preserving radius", async
     expect(search.error).toBeNull();
     expect(search.data).toContainEqual({ id: "22014", name: "Querétaro", state: "Querétaro" });
     const inserted = await admin.from("listings").insert([
-      { owner_id: owner.id, title: title + " local", variant: title + " local", status: "published", municipality_id: "22014" },
-      { owner_id: owner.id, title: title + " far", variant: title + " far", status: "published", municipality_id: "02004" },
+      { owner_id: owner.id, title: title + " local", variant: title + " local", status: "published", municipality_id: "22014", transmission: "Manual" },
+      { owner_id: owner.id, title: title + " far", variant: title + " far", status: "published", municipality_id: "02004", transmission: "CVT" },
     ]).select("id");
     expect(inserted.error).toBeNull();
     ids.push(...(inserted.data ?? []).map(({ id }) => id));
@@ -26,6 +26,9 @@ test("municipal search and the catalog share a privacy-preserving radius", async
     expect(catalog.data).toMatchObject({ total: 1, distanceKm: { [ids[0]]: 0 } });
     expect(JSON.stringify(catalog.data)).not.toMatch(/"lat"|"lng"|"center"/);
     expect((await admin.rpc("get_marketplace_total", { filters })).data).toBe(1);
+    await page.goto("/autos?q=" + title + "&municipio=22014&radio=25&transmision=automatica");
+    await expect(page.locator("[data-listing-id]")).toHaveCount(0);
+    expect((await admin.rpc("get_marketplace_total", { filters: { ...filters, transmission: "automatica" } })).data).toBe(0);
   } finally {
     if (ids.length) expect((await admin.from("listings").delete().in("id", ids)).error).toBeNull();
     await deleteUsers(admin, [owner.id]);
