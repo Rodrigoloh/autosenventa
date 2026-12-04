@@ -1,0 +1,159 @@
+create schema profile_private;
+revoke all on schema profile_private from public, anon, authenticated;
+
+create table profile_private.details (
+  user_id uuid primary key references public.profiles on delete cascade,
+  bio text check (char_length(bio) between 1 and 280),
+  municipality_id text references marketplace_geo.municipalities(id),
+  instagram text check (instagram ~ '^[a-z0-9_][a-z0-9._]{0,29}$'
+    and instagram !~ '(\.\.|\.$)'),
+  avatar uuid,
+  cover uuid
+);
+create table profile_private.hidden (
+  user_id uuid references public.profiles on delete cascade,
+  field text check (field in ('avatar','cover','bio')),
+  primary key (user_id,field)
+);
+create table profile_private.moderation (
+  id bigint generated always as identity primary key,
+  user_id uuid references public.profiles on delete set null,
+  actor_id uuid references public.profiles on delete set null,
+  field text not null check (field in ('avatar','cover','bio')),
+  hidden boolean not null,
+  reason text not null check (char_length(reason) between 1 and 500),
+  created_at timestamptz not null default now()
+);
+alter table profile_private.details enable row level security;
+alter table profile_private.hidden enable row level security;
+alter table profile_private.moderation enable row level security;
+
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values ('profile-images','profile-images',false,4194304,array['image/webp']);
+
+create function profile_private.image_urls(username text,field text,sizes integer[])
+returns jsonb language sql immutable set search_path='' as $$
+  select jsonb_object_agg(size,'/media/profile/'||username||'/'||field||'/'||size||'.webp')
+  from unnest(sizes) size
+$$;
+
+create function public.get_public_profile_details(target_username text)
+returns jsonb language sql stable security definer set search_path='' as $$
+  select jsonb_build_object(
+    'username',p.username,'displayName',p.display_name,'memberSince',p.created_at,
+    'bio',case when bio_hidden.user_id is null then d.bio end,
+    'city',case when m.id is not null then jsonb_build_object('id',m.id,'label',m.name||', '||m.state) end,
+    'instagram',d.instagram,
+    'avatar',case when d.avatar is not null and avatar_hidden.user_id is null then
+      profile_private.image_urls(p.username,'avatar',array[96,192,400]) end,
+    'cover',case when d.cover is not null and cover_hidden.user_id is null then
+      profile_private.image_urls(p.username,'cover',array[1200,2400]) end,
+    'badges',case when public.get_founding_seller(p.username) then jsonb_build_array('founder') else '[]'::jsonb end,
+    'counts',jsonb_build_object('sold',null,'published',(
+      select count(*) from public.listings l where l.owner_id=p.id and l.status='published'
+        and l.deletion_started_at is null
+    )))
+  from public.profiles p left join profile_private.details d on d.user_id=p.id
+  left join marketplace_geo.municipalities m on m.id=d.municipality_id
+  left join profile_private.hidden bio_hidden on (bio_hidden.user_id,bio_hidden.field)=(p.id,'bio')
+  left join profile_private.hidden avatar_hidden on (avatar_hidden.user_id,avatar_hidden.field)=(p.id,'avatar')
+  left join profile_private.hidden cover_hidden on (cover_hidden.user_id,cover_hidden.field)=(p.id,'cover')
+  where p.username=lower(trim(target_username))
+$$;
+
+create function public.get_my_profile_details()
+returns jsonb language sql stable security definer set search_path='' as $$
+  select jsonb_build_object('bio',coalesce(d.bio,''),'cityId',d.municipality_id,'instagram',coalesce(d.instagram,''),
+    'hidden',coalesce((select jsonb_agg(h.field order by h.field) from profile_private.hidden h where h.user_id=p.id),'[]'::jsonb),
+    'hasAvatar',d.avatar is not null,'hasCover',d.cover is not null)
+  from public.profiles p left join profile_private.details d on d.user_id=p.id
+  where p.id=auth.uid()
+$$;
+
+create function public.update_my_profile_details(target_bio text,target_city text,target_instagram text)
+returns boolean language plpgsql security definer set search_path='' as $$
+declare actor uuid := auth.uid(); bio_value text := nullif(trim(target_bio),''); instagram_value text := nullif(trim(target_instagram),'');
+begin
+  if actor is null then raise insufficient_privilege; end if;
+  if char_length(bio_value)>280 or
+     (instagram_value is not null and (instagram_value !~ '^[a-z0-9_][a-z0-9._]{0,29}$' or instagram_value ~ '(\.\.|\.$)')) or
+     (target_city is not null and not exists(select 1 from marketplace_geo.municipalities where id=target_city)) then
+    return false;
+  end if;
+  insert into profile_private.details(user_id,bio,municipality_id,instagram)
+  values (actor,bio_value,target_city,instagram_value)
+  on conflict(user_id) do update set bio=excluded.bio,municipality_id=excluded.municipality_id,instagram=excluded.instagram;
+  return true;
+end $$;
+
+-- All variant paths are generated by the server from a version and an allowlisted size.
+create function public.get_visible_profile_media(target_username text,target_field text)
+returns table(owner_id uuid,version uuid)
+language sql stable security definer set search_path='' as $$
+  select d.user_id,case target_field when 'avatar' then d.avatar when 'cover' then d.cover end
+  from public.profiles p join profile_private.details d on d.user_id=p.id
+  where p.username=lower(trim(target_username)) and target_field in ('avatar','cover')
+    and not exists(select 1 from profile_private.hidden h where h.user_id=p.id and h.field=target_field)
+$$;
+
+create function public.get_profile_media_version(target_owner uuid,target_field text)
+returns uuid language sql stable security definer set search_path='' as $$
+  select case target_field when 'avatar' then avatar when 'cover' then cover end
+  from profile_private.details where user_id=target_owner
+$$;
+
+create function public.replace_profile_media_version(target_owner uuid,target_field text,expected uuid,replacement uuid)
+returns boolean language plpgsql security definer set search_path='' as $$
+declare before uuid;
+begin
+  if target_field not in ('avatar','cover') or target_field is null then return false; end if;
+  insert into profile_private.details(user_id) values(target_owner) on conflict do nothing;
+  select case target_field when 'avatar' then avatar else cover end into before
+    from profile_private.details where user_id=target_owner for update;
+  if before is distinct from expected then return false; end if;
+  if target_field='avatar' then
+    update profile_private.details set avatar=replacement where user_id=target_owner;
+  else
+    update profile_private.details set cover=replacement where user_id=target_owner;
+  end if;
+  return true;
+end $$;
+
+create function public.consume_profile_upload(target_owner uuid)
+returns boolean language sql volatile security definer set search_path='' as $$
+  select seller_access_private.consume('profile-upload',target_owner::text,8,3600)
+$$;
+
+create function public.moderate_profile_field(target_username text,target_field text,target_hidden boolean,target_reason text)
+returns text language plpgsql security definer set search_path='' as $$
+declare actor uuid := auth.uid(); target uuid; reason text := nullif(trim(target_reason),'');
+begin
+  if actor is null then return 'AUTH_REQUIRED'; end if;
+  if not public.is_staff() then return 'FORBIDDEN'; end if;
+  if target_field not in ('avatar','cover','bio') or target_field is null or target_hidden is null
+    or reason is null or char_length(reason)>500 then return 'INVALID'; end if;
+  select p.id into target from public.profiles p where p.username=lower(trim(target_username)) for update;
+  if target is null then return 'NOT_FOUND'; end if;
+  if target_hidden then
+    insert into profile_private.hidden(user_id,field) values(target,target_field) on conflict do nothing;
+  else
+    delete from profile_private.hidden where user_id=target and field=target_field;
+  end if;
+  if found then
+    insert into profile_private.moderation(user_id,actor_id,field,hidden,reason)
+    values(target,actor,target_field,target_hidden,reason);
+  end if;
+  return 'OK';
+end $$;
+
+revoke all on all functions in schema profile_private from public, anon, authenticated;
+revoke all on function public.get_public_profile_details(text),public.get_my_profile_details(),
+  public.update_my_profile_details(text,text,text),public.moderate_profile_field(text,text,boolean,text),
+  public.get_visible_profile_media(text,text),public.get_profile_media_version(uuid,text),
+  public.replace_profile_media_version(uuid,text,uuid,uuid),public.consume_profile_upload(uuid)
+from public,anon,authenticated;
+grant execute on function public.get_public_profile_details(text) to anon,authenticated,service_role;
+grant execute on function public.get_my_profile_details(),public.update_my_profile_details(text,text,text),
+  public.moderate_profile_field(text,text,boolean,text) to authenticated;
+grant execute on function public.get_visible_profile_media(text,text),public.get_profile_media_version(uuid,text),
+  public.replace_profile_media_version(uuid,text,uuid,uuid),public.consume_profile_upload(uuid) to service_role;
