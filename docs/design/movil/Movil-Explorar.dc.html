@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>DRVN móvil, explorar con filtros</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+.s{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400}
+.m{font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:0.1em;font-variant-numeric:tabular-nums}
+.lab{font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:0.1em;font-size:10px;color:#8C857A;margin:0 0 10px}
+.chip{height:36px;padding:0 14px;border-radius:18px;border:1px solid #3A3732;display:inline-flex;align-items:center;font-size:14px;white-space:nowrap;background:none;color:#ECE6DA;font-family:'Inter Tight',sans-serif}
+.on{background:#ECE6DA;color:#12110F;border-color:#ECE6DA}
+.sec{padding:16px 0;border-bottom:1px solid #2A2824}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#12110F;color:#ECE6DA;font-family:'Inter Tight',sans-serif;font-size:16px;line-height:1.45">
+
+<div aria-hidden="true">
+<div style="padding:12px 16px 0;display:flex;align-items:baseline;justify-content:space-between">
+<h1 style="margin:0;font-weight:300;font-size:34px;letter-spacing:-0.045em">Roadsters</h1>
+<span class="m" style="font-size:10px;color:#8C857A">23 autos</span>
+</div>
+<div style="padding:12px 16px 0;display:flex;gap:6px">
+<span class="chip on">Roadsters ×</span><span class="chip">Manual ×</span>
+<span style="margin-left:auto;display:flex;gap:4px;border:1px solid #3A3732;border-radius:18px;padding:3px">
+<span style="width:30px;height:28px;border-radius:14px;background:#2A2824"></span><span style="width:30px;height:28px;border-radius:14px"></span></span>
+</div>
+<div style="padding:14px 16px 0;display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:12px">
+<div><div style="height:130px;border-radius:10px;background:#24221E"></div><div style="font-size:14px;margin-top:6px">Mazda MX-5 <span class="s" style="color:#B8B0A3">2012</span></div><div style="font-size:13px;color:#B8B0A3">$220,000</div></div>
+<div><div style="height:130px;border-radius:10px;background:#2A2824"></div><div style="font-size:14px;margin-top:6px">Mercedes 380 SL <span class="s" style="color:#B8B0A3">1984</span></div><div style="font-size:13px;color:#B8B0A3">$520,000</div></div>
+</div>
+</div>
+
+<div style="position:absolute;inset:0;background:rgba(0,0,0,0.55)"></div>
+
+<section role="dialog" aria-label="Filtros" style="position:absolute;left:0;right:0;bottom:0;height:690px;background:#1C1A17;border-radius:20px 20px 0 0;display:flex;flex-direction:column">
+<div style="display:flex;justify-content:center;padding:10px 0 4px"><span style="width:40px;height:4px;border-radius:2px;background:#4A4640"></span></div>
+<div style="display:flex;align-items:center;justify-content:space-between;padding:4px 20px 8px">
+<h2 style="margin:0;font-weight:300;font-size:28px;letter-spacing:-0.04em">Filtros</h2>
+<button aria-label="Cerrar filtros" style="width:40px;height:40px;border-radius:50%;border:0;background:#2A2824;display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ECE6DA" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+
+<div style="flex:1;overflow:hidden;padding:0 20px">
+<div class="sec">
+<div style="display:flex;justify-content:space-between"><div class="lab">Precio</div><div style="font-size:14px;font-variant-numeric:tabular-nums">$150,000 – $400,000</div></div>
+<div style="position:relative;height:28px;margin-top:4px" aria-hidden="true">
+<div style="position:absolute;left:0;right:0;top:13px;height:2px;background:#3A3732"></div>
+<div style="position:absolute;left:22%;right:30%;top:13px;height:2px;background:#ECE6DA"></div>
+<span style="position:absolute;left:22%;top:3px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#ECE6DA"></span>
+<span style="position:absolute;left:70%;top:3px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#ECE6DA"></span>
+</div>
+</div>
+
+<div class="sec">
+<div class="lab">Transmisión</div>
+<div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:4px;background:#12110F;border-radius:22px;padding:4px">
+<button style="height:38px;border:0;border-radius:19px;background:none;color:#B8B0A3;font:15px 'Inter Tight',sans-serif">Todas</button>
+<button aria-pressed="true" style="height:38px;border:0;border-radius:19px;background:#ECE6DA;color:#12110F;font:500 15px 'Inter Tight',sans-serif">Manual</button>
+<button style="height:38px;border:0;border-radius:19px;background:none;color:#B8B0A3;font:15px 'Inter Tight',sans-serif">Automática</button>
+</div>
+</div>
+
+<div class="sec">
+<div class="lab">Estilo</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap">
+<button class="chip on">Roadsters</button><button class="chip">JDM</button><button class="chip">Alemanes</button><button class="chip">Pickups</button><button class="chip">Proyectos</button>
+</div>
+</div>
+
+<div class="sec">
+<div class="lab">Época</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap">
+<button class="chip">70s</button><button class="chip on">80s</button><button class="chip on">90s</button><button class="chip">2000s</button><button class="chip">2010+</button>
+</div>
+</div>
+
+<div class="sec" style="border-bottom:0">
+<div class="lab">Ubicación</div>
+<button style="width:100%;height:46px;border-radius:12px;border:1px solid #3A3732;background:none;color:#ECE6DA;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font:15px 'Inter Tight',sans-serif">Cerca de Monterrey · 100 km <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B8B0A3" stroke-width="1.6" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+</div>
+</div>
+
+<div style="display:flex;align-items:center;gap:12px;padding:12px 20px 26px;border-top:1px solid #2A2824">
+<button style="height:50px;padding:0 6px;border:0;background:none;color:#B8B0A3;font:15px 'Inter Tight',sans-serif;text-decoration:underline;text-underline-offset:4px">Limpiar</button>
+<button style="flex:1;height:50px;border-radius:25px;border:0;background:#ECE6DA;color:#12110F;font:500 16px 'Inter Tight',sans-serif">Ver 8 autos</button>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
