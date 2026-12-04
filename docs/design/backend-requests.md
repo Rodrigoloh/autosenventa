@@ -31,11 +31,12 @@ Las formas propuestas son un punto de partida; Codex define el esquema y los per
 | BR-18 | Sugerencias de marcas y modelos | P2 | Web móvil | Aprobada; depende de BR-17 |
 | BR-19 | Auto de la semana y Destacados | P2 | Web móvil | Manual aprobada, ampliación propuesta |
 | BR-20 | Flujo de venta y visibilidad de anuncios vendidos | P2 | Web móvil | Pendiente de definir |
-| BR-21 | Motor con cilindros, desplazamiento y aspiración | P2 | Ficha y edición | Propuesta |
+| BR-21 | Motor con cilindros, desplazamiento y aspiración | P2 | Ficha y edición | Absorbida por BR-26 |
 | BR-22 | Transferencia de propiedad | P2 | Cuenta y bitácora | Propuesta |
 | BR-23 | Ubicación con radio | P2 | Catálogo y Explorar | Propuesta |
 | BR-24 | Acceso por invitación para vendedores | P2 | Lanzamiento controlado | Propuesta |
 | BR-25 | Perfil público enriquecido | P2 | Perfil y cuenta | Propuesta |
+| BR-26 | Ficha técnica estructurada | P2 | Ficha, edición y catálogo | Propuesta |
 
 ## BR-00. Datos de ejemplo y acceso a la pila aislada
 
@@ -481,6 +482,8 @@ Al marcar un auto como vendido, usar un estado `sold` o una transición que lo s
 
 ## BR-21. Motor con cilindros, desplazamiento y aspiración
 
+El alcance vigente se presenta en BR-26, que absorbe esta propuesta.
+
 - Proponer tres campos opcionales de la ficha: número entero de cilindros, desplazamiento entero en cm³ y aspiración normalizada (natural, turbo, supercargada, turbo y supercargador, u otra). Dejar `null` cuando no aplique o el propietario no lo haya declarado. Mantener `engine` como texto libre para detalles y vehículos rotativos, eléctricos o con configuraciones que no encajen en esos campos.
 - Contrato propuesto para edición, detalle público y revisión staff: `engineCylinders: number | null`, `engineDisplacementCc: number | null`, `engineAspiration: "naturally_aspirated" | "turbocharged" | "supercharged" | "twincharged" | "other" | null`. La UI puede mostrar litros a partir de cm³. Conserva la ficha pública existente y añade campos opcionales; el catálogo no necesita este cambio hasta que haya un filtro aprobado.
 - Migración de datos propuesta: añadir columnas nulas y hacer primero un inventario de `engine`. Preparar un backfill idempotente que sólo llene campos vacíos a partir de valores explícitos y unívocos, por ejemplo `V6`, `1,598 cm³` o `turbo`. No inferir especificaciones a partir de marca, modelo o año. Dejar textos ambiguos para revisión y conservar `engine` intacto. Medir filas reconocidas, ambiguas y sin dato antes de aplicar.
@@ -596,3 +599,28 @@ declare function moderatePublicProfile(
 ### Migración y verificación propuestas
 
 Agregar los campos nulos, el vínculo al catálogo de municipios, las referencias de medios y la auditoría privada. Mantener la proyección existente durante la transición y mover la página al nuevo lector sin cambiar su URL. Probar RLS de escritura entre cuentas, anonimato de la proyección, variantes y eliminación de EXIF/GPS, reemplazo fallido, edición concurrente, ocultación persistente tras reemplazar, caducidad de firmas y compatibilidad con perfiles existentes. La interfaz y la implementación quedan pendientes de aprobación.
+
+## BR-26. Ficha técnica estructurada
+
+Propuesta P2. Absorbe BR-21 y conserva el contenido ya capturado mientras se incorporan los campos estructurados. Separa la ficha técnica declarada por el vendedor de los documentos privados de BR-09.
+
+| Grupo | Datos propuestos |
+| --- | --- |
+| Motor | Cilindros, configuración `L`, `V`, bóxer, rotativo o eléctrico, desplazamiento en litros, aspiración y hp declarados. El texto público se deriva, por ejemplo «6.6 L V12 biturbo». En un eléctrico, cilindros, litros y aspiración quedan vacíos. En un rotativo, los rotores no se guardan como cilindros. |
+| Tren motriz | Tracción trasera, delantera, integral o 4×4. Transmisión con tipo normalizado y número opcional de velocidades. CVT y motores eléctricos pueden dejar el número vacío. |
+| Odómetro | Lectura declarada y unidad, km o millas. La UI presenta la lectura y unidad originales. Una distancia normalizada en kilómetros sirve al orden del catálogo con una sola regla de conversión. |
+| Situación legal | Tipo de factura original, refactura o carta factura. Origen nacional, importado legalizado o regularizado. Entidad de emplacado y tenencias al corriente como valor sí/no/desconocido. Son declaraciones, con texto de contexto opcional y una revisión de sus etiquetas con el equipo legal. |
+| Acabado y uso | Colores exterior e interior, material interior, volante izquierdo o derecho, número declarado de dueños y tipo de vendedor particular o profesional. El tipo de vendedor es un dato declarativo, distinto del rol o la insignia de fundador. |
+
+### Migración y compatibilidad
+
+1. Agregar valores opcionales con restricciones de dominio en la ficha técnica y situación legal. Guardar las unidades y los valores normalizados por separado. Reutilizar `knownOwnerCount` cuando sea inequívoco y un valor nulo cuando el historial informe un rango o se desconozca.
+2. Antes del backfill, inventariar valores históricos de motor, tracción, transmisión, kilometraje, facturas y origen. Migrar sólo correspondencias inequívocas. La distancia en `mileage_km` ya declarada en km se puede copiar a lectura + unidad km. Una mención de millas sin cifra verificable queda para revisión. Los textos legales y de motor sin equivalencia se conservan y se muestran donde corresponda hasta que el titular o staff los complete.
+3. Mantener las firmas de las consultas actuales. `PublicListingSummary.engine` conserva el texto legado cuando falten datos para derivarlo. El detalle añade un objeto `specs` con valores opcionales y `engineLabel`, calculado por un único formateador. La proyección pública sigue mostrando únicamente `vinMasked`, sin VIN completo, placas, números de documentos ni enlaces a archivos privados. Los datos de respaldo de BR-09 quedan sujetos a su definición legal.
+4. El guardado de la ficha valida las combinaciones de campos y actualiza toda la sección en la transacción actual. Los cambios que necesiten revisión conservan el flujo de staff. La migración debe ser aditiva y reejecutable en local; liberar en staging con respaldo y dry-run después de validar los lectores de la versión publicada.
+
+### Filtros y validación
+
+Extender el mismo predicado de BR-17 con tracción, transmisión (aprovechar `transmission` actual), origen y factura. Usar una lista de claves canónicas compartida entre filtros y facetas. Si un campo está vacío, cuenta en el total general, se excluye al filtrar por ese campo y queda fuera de su propia faceta. El número de velocidades se muestra en ficha, con el tipo de transmisión como filtro inicial.
+
+Probar paridad entre catálogo, total y facetas; conversión consistente entre millas y kilómetros; motores eléctricos y rotativos; perfiles históricos con campos parciales; y ausencia de VIN completo o información documental reservada en las lecturas públicas. La decisión pendiente es el diccionario inicial de equivalencias históricas y las etiquetas legales antes del backfill.
