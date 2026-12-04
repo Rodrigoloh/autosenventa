@@ -3,7 +3,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { ArrowRight } from "lucide-react";
 import type { ExploreTab } from "@/components/home-mobile/explore-levels";
 import { focusRing } from "@/components/ui/styles";
 import { cn } from "@/lib/utils";
@@ -67,9 +66,6 @@ export function ExploreGrid({ tabs }: { tabs: ExploreTab[] }) {
             ))}
           </ul>
         ) : null}
-        <Link href="/autos" className={cn("mt-7 inline-flex items-center gap-2 text-cuerpo text-arena hover:text-hueso", focusRing)}>
-          Ver todo el inventario <ArrowRight className="size-4 stroke-[1.6] text-acento" aria-hidden="true" />
-        </Link>
       </div>
     </section>
   );
