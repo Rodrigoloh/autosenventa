@@ -12,7 +12,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
 import { ExploreLevels } from "@/components/home-mobile/explore-levels";
-import { getExploreCountsMock } from "@/lib/explore-counts.mock";
+import { mockExploreCounts } from "@/lib/explore-counts";
 import { ContactDemo, DialogDemo, PendingDemo, TabsDemo, ToastDemo } from "./demos";
 import { CardSpecimens, DetailSpecimens, EditorialCardSpecimen, InventorySpecimen } from "./specimens";
 
@@ -236,7 +236,7 @@ export default function DesignSystemPage() {
 
 /** Tokens por nivel y Explorar con el adaptador simulado de BR-17. */
 async function LevelsDemo() {
-  const counts = await getExploreCountsMock({});
+  const counts = await mockExploreCounts.getExploreCounts({});
   const tab = (key: "estilo" | "presupuesto" | "epoca", label: string, facet: "style" | "budget" | "era") => ({ key, label, rows: counts[facet].filter((row) => row.count).map((row) => ({ ...row, href: `/autos?${key}=${encodeURIComponent(row.key)}`, photo: null })) });
   return <div className="grid gap-6 lg:grid-cols-[1fr_24.375rem]">
     <ul className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">{([["semana", "Auto de la semana"], ["destacados", "Destacados"], ["explorar", "Explorar"]] as const).map(([nivel, label]) => (

@@ -1,3 +1,4 @@
+import type { ExploreCounts } from "@/lib/explore-counts";
 import { BODY_STYLES } from "@/lib/listing-validation";
 
 /**
@@ -6,21 +7,26 @@ import { BODY_STYLES } from "@/lib/listing-validation";
  * rango de esa faceta y queda fuera si esa faceta está filtrada.
  */
 
+// Mismas claves, etiquetas y límites que @/lib/marketplace-filters (backend/br-17 @ 28c6d75).
+// null = sin límite. Al integrar BR-17, este bloque se reemplaza por el import directo.
 export const BUDGET_RANGES = [
-  { key: "menos-250k", label: "Menos de $250 mil", min: 0, max: 250_000 },
-  { key: "250k-500k", label: "$250 a $500 mil", min: 250_000, max: 500_000 },
-  { key: "500k-1m", label: "$500 mil a $1 millón", min: 500_000, max: 1_000_000 },
-  { key: "1m-2m", label: "$1 a $2 millones", min: 1_000_000, max: 2_000_000 },
-  { key: "mas-2m", label: "Más de $2 millones", min: 2_000_000, max: Infinity },
+  { key: "under-250k", label: "Menos de $250 mil", min: null, max: 250_000 },
+  { key: "250k-500k", label: "$250–500 mil", min: 250_000, max: 500_000 },
+  { key: "500k-1m", label: "$500 mil–1 millón", min: 500_000, max: 1_000_000 },
+  { key: "1m-2m", label: "$1–2 millones", min: 1_000_000, max: 2_000_000 },
+  { key: "2m-plus", label: "$2 millones o más", min: 2_000_000, max: null },
 ] as const;
 
 export const ERA_RANGES = [
-  { key: "hasta-1979", label: "Hasta 1979", min: -Infinity, max: 1980 },
-  { key: "80s", label: "Años 80", min: 1980, max: 1990 },
-  { key: "90s", label: "Años 90", min: 1990, max: 2000 },
-  { key: "2000s", label: "Años 2000", min: 2000, max: 2010 },
-  { key: "2010-en-adelante", label: "2010 en adelante", min: 2010, max: Infinity },
+  { key: "through-1979", label: "Hasta 1979", min: null, max: 1980 },
+  { key: "1980s", label: "1980–89", min: 1980, max: 1990 },
+  { key: "1990s", label: "1990–99", min: 1990, max: 2000 },
+  { key: "2000s", label: "2000–09", min: 2000, max: 2010 },
+  { key: "2010-plus", label: "2010 en adelante", min: 2010, max: null },
 ] as const;
+
+const inRange = (value: number, range: { min: number | null; max: number | null }) =>
+  (range.min === null || value >= range.min) && (range.max === null || value < range.max);
 
 export const STYLE_OPTIONS = BODY_STYLES.map((style) => ({ key: style, label: style }));
 
@@ -28,10 +34,7 @@ export type BudgetKey = (typeof BUDGET_RANGES)[number]["key"];
 export type EraKey = (typeof ERA_RANGES)[number]["key"];
 
 export type ExploreFilters = { style?: string; budget?: string; era?: string; brand?: string };
-export type FacetCount = { key: string; label: string; count: number };
-export type ExploreCounts = { style: FacetCount[]; budget: FacetCount[]; era: FacetCount[]; brand: FacetCount[] };
-/** Contrato de BR-17. Hoy lo resuelve `countExplore` en memoria; después, Codex en PostgreSQL. */
-export type GetExploreCounts = (filters: ExploreFilters) => Promise<ExploreCounts>;
+export type { ExploreCounts, FacetCount } from "@/lib/explore-counts";
 
 /** Lo mínimo que necesita un anuncio para entrar en las facetas. */
 export type ExploreItem = { priceMxn: number | string | null; year: number | null; bodyStyle: string | null; brandName: string | null };
@@ -41,12 +44,12 @@ type Facet = keyof ExploreFilters;
 export function budgetKey(price: number | string | null): BudgetKey | null {
   const value = price === null || price === "" ? NaN : Number(price);
   if (!Number.isFinite(value) || value < 0) return null;
-  return BUDGET_RANGES.find((range) => value >= range.min && value < range.max)?.key ?? null;
+  return BUDGET_RANGES.find((range) => inRange(value, range))?.key ?? null;
 }
 
 export function eraKey(year: number | null): EraKey | null {
   if (year === null || !Number.isInteger(year)) return null;
-  return ERA_RANGES.find((range) => year >= range.min && year < range.max)?.key ?? null;
+  return ERA_RANGES.find((range) => inRange(year, range))?.key ?? null;
 }
 
 function valueOf(item: ExploreItem, facet: Facet): string | null {
