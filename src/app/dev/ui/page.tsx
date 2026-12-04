@@ -16,6 +16,7 @@ import { ExploreLevels } from "@/components/home-mobile/explore-levels";
 import { mockExploreCounts } from "@/lib/explore-counts";
 import { ContactDemo, DialogDemo, PendingDemo, TabsDemo, ToastDemo } from "./demos";
 import { SearchDemo } from "./search-demo";
+import { ContentStatus } from "./content-status";
 import { CardSpecimens, DetailSpecimens, EditorialCardSpecimen, InventorySpecimen } from "./specimens";
 
 // Se evalúa en cada solicitud: una vista previa promovida a Production no debe conservar la página.
@@ -231,6 +232,8 @@ export default function DesignSystemPage() {
         <Section id="contacto" title="Contacto con el vendedor (BR-01, simulado)"><ContactDemo /></Section>
 
         <Section id="buscador" title="Buscador del header (sugerencias de BR-18 simuladas)"><SearchDemo /></Section>
+
+        <Section id="contenido" title="Contenido de las páginas informativas"><ContentStatus /></Section>
 
         <p className="border-t border-linea pt-6 text-nota text-tabaco">Esta página solo existe en desarrollo.</p>
       </div>
