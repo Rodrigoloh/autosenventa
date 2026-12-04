@@ -51,7 +51,7 @@ test.describe("Auth real mediante navegador y Mailpit", () => {
 
   test("confirmación PKCE establece sesión y rechaza next externo", async ({ page, context }) => {
     await context.addCookies(browserCookies);
-    await page.goto(await mailpitLinkFor(email));
+    await page.goto(await mailpitLinkFor(email, "signup"));
     await expect(page).toHaveURL(`${e2eEnv.appUrl}/cuenta`);
     await expect(page.getByRole("heading", { name: /^Hola/ })).toBeVisible();
 
@@ -100,7 +100,7 @@ test.describe("Auth real mediante navegador y Mailpit", () => {
     await page.getByRole("button", { name: "Enviar enlace" }).click();
     await expect(page.getByRole("status")).toHaveText("Si la cuenta existe, enviamos un enlace de recuperación.");
 
-    await page.goto(await mailpitLinkFor(email));
+    await page.goto(await mailpitLinkFor(email, "recovery"));
     await expect(page).toHaveURL(`${e2eEnv.appUrl}/actualizar-password`);
     await page.getByLabel("Contraseña").fill(newPassword);
     await page.getByRole("button", { name: "Guardar contraseña" }).click();
