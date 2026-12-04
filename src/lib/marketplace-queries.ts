@@ -6,12 +6,15 @@ import { BODY_STYLES } from "@/lib/listing-validation";
 import {
   BUDGET_RANGES, ERA_RANGES, type ExploreCounts, type MarketplaceFilterInput, type MarketplaceFilters, type Suggestion,
 } from "@/lib/marketplace-filters";
+import { marketplaceLocationSchema } from "@/lib/marketplace-location";
 import { getPublishedListings } from "@/lib/public-marketplace";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 function databaseFilters(input: MarketplaceFilterInput) {
   const clean = (value: unknown) => typeof value === "string" ? value.trim().slice(0, 80).toLocaleLowerCase("es-MX") : "";
+  const location = input?.location === undefined ? undefined : marketplaceLocationSchema.parse(input.location);
   return {
+    ...(location ? { location } : {}),
     q: clean(input?.q),
     brand: clean(input?.brand),
     model: clean(input?.model),
@@ -27,6 +30,7 @@ const pageSchema = z.object({
   ids: z.array(z.uuid()),
   brands: z.array(z.string()),
   models: z.array(z.string()),
+  distanceKm: z.record(z.uuid(), z.number().int().nonnegative()).default({}),
 });
 
 export async function getMarketplacePage(filters: MarketplaceFilters, pageSize = 12) {
@@ -38,11 +42,11 @@ export async function getMarketplacePage(filters: MarketplaceFilters, pageSize =
     page_size: pageSize,
   });
   if (error) throw new Error("No pudimos consultar el catálogo público.");
-  const { ids, ...page } = pageSchema.parse(data);
+  const { ids, distanceKm, ...page } = pageSchema.parse(data);
   const listings = new Map((await getPublishedListings(ids)).map((listing) => [listing.id, listing]));
   const items = ids.flatMap((id) => {
     const listing = listings.get(id);
-    return listing ? [listing] : [];
+    return listing ? [{ ...listing, distanceKm: distanceKm[id] ?? null }] : [];
   });
   return { ...page, items, pageCount: Math.max(1, Math.ceil(page.total / pageSize)) };
 }
@@ -82,6 +86,8 @@ async function readMarketplaceRevision(): Promise<string | null> {
 
 export async function readExploreCounts(filters: MarketplaceFilterInput): Promise<ExploreCounts> {
   const normalized = databaseFilters(filters);
+  if (normalized.location && "lat" in normalized.location) return readFacets(normalized);
+
   const revision = await readMarketplaceRevision();
   return revision === null ? readFacets(normalized) : cachedFacets(normalized, revision);
 }
