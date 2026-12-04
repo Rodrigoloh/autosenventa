@@ -255,6 +255,10 @@ otp_expiry = 3600
 subject = "Restablece tu contraseña de DRVN"
 content_path = "./supabase/templates/recovery.html"
 
+[auth.email.template.email_change]
+subject = "Confirma el cambio de correo en DRVN"
+content_path = "./supabase/templates/email-change.html"
+
 # [auth.email.template.invite]
 # subject = "You have been invited"
 # content_path = "./supabase/templates/invite.html"
