@@ -26,6 +26,9 @@ Las formas propuestas son un punto de partida; Codex define el esquema y los per
 | BR-13 | Número público de anuncio | — | — | **Descartada por ahora; no implementar** |
 | BR-14 | Cita del propietario | P2 | 2B y 4B | **Aprobada** |
 | BR-15 | Fecha y color en los datos públicos | P2 | 2A y 2B | Nueva |
+| BR-16 | Guardados de anuncios | P1 | Web móvil | Aprobada |
+| BR-17 | Conteos facetados y total en vivo | P1 | Web móvil | Aprobada; implementar con BR-08 |
+| BR-18 | Sugerencias de marcas y modelos | P2 | Web móvil | Aprobada; depende de BR-17 |
 
 ## BR-00. Datos de ejemplo y acceso a la pila aislada
 
@@ -381,3 +384,30 @@ Se revisó el contrato y los tipos con commit, además de las políticas de lect
 **Forma propuesta:** agregar `published_at` a `get_public_listing`, y `exteriorColor` al catálogo (BR-08) y al perfil (BR-06). El color ya existe en la base y en el detalle público. El catálogo ya incluye la fecha de publicación.
 
 **Condiciones:** confirmar si la fecha se conserva al pausar y reanudar un anuncio. Si un dato no está disponible, la UI lo omite.
+
+## Backend de la web móvil
+
+Orden aprobado: BR-16 → BR-08 y BR-17 juntos → BR-18. La base de estas solicitudes es `1053aed`. Cada entrega tendrá su propia rama, contrato TypeScript y pruebas SQL y E2E. La entrega conjunta de catálogo y conteos va en una rama de BR-08 y BR-17. Staging requiere aprobación explícita, respaldo y dry-run antes de aplicar migraciones. Avisar antes de resetear la base compartida.
+
+## BR-16. Guardados de anuncios
+
+- Tabla con clave única por usuario y anuncio. La RLS permite leer y modificar las filas propias. El usuario se obtiene de la sesión.
+- `setSaved(listingId, saved: boolean)` es idempotente y devuelve el estado resultante. Si falta sesión devuelve el error tipado `AUTH_REQUIRED`, que abre el sheet de login.
+- `listSaved` pagina por cursor estable de fecha de guardado e ID. Devuelve los anuncios visibles y `hiddenCount`, el total de guardados no disponibles, independiente de la página. Los pausados o vendidos se ocultan y conservan la fila.
+- Catálogo y detalle agregan `isSaved` al resultado de sesión. Consultar por lote en catálogo. Los datos de sesión se fusionan después de leer la caché pública o se sirven en una respuesta privada `no-store`. La proyección cacheada pública omite el campo.
+- Pruebas SQL de privacidad entre usuarios y acceso anónimo. E2E de "guardar" repetido, quitar, paginar, ocultar por estado y verificar que un visitante anónimo jamás reciba `isSaved: true`, incluso después de una visita autenticada al mismo anuncio.
+
+## BR-17. Conteos facetados y total en vivo
+
+- BR-08 lleva el filtrado y la paginación del catálogo a PostgreSQL. La consulta del catálogo y «Ver N autos» comparten filtros normalizados y reglas de visibilidad. Conservar los parámetros y el orden del catálogo.
+- Cada conteo facetado aplica todos los filtros activos excepto el de su propia faceta. Las facetas son estilo, presupuesto, época y marca. Cachear por filtros normalizados y sin datos de sesión. Usar TTL corto e invalidar al cambiar la disponibilidad pública, los datos de comparación o la taxonomía.
+- Presupuesto MXN: menos de 250,000; [250,000, 500,000); [500,000, 1,000,000); [1,000,000, 2,000,000); [2,000,000, sin máximo). El importe exacto de 2,000,000 cae en el último rango por la regla de límite inferior inclusivo y superior exclusivo.
+- Época por año modelo: hasta 1979; 1980–1989; 1990–1999; 2000–2009; 2010 en adelante.
+- Usar las marcas del catálogo y `BODY_STYLES`, el enum de validación existente en la app: Coupé, Sedán, Convertible, Hatchback, SUV, Pickup, Vagoneta y Otro. PostgreSQL guarda `body_style` como texto. Revisar los valores históricos antes de implementar y consultar a Diseño si alguno necesita mapeo.
+- Sin filtro sobre un campo, un anuncio que carezca de él cuenta en el total y en las demás facetas. No suma a ningún rango de ese campo y no se crea «Sin dato». Con un filtro activo sobre ese campo, queda excluido.
+- Definir los rangos una sola vez en un módulo compartido por catálogo, conteos y frontend. Probar paridad en los límites exactos de precio y año, datos faltantes y combinaciones de facetas.
+
+## BR-18. Sugerencias de marcas y modelos
+
+- Reutilizar la visibilidad pública de BR-17. Buscar por prefijo normalizando acentos y mayúsculas y devolver hasta ocho resultados, primero marcas y luego modelos con su marca. Cada resultado incluye identificador estable y etiqueta.
+- La respuesta es pública y cacheable. Probar acentos, orden y límite, modelos homónimos de distintas marcas y que una sugerencia desaparezca al retirar su último anuncio visible.
