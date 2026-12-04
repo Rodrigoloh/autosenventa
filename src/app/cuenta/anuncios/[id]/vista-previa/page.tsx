@@ -9,6 +9,12 @@ import { getPrivateListingPhotos } from "@/lib/listing-media";
 import { EDITABLE_LISTING_STATUSES } from "@/lib/listing-validation";
 import { createClient } from "@/lib/supabase/server";
 import type { ListingStatus } from "@/lib/constants";
+import { siteConfig } from "@/lib/site-config";
+
+/** Aviso al vendedor mientras su anuncio está en revisión. La parte del correo depende de que existan esos avisos. */
+const REVIEW_NOTICE = siteConfig.features.reviewEmails
+  ? "Lo estamos revisando. Te avisamos por correo cuando esté publicado o si hace falta algún cambio."
+  : "Lo estamos revisando.";
 
 export const dynamic = "force-dynamic";
 
@@ -56,7 +62,7 @@ export default async function ListingPreviewPage({ params }: { params: Promise<{
   return (
     <article>
       {listing.status === "published" ? <div className="border-2 border-emerald-700 bg-emerald-50 p-4 text-sm font-bold text-emerald-950" role="status">Publicado. {publicationEvent?.action === "resumed" ? "Tu anuncio está nuevamente visible en el marketplace." : "Tu anuncio ya está visible en el marketplace."} <Link href={`/autos/${id}`} className="ml-2 underline">Ver publicación</Link></div> : <div className="border-2 border-amber-600 bg-amber-50 p-4 text-sm font-bold text-amber-950" role="note">Vista previa privada. Este anuncio todavía no está publicado.</div>}
-      {listing.status === "submitted" || (listing.status === "in_review" && publicationEvent?.action !== "returned_to_review") ? <div className="mt-4 border border-emerald-700 bg-emerald-50 p-4 text-sm font-bold text-emerald-900">{listing.status === "submitted" ? "Enviado a revisión" : "En revisión"}{listing.submitted_at ? ` · ${formatDate(listing.submitted_at)}` : ""}</div> : null}
+      {listing.status === "submitted" || (listing.status === "in_review" && publicationEvent?.action !== "returned_to_review") ? <div className="mt-4 border border-emerald-700 bg-emerald-50 p-4 text-sm font-bold text-emerald-900">{listing.status === "submitted" ? "Enviado a revisión" : "En revisión"}{listing.submitted_at ? ` · ${formatDate(listing.submitted_at)}` : ""}<p className="mt-1 font-normal">{REVIEW_NOTICE}</p></div> : null}
       {listing.status === "paused" ? <section className="mt-4 border border-amber-800 bg-amber-50 p-4 text-amber-950"><p className="text-sm font-bold uppercase tracking-wide">Publicación pausada</p><h2 className="mt-1 font-black">Tu anuncio no está visible actualmente.</h2>{publicationEvent?.reason ? <p className="mt-2 whitespace-pre-wrap">{publicationEvent.reason}</p> : null}{publicationEvent?.created_at ? <p className="mt-2 text-sm">Fecha: {formatDate(publicationEvent.created_at)}</p> : null}</section> : null}
       {listing.status === "in_review" && publicationEvent?.action === "returned_to_review" ? <section className="mt-4 border border-blue-800 bg-blue-50 p-4 text-blue-950"><p className="text-sm font-bold uppercase tracking-wide">En revisión</p><h2 className="mt-1 font-black">Tu anuncio regresó a revisión.</h2><p className="mt-1 text-sm">El equipo está revisando nuevamente la publicación.</p>{publicationEvent.reason ? <p className="mt-2 whitespace-pre-wrap">{publicationEvent.reason}</p> : null}<p className="mt-2 text-sm">Fecha: {formatDate(publicationEvent.created_at)}</p></section> : null}
       {listing.status === "changes_requested" ? (

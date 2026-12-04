@@ -42,7 +42,7 @@ export default async function ListingsPage() {
   for (const event of (eventsData ?? []) as PostPublicationEvent[]) {
     if (!latestEvents.has(event.listing_id)) latestEvents.set(event.listing_id, event);
   }
-  if (!listings.length) return <EmptyState title="Mis anuncios" description="Todavía no has creado ningún anuncio." href="/cuenta/anuncios/nuevo" action="Crear anuncio" />;
+  if (!listings.length) return <EmptyState title="Tu primer anuncio empieza aquí." description="Ten tus fotos a la mano; toma unos 20 minutos." href="/cuenta/anuncios/nuevo" action="Publicar mi auto" />;
 
   return (
     <section>

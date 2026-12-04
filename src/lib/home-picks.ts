@@ -1,0 +1,54 @@
+import type { PublicListingSummary } from "@/lib/public-marketplace";
+
+export const PREMIUM_COUNT = 4;
+export const FEATURED_MAX = 6;
+export const MOBILE_FEATURED_MAX = 6;
+
+/**
+ * Selección de la home. Codex hará la selección real (BR-19); mientras tanto, `createMockHomePicks`
+ * la arma con los anuncios publicados. Las firmas son las que usará el adaptador real.
+ */
+export type HomePicksAdapter = {
+  /** Auto de la semana: 1 anuncio o ninguno. */
+  getWeeklyPick(): Promise<PublicListingSummary | null>;
+  /** 4 premium, sin repetir el auto de la semana. */
+  getPremiumPicks(): Promise<PublicListingSummary[]>;
+  /** Hasta 6 destacados, sin repetir ninguno de `exclude` (los 5 del hero). */
+  getFeatured(exclude: string[]): Promise<PublicListingSummary[]>;
+};
+
+const newest = (a: PublicListingSummary, b: PublicListingSummary) =>
+  new Date(b.publishedAt ?? 0).getTime() - new Date(a.publishedAt ?? 0).getTime();
+const byFeaturedOrder = (a: PublicListingSummary, b: PublicListingSummary) =>
+  (a.featuredOrder ?? Number.MAX_SAFE_INTEGER) - (b.featuredOrder ?? Number.MAX_SAFE_INTEGER);
+
+/**
+ * Simulado: semana = el destacado más reciente (o el más reciente); premium = los destacados siguientes
+ * por orden, completados con los más recientes; destacados = el resto, destacados primero y luego recientes.
+ */
+export function createMockHomePicks(listings: PublicListingSummary[]): HomePicksAdapter {
+  const recent = [...listings].sort(newest);
+  const featured = listings.filter((listing) => listing.isFeatured).sort(byFeaturedOrder);
+  const weekly = [...featured].sort(newest)[0] ?? recent[0] ?? null;
+  const ordered = [...featured, ...recent].filter((listing, index, all) =>
+    listing.id !== weekly?.id && all.findIndex((other) => other.id === listing.id) === index);
+  const premium = ordered.slice(0, PREMIUM_COUNT);
+  return {
+    async getWeeklyPick() { return weekly; },
+    async getPremiumPicks() { return premium; },
+    async getFeatured(exclude) {
+      const skip = new Set(exclude);
+      return ordered.filter((listing) => !skip.has(listing.id)).slice(0, FEATURED_MAX);
+    },
+  };
+}
+
+/** Lo que pinta la home: hero de escritorio (semana + 4 premium), destacados de escritorio y carrusel móvil. */
+export async function loadHomePicks(adapter: HomePicksAdapter) {
+  const [weekly, premium] = await Promise.all([adapter.getWeeklyPick(), adapter.getPremiumPicks()]);
+  const hero = [weekly, ...premium].filter((listing): listing is PublicListingSummary => Boolean(listing));
+  const featured = await adapter.getFeatured(hero.map((listing) => listing.id));
+  // Móvil: el auto de la semana va arriba; el carrusel empieza con los 4 premium y sigue con destacados.
+  const mobileFeatured = [...premium, ...featured].slice(0, MOBILE_FEATURED_MAX);
+  return { weekly, premium, hero, featured, mobileFeatured };
+}

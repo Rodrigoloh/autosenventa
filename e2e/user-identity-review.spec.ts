@@ -76,7 +76,7 @@ test("cuenta legacy completa identidad y expone un perfil público mínimo", asy
     expect(html).not.toContain(legacy.id);
     await expect(page.getByText(/Staff|Admin/)).toHaveCount(0);
     await page.goto("/u/username-inexistente");
-    await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Este camino no lleva a ningún lado." })).toBeVisible();
   } finally {
     await deleteUsers(admin, [legacy.id]);
   }
