@@ -39,7 +39,7 @@ Clásicos, deportivos, japoneses de los noventa, alemanes de siempre, proyectos 
 - **La bitácora sigue al auto.** Los servicios y la historia quedan registrados con el auto, no con el anuncio.
 
 **Cierre**
-Hecho en Monterrey por gente que maneja.
+Hecho por gente que maneja.
 [Botón] Explorar autos · [Botón secundario] Publicar mi auto
 
 ---
@@ -187,7 +187,7 @@ Casi siempre por fotos insuficientes o poco claras, datos que no coinciden o inf
 **[Confirmar con Codex: hoy solo se edita en borrador o con cambios solicitados.]** Propuesta: «Puedes pausarlo y editarlo; los cambios importantes vuelven a pasar por revisión.»
 
 **¿Cuántas fotos puedo subir?**
-Mínimo 4. Los anuncios con más de 12 fotos reciben más mensajes. **[Confirmar el máximo con Codex.]**
+Mínimo 4. **[Confirmar el máximo con Codex.]**
 
 **¿Mi teléfono aparece en el anuncio?**
 No. Los compradores te escriben por DRVN y tú decides cuándo compartir tu teléfono.
@@ -210,9 +210,14 @@ Escríbenos a **[correo de soporte]** y la eliminamos junto con tus anuncios y d
 
 ## 5. Microtextos de apoyo
 
-**Footer (frase de marca):** Autos con historia. Hecho en Monterrey.
+**Footer (frase de marca):** Autos con historia.
 
-**Footer (enlaces):** Explorar · Publicar · Cómo publicar · Seguridad · Preguntas · Nosotros · Términos · Privacidad
+**Footer (enlaces), en tres columnas:**
+- DRVN: Nosotros · Explorar autos · Eventos
+- Vendedores: Vende tu auto · Mis anuncios · Cómo publicar
+- Ayuda: Preguntas frecuentes · Seguridad · Contacto (solo si hay correo de soporte)
+
+Fila inferior: Términos · Privacidad · © 2026 DRVN
 
 **404**
 Título: Este camino no lleva a ningún lado.

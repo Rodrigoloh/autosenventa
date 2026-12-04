@@ -36,7 +36,7 @@ export default async function NosotrosPage() {
         ]} />
       </InfoBlock>
       <section aria-label="Cierre" className="border-t border-linea pt-7">
-        <p className="acento-serif text-titulo-xs text-hueso">Hecho en Monterrey por gente que maneja.</p>
+        <p className="acento-serif text-titulo-xs text-hueso">Hecho por gente que maneja.</p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href="/autos" className={buttonVariants()}>Explorar autos</Link>
           <Link href={sellHref} className={buttonVariants({ variant: "secondary" })}>Publicar mi auto</Link>
