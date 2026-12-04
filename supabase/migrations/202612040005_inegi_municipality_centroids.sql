@@ -2481,6 +2481,10 @@ insert into marketplace_geo.municipalities(id,name,state,center) values
   ('32057','Trancoso','Zacatecas',extensions.st_setsrid(extensions.st_makepoint(-102.3120058,22.7556134),4326)),
   ('32058','Santa María de la Paz','Zacatecas',extensions.st_setsrid(extensions.st_makepoint(-103.3439909,21.5225968),4326));
 
+lock table public.listings in share row exclusive mode;
 update public.listings l
 set municipality_id=marketplace_geo.lookup(l.city,l.state_region)
 where l.municipality_id is null and marketplace_geo.lookup(l.city,l.state_region) is not null;
+
+create trigger marketplace_location_normalized before insert or update of city,state_region,municipality_id on public.listings
+for each row execute function marketplace_geo.normalize_listing();

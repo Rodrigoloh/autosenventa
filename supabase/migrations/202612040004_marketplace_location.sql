@@ -60,9 +60,6 @@ begin
   return new;
 end $$;
 
-create trigger marketplace_location_normalized before insert or update of city,state_region,municipality_id on public.listings
-for each row execute function marketplace_geo.normalize_listing();
-
 create function marketplace_geo.search_center(location jsonb)
 returns extensions.geography language plpgsql stable set search_path='' as $$
 declare spot extensions.geography; latitude double precision; longitude double precision;
