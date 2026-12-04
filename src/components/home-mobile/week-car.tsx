@@ -8,16 +8,19 @@ import { focusRing } from "@/components/ui/styles";
 import { formatMxn } from "@/lib/listing-display";
 import type { PublicListingSummary } from "@/lib/public-marketplace";
 import { cn } from "@/lib/utils";
+import { useAutoAdvance } from "./use-auto-advance";
 
 /**
  * Nivel 01 (noche). Carrusel a sangre con las fotos del anuncio: pasa por debajo del encabezado,
- * se desliza con el dedo (scroll-snap) y se funde con el fondo. Cada foto abre el anuncio.
+ * se desliza con el dedo (scroll-snap) y avanza sola cada 5 s (ver useAutoAdvance). Se funde con el fondo.
+ * Cada foto abre el anuncio.
  * La cita del dueño espera a BR-14; mientras tanto, la línea final lleva al anuncio.
  */
 export function WeekCar({ listing }: { listing: PublicListingSummary }) {
   const photos = listing.photos.filter((photo) => photo.url);
   const track = useRef<HTMLUListElement>(null);
   const [active, setActive] = useState(0);
+  useAutoAdvance(track, photos.length);
   const name = listing.modelName ?? listing.title;
   const facts = [listing.year, listing.city].filter(Boolean).join(" · ");
   const href = `/autos/${listing.id}`;
