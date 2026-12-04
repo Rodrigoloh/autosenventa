@@ -112,7 +112,7 @@ function decodeHtml(value: string) {
   return value.replaceAll("&amp;", "&").replaceAll("&#x3D;", "=").replaceAll("=3D", "=");
 }
 
-export async function mailpitLinkFor(email: string) {
+export async function mailpitLinkFor(email: string, route = "/auth/v1/verify") {
   if (e2eEnv.target !== "local" || !e2eEnv.mailpitUrl) {
     throw new Error("Mailpit sólo está configurado para E2E_TARGET=local.");
   }
@@ -128,7 +128,7 @@ export async function mailpitLinkFor(email: string) {
       if (!JSON.stringify(message).toLowerCase().includes(email.toLowerCase())) continue;
       const body = decodeHtml(String(message.HTML ?? message.Text ?? ""));
       const links = body.match(/https?:\/\/[^\s"'<>]+/g) ?? [];
-      const link = links.find((candidate) => candidate.includes("/auth/v1/verify"));
+      const link = links.find((candidate) => new URL(candidate).pathname === route);
       if (link) return link;
     }
     await new Promise((resolve) => setTimeout(resolve, 300));
