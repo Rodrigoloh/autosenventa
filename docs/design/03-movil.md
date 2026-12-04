@@ -80,7 +80,9 @@ El body va en noche en todo el sitio. Las páginas claras (acceso, registro, cue
 
 ## Escritorio
 
-- **Hero:** 5 lugares a sangre: el auto de la semana (antetítulo naranja «Auto de la semana») y 4 premium («Premium» en gris). Foto principal, marca, modelo, precio, «año · ciudad» y «Ver el anuncio». Crossfade de 500 ms cada 6 s; anterior y siguiente con botones y flechas del teclado; contador «1 / 5» en DM Mono. Se pausa con hover o foco, fuera de pantalla y con la pestaña oculta; con movimiento reducido no avanza solo.
+- **Hero (formato Cafe-Inicio):** foto grande y dos pequeñas apiladas del mismo anuncio, con la franja de datos debajo: antetítulo naranja «Auto de la semana» o «Premium» en gris, marca y modelo con el año en serif, precio, ciudad y «Ver el anuncio». Cabe con el header y el arranque de la siguiente sección en 900 px de alto. Fundido de 500 ms cada 6 s; anterior, siguiente, flechas del teclado, «1 / 5» y botón de pausa visible. Con movimiento reducido sigue avanzando (es solo un fundido de opacidad) y la pausa es el control. Se pausa con hover o foco, fuera de pantalla y con la pestaña oculta.
 - **Destacados:** una sola fila con scroll-snap, hasta 6, sin repetir los 5 del hero; asoma la cuarta tarjeta. Las flechas aparecen al pasar el cursor y se desactivan en los extremos.
-- **03 · Inventario:** las mismas pestañas y conteos (BR-17) que en móvil, en 2 columnas y 3 desde `xl`. El buscador actual se queda.
+- **03 · Inventario:** título y pestañas en una línea; debajo, cuadrícula de 4 columnas de tarjetas-categoría (foto de un auto real de la categoría, nombre y conteo BR-17 en DM Mono) y «Ver todo el inventario». El buscador actual se queda.
+- **Espaciado:** 64 px entre niveles.
+- **Header:** sticky también en escritorio. La protección contra el desborde horizontal (`overflow-x: clip`) va en el contenedor de contenido del layout, no en un ancestro del header.
 - **Selección:** `src/lib/home-picks.ts` define `getWeeklyPick()`, `getPremiumPicks()` y `getFeatured(exclude)`. Hoy los arma un adaptador simulado; Codex hará la selección real. En móvil el carrusel de Destacados empieza con los 4 premium.
