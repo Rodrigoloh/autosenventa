@@ -29,7 +29,7 @@ Las formas propuestas son un punto de partida; Codex define el esquema y los per
 | BR-16 | Guardados de anuncios | P1 | Web móvil | Aprobada |
 | BR-17 | Conteos facetados y total en vivo | P1 | Web móvil | Aprobada; implementar con BR-08 |
 | BR-18 | Sugerencias de marcas y modelos | P2 | Web móvil | Aprobada; depende de BR-17 |
-| BR-19 | Selección editorial de «Auto de la semana» | P2 | Web móvil | Aprobada |
+| BR-19 | Selección editorial de «Auto de la semana» | P2 | Web móvil | Manual aprobada, ampliación propuesta |
 | BR-20 | Flujo de venta y visibilidad de anuncios vendidos | P2 | Web móvil | Pendiente de definir |
 | BR-21 | Motor con cilindros, desplazamiento y aspiración | P2 | Ficha y edición | Propuesta |
 
@@ -418,9 +418,75 @@ Orden aprobado: BR-16 → BR-08 y BR-17 juntos → BR-18. La base de estas solic
 - Reutilizar la visibilidad pública de BR-17. Buscar por prefijo normalizando acentos y mayúsculas y devolver hasta ocho resultados, primero marcas y luego modelos con su marca. Cada resultado incluye identificador estable y etiqueta.
 - La respuesta es pública y cacheable. Probar acentos, orden y límite, modelos homónimos de distintas marcas y que una sugerencia desaparezca al retirar su último anuncio visible.
 
-## BR-19. Selección editorial de «Auto de la semana»
+## BR-19. Auto de la semana y Destacados
 
-Selección manual de un anuncio con fechas de inicio y fin y una cita corta opcional. Mientras no haya una selección vigente disponible, el frontend muestra el destacado más reciente.
+La selección editorial con vigencia y cita corta conserva el alcance aprobado. La rotación, el puntaje, los fijados de Destacados y los permisos descritos a continuación quedan pendientes de aprobación.
+
+### Selección propuesta
+
+- Participan anuncios publicados y visibles en el catálogo. El puntaje inicial suma 30 puntos por cuatro fotos o más disponibles, 25 por historia de propiedad, 20 por mantenimiento completo, 15 por documentos completos y hasta 10 por recencia. La recencia baja linealmente durante 90 días desde `published_at`. Desempate por `published_at` descendente y luego ID ascendente.
+- Una foto cuenta una vez aunque tenga variantes. Historia completa requiere `ownership_notes` con contenido y año de adquisición declarado. Mantenimiento completo requiere `service_history_level = 'complete'` y un servicio fechado. Documentos completos requiere tipo de documento y valores declarados para tenencias, tarjeta y verificación. «No» y «No aplica» cuentan como respuestas, «Desconocido» no. El puntaje mide completitud de la ficha, sin certificar el vehículo ni sus documentos.
+- La semana empieza el lunes a las 00:00 de `America/Mexico_City`. Se elige por puntaje y se excluyen los anuncios que se mostraron como Auto de la semana en cualquiera de las ocho semanas anteriores, incluidos los fijados manualmente. La selección automática se mantiene estable dentro de la semana. Si se despublica, se elige un reemplazo con las mismas reglas y se conserva la selección anterior en el historial.
+- Una fijación manual válida tiene prioridad durante el intervalo `[startsAt, endsAt)`. Puede repetir un auto con autorización editorial y queda en el historial. Al vencer, vuelve la selección automática si sigue disponible. Si no hay candidato elegible, la API devuelve `weekCar: null`; Diseño puede usar el destacado más reciente como respaldo con su etiqueta de destacado.
+- Destacados devuelve hasta seis anuncios distintos. Ordena primero los fijados vigentes por posición y completa por puntaje. Excluye siempre al Auto de la semana efectivo. Ignora fijaciones de anuncios despublicados, sin perder su historial.
+- La hora efectiva se calcula en SQL con la zona IANA, sin fijar un desfase UTC. La primera lectura del nuevo periodo calcula y registra la selección si falta, con una transacción y bloqueo por semana. Puede añadirse un job de Supabase Cron si está disponible en el entorno. La lectura funciona sin el job y la caché de la home vence como máximo en el siguiente cambio de semana o de vigencia manual. Las transiciones de publicación y los cambios editoriales invalidan la selección cacheada. [Supabase Cron](https://supabase.com/docs/guides/cron)
+
+### Migraciones propuestas
+
+1. Función SQL de puntaje y tabla privada de pesos. Conservar las columnas de destacado existentes mientras se conecta la home nueva. Medir la consulta con datos locales antes de precomputar resultados. Los pesos se ajustan en base por operación autorizada y quedan fuera de esta primera UI.
+2. Historial de selecciones semanales y reemplazos, calendario manual, seis posiciones de Destacados y auditoría de cambios. Guardar anuncio, vigencia, posición o cita cuando corresponda, actor y fecha. Impedir intervalos solapados para Auto de la semana y duplicados de anuncio o posición entre Destacados vigentes. El orden se guarda completo en una transacción. Los destacados actuales pueden seguir sirviendo de respaldo durante la transición. Convertirlos en fijaciones requiere una decisión explícita y un actor identificable.
+3. Proyección pública con tarjetas existentes y RPC de administración con comprobación en base. El rol actual más alto es `admin`; propongo un permiso editorial explícito otorgado solo a superadministradores designados, sin cambiar el alcance de `staff` ni habilitar a todos los admins por defecto. Denegar acceso directo de clientes a las tablas de configuración, historial y auditoría. El backend entrega pruebas SQL de permisos, ocho semanas, concurrencia, zona horaria, expiración, reemplazo, duplicados y despublicación. Diseño implementará el panel después.
+
+### Contrato TypeScript propuesto
+
+Las fechas se devuelven como ISO 8601. `startsAt` y `endsAt` son obligatorios para las fijaciones del Auto de la semana. La cita es opcional y se propone un máximo de 180 caracteres. El editor de Destacados admite hasta seis IDs en el orden de la UI, con una vigencia común. Al vencer, esos lugares se completan por puntaje.
+
+```ts
+type EditorialSource = "automatic" | "manual";
+type EditorialPeriod = { startsAt: string; endsAt: string };
+
+type HomeEditorialSelection = {
+  weekCar: (EditorialPeriod & {
+    listing: PublicListingSummary;
+    source: EditorialSource;
+    quote: string | null;
+  }) | null;
+  featured: { listing: PublicListingSummary; source: EditorialSource }[];
+  nextRefreshAt: string;
+};
+
+type EditorialWeekPin = EditorialPeriod & {
+  listingId: string;
+  quote: string | null;
+};
+
+type EditorialAuditStamp = { actorId: string; changedAt: string };
+type EditorialAdminState = {
+  revision: number;
+  selection: HomeEditorialSelection;
+  weekPins: (EditorialWeekPin & EditorialAuditStamp & { id: string })[];
+  featuredPins: (EditorialPeriod & EditorialAuditStamp & { listingId: string; position: number })[];
+};
+
+type EditorialError =
+  | "AUTH_REQUIRED" | "FORBIDDEN" | "INVALID" | "NOT_FOUND"
+  | "NOT_PUBLISHED" | "SCHEDULE_OVERLAP" | "CONFLICT" | "UNKNOWN";
+
+type EditorialResult<T> = { ok: true; data: T } | { ok: false; code: EditorialError };
+type EditorialAdminCommand =
+  | { type: "scheduleWeekCar"; pin: EditorialWeekPin }
+  | { type: "cancelWeekCar"; pinId: string }
+  | { type: "setFeaturedOrder"; listingIds: string[]; period: EditorialPeriod };
+
+declare function getHomeEditorialSelection(): Promise<HomeEditorialSelection>;
+declare function getEditorialAdminState(): Promise<EditorialResult<EditorialAdminState>>;
+declare function updateEditorial(
+  command: EditorialAdminCommand,
+  expectedRevision: number,
+): Promise<EditorialResult<EditorialAdminState>>;
+```
+
+La revisión evita que dos administradores sobrescriban cambios sin enterarse. La home solo recibe la selección, sin datos de auditoría. El contrato del catálogo se conserva y la integración de la home sustituye su selección local una vez aprobada y validada.
 
 ## BR-20. Flujo de venta
 
