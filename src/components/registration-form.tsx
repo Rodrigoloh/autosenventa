@@ -17,7 +17,7 @@ export function RegistrationForm({ error }: { error?: RegistrationError }) {
     : error ? "No fue posible crear la cuenta. Revisa los datos e inténtalo de nuevo." : "";
 
   return (
-    <main className="mx-auto w-full max-w-md flex-1 px-5 py-20">
+    <main className="pagina-clara mx-auto w-full max-w-md flex-1 px-5 py-20">
       <h1 className="text-4xl font-black tracking-tight">Crear cuenta</h1>
       {serverMessage ? <p role="alert" className="mt-6 border px-4 py-3 text-sm">{serverMessage}</p> : null}
       <form action={signUp} className="mt-10 space-y-5">

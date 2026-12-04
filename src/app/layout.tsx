@@ -33,7 +33,7 @@ export default async function RootLayout({
       lang="es-MX"
       className={`${interTight.variable} ${instrumentSerif.variable} ${dmMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-stone-50 text-stone-950">
+      <body className="flex min-h-full flex-col bg-noche text-hueso">
         <SiteHeader />
         {children}
         <SiteFooter sellHref={sellHref} />

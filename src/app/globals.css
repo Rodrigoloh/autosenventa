@@ -133,15 +133,19 @@
     }
   }
 }
-body { background: var(--background); color: var(--foreground); }
-/* Móvil: franja noche bajo el encabezado de vidrio, para que no se vea gris sobre páginas claras. */
-@media (width < 64rem) {
-  body { background-image: linear-gradient(var(--color-noche), var(--color-noche)); background-size: 100% calc(4.0625rem + env(safe-area-inset-top)); background-repeat: no-repeat; }
-}
+body { background: var(--color-noche); color: var(--color-hueso); }
 ::selection { background: #fed7aa; }
 html { overflow-x: clip; background-color: var(--color-noche); }
-/* Páginas oscuras: el body también va en noche, así nunca asoma un fondo claro. */
-body:has(.public-shell, [data-fondo="noche"]) { background-color: var(--color-noche); }
+/*
+ * El body va en noche en todo el sitio (layout.tsx). Las páginas claras pintan su fondo en su propio
+ * contenedor; la sombra extiende ese fondo a todo el ancho aunque el contenedor esté centrado.
+ */
+.pagina-clara {
+  background-color: var(--background);
+  color: #0c0a09;
+  box-shadow: 0 0 0 100vmax var(--background);
+  clip-path: inset(0 -100vmax);
+}
 /* Texto escrito por usuarios: una URL o palabra larga sin espacios nunca ensancha la página. */
 .texto-usuario { overflow-wrap: anywhere; word-break: break-word; }
 button, select { cursor: pointer; }
