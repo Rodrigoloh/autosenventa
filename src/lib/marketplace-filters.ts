@@ -1,3 +1,5 @@
+import { marketplaceLocationSchema, type MarketplaceLocation } from "./marketplace-location";
+
 export const BUDGET_RANGES = [
   { key: "under-250k", label: "Menos de $250 mil", min: null, max: 250_000 },
   { key: "250k-500k", label: "$250–500 mil", min: 250_000, max: 500_000 },
@@ -15,6 +17,7 @@ export const ERA_RANGES = [
 ] as const;
 
 export type MarketplaceFilterInput = {
+  location?: MarketplaceLocation;
   q?: string;
   brand?: string;
   model?: string;
@@ -23,7 +26,7 @@ export type MarketplaceFilterInput = {
   era?: typeof ERA_RANGES[number]["key"] | "";
 };
 export type MarketplaceOrder = "newest" | "price-asc" | "price-desc" | "mileage";
-export type MarketplaceFilters = Required<MarketplaceFilterInput> & { order: MarketplaceOrder; page: number };
+export type MarketplaceFilters = Required<Omit<MarketplaceFilterInput, "location">> & { location?: MarketplaceLocation; order: MarketplaceOrder; page: number };
 
 export type FacetCount = { key: string; label: string; count: number };
 export type ExploreCounts = { style: FacetCount[]; budget: FacetCount[]; era: FacetCount[]; brand: FacetCount[] };
@@ -32,7 +35,9 @@ export function parseMarketplaceFilters(params: Record<string, string | string[]
   const one = (value: unknown) => typeof value === "string" ? value.trim().slice(0, 80) : "";
   const order = one(params.orden);
   const page = Number(one(params.pagina));
+  const location = marketplaceLocationSchema.safeParse({ municipalityId: one(params.municipio), radiusKm: Number(one(params.radio)) });
   return {
+    ...(location.success ? { location: location.data } : {}),
     q: one(params.q),
     brand: one(params.marca),
     model: one(params.modelo),
@@ -52,6 +57,10 @@ export function marketplaceHref(filters: MarketplaceFilters, page: number) {
   if (filters.style) params.set("estilo", filters.style);
   if (filters.budget) params.set("presupuesto", filters.budget);
   if (filters.era) params.set("epoca", filters.era);
+  if (filters.location && "municipalityId" in filters.location) {
+    params.set("municipio", filters.location.municipalityId);
+    params.set("radio", String(filters.location.radiusKm));
+  }
   if (filters.order !== "newest") params.set("orden", filters.order);
   if (page > 1) params.set("pagina", String(page));
   const query = params.toString();
