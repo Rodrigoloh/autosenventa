@@ -58,8 +58,10 @@ test("marketplace público descubre únicamente publicaciones y conserva el fluj
     const desktopColumns = await page.locator("[data-public-listing-grid]").first().evaluate((grid) => getComputedStyle(grid).gridTemplateColumns.split(" ").length);
     expect(desktopColumns).toBeLessThanOrEqual(4);
 
-    await page.getByLabel("Texto libre").fill("Searchable Especial");
-    await page.getByRole("button", { name: "Aplicar filtros" }).click();
+    // Escritorio: el texto libre vive en el buscador único del header.
+    const search = page.getByRole("banner").getByRole("combobox", { name: "Buscar autos" });
+    await search.fill("Searchable Especial");
+    await search.press("Enter");
     await expect(page).toHaveURL(/q=Searchable\+Especial/);
     await expect(page.locator(`[data-listing-id="${searchable.id}"]`)).toHaveCount(1);
     await expect(page.locator(`[data-listing-id="${featured.id}"]`)).toHaveCount(0);
@@ -74,11 +76,11 @@ test("marketplace público descubre únicamente publicaciones y conserva el fluj
     await expect(page).toHaveURL(/\/nosotros$/);
     await expect(page.getByRole("heading", { name: "Un lugar para descubrir y publicar autos interesantes." })).toBeVisible();
 
-    await page.getByRole("banner").getByRole("link", { name: "Eventos" }).click();
+    await page.getByRole("contentinfo").getByRole("link", { name: "Eventos" }).click();
     await expect(page).toHaveURL(/\/eventos$/);
     await expect(page.getByRole("heading", { name: "Eventos" })).toBeVisible();
 
-    const sell = page.getByRole("banner").getByRole("link", { name: "Vende tu auto" });
+    const sell = page.getByRole("banner").getByRole("link", { name: "Vender", exact: true });
     await expect(sell).toHaveAttribute("href", "/login?next=%2Fcuenta%2Fanuncios%2Fnuevo");
     await sell.click();
     await expect(page).toHaveURL(/\/login\?next=%2Fcuenta%2Fanuncios%2Fnuevo$/);
