@@ -4,6 +4,7 @@ import { createMockHomePicks, loadHomePicks } from "../src/lib/home-picks";
 import type { PublicListingSummary } from "../src/lib/public-marketplace";
 
 const car = (n: number, featured: number | null = null): PublicListingSummary => ({
+  engine: null, transmission: null, updatedAt: null,
   id: `id-${n}`, title: `Auto ${n}`, year: 1990, variant: null, priceMxn: 300000, mileageKm: null, city: null, stateRegion: null,
   isFeatured: featured !== null, featuredOrder: featured, publishedAt: new Date(Date.UTC(2026, 0, n)).toISOString(),
   brandName: null, modelName: null, photos: [],

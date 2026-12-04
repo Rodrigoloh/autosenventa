@@ -12,6 +12,7 @@ import {
 import type { TimelineEvent } from "@/lib/timeline";
 
 export type PublicListing = {
+  publishedAt: string | null; updatedAt: string | null;
   id: string; title: string; year: number | null; variant: string | null; price_mxn: number | string | null;
   mileage_km: number | null; city: string | null; state_region: string | null; exterior_color: string | null;
   interior_color: string | null; body_style: string | null; transmission: string | null; drivetrain: string | null;

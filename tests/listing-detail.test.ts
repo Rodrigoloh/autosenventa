@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { buildListingDetail, coverOrientation, EMPTY_RICH, type PublicListing, type RichListingData } from "../src/lib/listing-detail";
 
 const base: PublicListing = {
+  publishedAt: null, updatedAt: null,
   id: "1", title: "ignorado", year: 1994, variant: null, price_mxn: 385000, mileage_km: null, city: null, state_region: null,
   exterior_color: null, interior_color: null, body_style: null, transmission: null, drivetrain: null, fuel_type: null, engine: null,
   owner_description: null, ownership_history: null, maintenance_history: null, modifications: null, known_issues: null, sale_reason: null,

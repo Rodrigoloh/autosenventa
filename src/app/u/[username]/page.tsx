@@ -38,7 +38,9 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
     ? await supabase.from("profiles").select("id").eq("username", base.username).maybeSingle()
     : null;
   const ids = ((listingsResult.data ?? []) as ProfileListing[]).map((listing) => listing.id);
-  const listings = ids.length ? await getPublishedListings(ids) : [];
+  // El orden lo da la consulta del perfil; getPublishedListings no lo garantiza.
+  const summaries = new Map((ids.length ? await getPublishedListings(ids) : []).map((listing) => [listing.id, listing]));
+  const listings = ids.flatMap((id) => { const listing = summaries.get(id); return listing ? [listing] : []; });
   // Adaptador hasta BR-25: lo que no existe queda en null. DRVN_MOCK_PROFILE=1 solo en local, para capturas.
   const profile = toPublicProfile(base, listings.length, process.env.DRVN_MOCK_PROFILE === "1");
   // Insignia de BR-24 (programa de acceso). Con el programa apagado, getFoundingSeller devuelve false.

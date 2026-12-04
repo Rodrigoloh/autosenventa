@@ -7,8 +7,9 @@ import type { LightboxPhoto } from "@/components/listing-detail/photo-lightbox";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { getViewer } from "@/lib/auth";
 import { getFoundingSeller } from "@/lib/seller-access-server";
-import { buildListingDetail, EMPTY_RICH, type PublicListing, type RichListingData } from "@/lib/listing-detail";
+import { buildListingDetail, EMPTY_RICH, type RichListingData } from "@/lib/listing-detail";
 import { formatMxn } from "@/lib/listing-display";
+import { getPublicListing } from "@/lib/public-listing-detail";
 import { getPublicListingPhotos } from "@/lib/listing-media";
 import { createClient } from "@/lib/supabase/server";
 
@@ -18,9 +19,8 @@ export default async function AutoPage({ params }: { params: Promise<{ slug: str
   const id = (await params).slug;
   if (!z.uuid().safeParse(id).success) notFound();
   const supabase = await createClient();
-  const { data } = await supabase.rpc("get_public_listing", { target_listing_id: id }).maybeSingle();
-  if (!data) notFound();
-  const listing = data as PublicListing;
+  const listing = await getPublicListing(id, supabase);
+  if (!listing) notFound();
   const [photos, viewer, richResult, commentsResult] = await Promise.all([getPublicListingPhotos(id), getViewer(), supabase.rpc("get_public_listing_rich", { target_listing_id: id }), supabase.rpc("get_public_listing_comments", { target_listing_id: id })]);
   if (!photos) notFound();
 

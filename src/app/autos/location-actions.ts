@@ -23,7 +23,7 @@ export async function getCatalogWithLocation(
 ) {
   const parsed = parseMarketplaceFilters({
     q: input.q, marca: input.brand, modelo: input.model, estilo: input.style, presupuesto: input.budget,
-    epoca: input.era, orden: options.order, pagina: String(options.page ?? 1),
+    epoca: input.era, transmision: input.transmission, orden: options.order, pagina: String(options.page ?? 1),
   });
   return getMarketplacePage({ ...parsed, location: input.location });
 }

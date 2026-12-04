@@ -4,7 +4,7 @@ import { unstable_cache } from "next/cache";
 import { z } from "zod";
 import { BODY_STYLES } from "@/lib/listing-validation";
 import {
-  BUDGET_RANGES, ERA_RANGES, type ExploreCounts, type MarketplaceFilterInput, type MarketplaceFilters, type Suggestion,
+  BUDGET_RANGES, ERA_RANGES, TRANSMISSION_FACETS, type ExploreCounts, type MarketplaceFilterInput, type MarketplaceFilters, type Suggestion,
 } from "@/lib/marketplace-filters";
 import { marketplaceLocationSchema } from "@/lib/marketplace-location";
 import { getPublishedListings } from "@/lib/public-marketplace";
@@ -19,6 +19,7 @@ function databaseFilters(input: MarketplaceFilterInput) {
     brand: clean(input?.brand),
     model: clean(input?.model),
     style: clean(input?.style),
+    transmission: TRANSMISSION_FACETS.find((option) => option.key === input?.transmission)?.key,
     budget: BUDGET_RANGES.find((range) => range.key === input?.budget),
     era: ERA_RANGES.find((range) => range.key === input?.era),
   };
@@ -60,7 +61,7 @@ export async function readMarketplaceTotal(filters: MarketplaceFilterInput): Pro
 }
 
 const facet = z.array(z.object({ key: z.string(), label: z.string(), count: z.number().int().nonnegative() }));
-const facets = z.object({ style: facet, budget: facet, era: facet, brand: facet });
+const facets = z.object({ transmission: facet, style: facet, budget: facet, era: facet, brand: facet });
 
 async function readFacets(filters: ReturnType<typeof databaseFilters>) {
   const { data, error } = await createAdminClient().rpc("get_marketplace_facets", {
@@ -74,7 +75,7 @@ async function readFacets(filters: ReturnType<typeof databaseFilters>) {
 }
 
 function cachedFacets(filters: ReturnType<typeof databaseFilters>, revision: string) {
-  return unstable_cache(() => readFacets(filters), ["marketplace-facets-v1", revision, JSON.stringify(filters)], {
+  return unstable_cache(() => readFacets(filters), ["marketplace-facets-v2", revision, JSON.stringify(filters)], {
     revalidate: 30,
   })();
 }
@@ -87,7 +88,6 @@ async function readMarketplaceRevision(): Promise<string | null> {
 export async function readExploreCounts(filters: MarketplaceFilterInput): Promise<ExploreCounts> {
   const normalized = databaseFilters(filters);
   if (normalized.location && "lat" in normalized.location) return readFacets(normalized);
-
   const revision = await readMarketplaceRevision();
   return revision === null ? readFacets(normalized) : cachedFacets(normalized, revision);
 }
