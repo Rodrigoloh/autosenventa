@@ -4,6 +4,7 @@ import { createMockSavedAdapter, getSavedStateInBatches, savedErrorTone } from "
 import type { PublicListingSummary } from "../src/lib/public-marketplace";
 
 const listing = (n: number): PublicListingSummary => ({
+  engine: null, transmission: null, updatedAt: null,
   id: `id-${n}`, title: `Auto ${n}`, year: 1990, variant: null, priceMxn: 300000, mileageKm: null,
   city: null, stateRegion: null, isFeatured: false, featuredOrder: null, publishedAt: null,
   brandName: null, modelName: null, photos: [],

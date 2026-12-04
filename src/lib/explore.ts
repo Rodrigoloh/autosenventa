@@ -1,4 +1,4 @@
-import { BUDGET_RANGES, ERA_RANGES } from "@/lib/marketplace-filters";
+import { BUDGET_RANGES, ERA_RANGES, TRANSMISSION_FACETS, type TransmissionKey } from "@/lib/marketplace-filters";
 import type { ExploreCounts } from "@/lib/explore-counts";
 import { BODY_STYLES } from "@/lib/listing-validation";
 
@@ -18,11 +18,11 @@ export const STYLE_OPTIONS = BODY_STYLES.map((style) => ({ key: style, label: st
 export type BudgetKey = (typeof BUDGET_RANGES)[number]["key"];
 export type EraKey = (typeof ERA_RANGES)[number]["key"];
 
-export type ExploreFilters = { style?: string; budget?: string; era?: string; brand?: string };
+export type ExploreFilters = { transmission?: TransmissionKey | ""; style?: string; budget?: string; era?: string; brand?: string };
 export type { ExploreCounts, FacetCount } from "@/lib/explore-counts";
 
 /** Lo mínimo que necesita un anuncio para entrar en las facetas. */
-export type ExploreItem = { priceMxn: number | string | null; year: number | null; bodyStyle?: string | null; brandName: string | null };
+export type ExploreItem = { priceMxn: number | string | null; year: number | null; transmission?: string | null; bodyStyle?: string | null; brandName: string | null };
 
 type Facet = keyof ExploreFilters;
 
@@ -41,6 +41,13 @@ function valueOf(item: ExploreItem, facet: Facet): string | null {
   if (facet === "budget") return budgetKey(item.priceMxn);
   if (facet === "era") return eraKey(item.year);
   if (facet === "style") return item.bodyStyle ?? null;
+  if (facet === "transmission") {
+    const value = item.transmission?.trim().toLowerCase();
+    if (!value) return null;
+    if (["manual", "estándar", "estandar", "standard"].includes(value)) return "manual";
+    if (["automática", "automatica", "automatic", "automatizada", "cvt", "dct"].includes(value)) return "automatica";
+    return "otra";
+  }
   return item.brandName;
 }
 
@@ -67,6 +74,7 @@ export function countExplore(items: ExploreItem[], filters: ExploreFilters = {})
     options.map(({ key, label }) => ({ key, label, count: counts.get(key) ?? 0 }));
   const brands = tally("brand");
   return {
+    transmission: ordered(TRANSMISSION_FACETS, tally("transmission")),
     style: ordered(STYLE_OPTIONS, tally("style")),
     budget: ordered(BUDGET_RANGES, tally("budget")),
     era: ordered(ERA_RANGES, tally("era")),
