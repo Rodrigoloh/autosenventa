@@ -12,6 +12,8 @@ export type ReviewDecisionState = { status: "idle" | "success" | "error"; messag
 export type PublicationControlState = { status: "idle" | "success" | "error"; message?: string };
 export type PublicationControlOperation = "pause" | "resume" | "return_to_review";
 
+const OWN_LISTING_REVIEW_MESSAGE = "Otra persona de staff debe revisar tu anuncio.";
+
 function revalidateStaffQueues() {
   revalidatePath("/staff");
   revalidatePath("/staff/anuncios");
@@ -31,7 +33,10 @@ export async function claimListingForReviewAction(
   const { data, error } = await supabase.rpc("claim_listing_for_review", { target_listing_id: listingId }).single();
   if (error || !data) return { status: "error", message: "No pudimos tomar la revisión." };
   const result = data as { success: boolean; conflict_code: string | null };
-  if (!result.success) return { status: "error", message: "Otro miembro de staff tomó esta revisión." };
+  if (!result.success) return {
+    status: "error",
+    message: result.conflict_code === "own_listing" ? OWN_LISTING_REVIEW_MESSAGE : "Otro miembro de staff tomó esta revisión.",
+  };
   revalidateStaffQueues();
   revalidatePath(`/staff/anuncios/${listingId}`);
   return { status: "success", message: "Revisión asignada a tu cuenta." };
@@ -61,6 +66,7 @@ export async function decideListingReviewAction(
   }).single();
   if (error || !data) return { status: "error", message: "No pudimos registrar la decisión de forma segura." };
   const result = data as { success: boolean; conflict_code: string | null };
+  if (result.conflict_code === "own_listing") return { status: "error", message: OWN_LISTING_REVIEW_MESSAGE };
   if (!result.success) return { status: "error", message: result.conflict_code === "message_too_short" ? "Escribe un mensaje de al menos 20 caracteres." : result.conflict_code === "not_assigned" ? "Sólo el revisor asignado puede decidir." : "La revisión ya fue decidida por otra sesión." };
   const { data: owner } = await supabase.from("listings").select("owner:profiles!listings_owner_id_fkey(username)").eq("id", listingId).maybeSingle();
   revalidateStaffQueues(); revalidatePath(`/staff/anuncios/${listingId}`);
@@ -100,6 +106,7 @@ export async function controlListingPublicationAction(
   const { data, error } = await rpc.single();
   if (error || !data) return { status: "error", message: "No pudimos actualizar la publicación de forma segura." };
   const result = data as { success: boolean; conflict_code: string | null };
+  if (result.conflict_code === "own_listing") return { status: "error", message: OWN_LISTING_REVIEW_MESSAGE };
   if (!result.success) return {
     status: "error",
     message: result.conflict_code === "reason_invalid"
