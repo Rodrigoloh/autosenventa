@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { focusRing } from "@/components/ui/styles";
 import { formatMxn } from "@/lib/listing-display";
 import type { PublicListingSummary } from "@/lib/public-marketplace";
+import { powertrainFacts } from "@/lib/listing-facts";
 import { cn } from "@/lib/utils";
 
 const pad = (value: number) => String(value).padStart(2, "0");
@@ -40,7 +41,7 @@ export function FeaturedCarousel({ listings }: { listings: PublicListingSummary[
         {listings.map((listing, index) => {
           const cover = listing.photos[0];
           const name = [listing.brandName, listing.modelName].filter(Boolean).join(" ") || listing.title;
-          const chips = [listing.mileageKm === null ? null : `${new Intl.NumberFormat("es-MX").format(listing.mileageKm)} km`, listing.city].filter(Boolean);
+          const chips = [...powertrainFacts(listing), listing.mileageKm === null ? null : `${new Intl.NumberFormat("es-MX").format(listing.mileageKm)} km`, listing.city].filter(Boolean).slice(0, 3);
           const isActive = index === active;
           return (
             <li key={listing.id} data-listing-id={listing.id}

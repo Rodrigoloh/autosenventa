@@ -1,8 +1,4 @@
-/**
- * Sugerencias del buscador (BR-18). El tipo replica `Suggestion` de @/lib/marketplace-filters en
- * origin/backend/br-18. Cuando BR-18 esté en main, `suggestionSource` pasa a ser `getSuggestions`
- * de @/app/autos/filter-actions; mientras tanto es null y el buscador funciona sin sugerencias.
- */
+/** Sugerencias del buscador (BR-18). La fuente real, `getSuggestions`, la conecta SearchBox. */
 import type { Suggestion } from "@/lib/marketplace-filters";
 export type { Suggestion } from "@/lib/marketplace-filters";
 
@@ -11,7 +7,6 @@ export type SuggestFn = (query: string) => Promise<Suggestion[]>;
 export const SUGGEST_MIN_CHARS = 2;
 export const SUGGEST_MAX = 8;
 
-export const suggestionSource: SuggestFn | null = null;
 
 /** Enlace al catálogo con la etiqueta de marca y modelo. */
 export function suggestionHref(suggestion: Suggestion) {

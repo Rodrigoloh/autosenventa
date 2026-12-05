@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Search } from "lucide-react";
 import { DrvnIcon, DrvnLogo } from "@/components/patterns/drvn-logo";
 import { focusRing } from "@/components/ui/styles";
 import { SearchBox } from "@/components/search-box";
@@ -33,9 +32,7 @@ export async function SiteHeader() {
       </div>
       <div className="flex h-16 items-center gap-2.5 px-4 lg:hidden">
         <Link href="/" aria-label="DRVN" className={`grid min-h-11 min-w-11 shrink-0 place-items-center rounded-md text-hueso ${focusRing}`}><DrvnIcon className="h-[2.125rem]" /></Link>
-        <Link href="/autos#buscar" className={`flex h-[2.625rem] min-w-0 flex-1 items-center gap-2.5 rounded-full border border-linea bg-carbon px-4 text-[0.9375rem] text-arena ${focusRing}`}>
-          <Search className="size-[1.0625rem] shrink-0 text-hueso" aria-hidden="true" />Buscar un auto
-        </Link>
+        <SearchBox className="min-w-0 flex-1 [&>div]:h-[2.625rem] [&>div]:border-linea" />
       </div>
     </header>
   );

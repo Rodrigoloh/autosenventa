@@ -4,15 +4,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { Search } from "lucide-react";
+import { getSuggestions } from "@/app/autos/filter-actions";
 import { focusRing } from "@/components/ui/styles";
-import { SUGGEST_MAX, SUGGEST_MIN_CHARS, suggestionHref, suggestionSource, type Suggestion, type SuggestFn } from "@/lib/search-suggestions";
+import { SUGGEST_MAX, SUGGEST_MIN_CHARS, suggestionHref, type Suggestion, type SuggestFn } from "@/lib/search-suggestions";
 import { cn } from "@/lib/utils";
 
 /**
  * Buscador único (combobox). Desde 2 caracteres pide sugerencias de marca y modelo (hasta 8) y
  * cada una lleva al catálogo filtrado. Enter sin sugerencia activa busca el texto libre en /autos.
  */
-export function SearchBox({ suggest = suggestionSource, className, defaultValue = "" }: { suggest?: SuggestFn | null; className?: string; defaultValue?: string }) {
+export function SearchBox({ suggest = getSuggestions, className, defaultValue = "" }: { suggest?: SuggestFn | null; className?: string; defaultValue?: string }) {
   const router = useRouter();
   const id = useId();
   const listId = `${id}-lista`;

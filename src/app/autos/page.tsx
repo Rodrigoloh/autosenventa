@@ -1,42 +1,42 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicListingGrid } from "@/components/public-listing-grid";
+import { SearchBox } from "@/components/search-box";
+import { focusRing } from "@/components/ui/styles";
 import { marketplaceHref, parseMarketplaceFilters } from "@/lib/marketplace-filters";
 import { getMarketplacePage } from "@/lib/marketplace-queries";
 import { DesktopFilters, ResultsBar } from "@/components/catalog/desktop-filters";
+import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Explorar autos", description: "Autos publicados y disponibles en DRVN." };
 const PAGE_SIZE = 12;
+const pager = cn("inline-flex min-h-11 items-center px-3 text-nota text-hueso underline-offset-6 hover:underline", focusRing);
 
 export default async function AutosPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const filters = parseMarketplaceFilters(await searchParams);
-  const { brands, models, total, pageCount, page, items: visible } = await getMarketplacePage(filters, PAGE_SIZE);
+  const { total, pageCount, page, items: visible } = await getMarketplacePage(filters, PAGE_SIZE);
 
-  return <main className="public-shell min-w-0 flex-1 lg:bg-noche">
-    <section className="mx-auto max-w-7xl px-5 py-14 lg:px-8 lg:py-12">
-      {/* Móvil: sin cambios. Escritorio: filtros a la izquierda y barra de resultados arriba. */}
+  return <main data-fondo="noche" className="min-w-0 flex-1 bg-noche text-hueso scheme-dark">
+    <section className="mx-auto max-w-7xl px-5 pt-4 pb-14 lg:px-8 lg:py-12">
+      {/* Móvil: título y el mismo buscador del header; los filtros abren la hoja. */}
       <div className="lg:hidden">
-      <p className="editorial-kicker !text-orange-500">Marketplace</p>
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-4 border-b public-rule pb-8"><h1 className="text-3xl font-bold tracking-[-0.04em] sm:text-4xl">Explorar autos</h1><p className="font-mono text-[11px] uppercase tracking-wider text-zinc-400">{total} {total === 1 ? "auto publicado" : "autos publicados"}</p></div>
-      <form id="buscar" action="/autos" role="search" className="public-surface mt-8 grid scroll-mt-24 gap-4 border-y public-rule p-5 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
-        <label className="text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-400">Texto libre<input name="q" defaultValue={filters.q} placeholder="Año, ciudad, versión…" className="public-field mt-2 h-11 w-full px-3 font-normal normal-case tracking-normal placeholder:text-zinc-400" /></label>
-        <label className="text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-400">Marca<select name="marca" defaultValue={filters.brand} className="public-field mt-2 h-11 w-full px-3 font-normal normal-case tracking-normal"><option value="">Todas</option>{brands.map((brand) => <option key={brand}>{brand}</option>)}</select></label>
-        <label className="text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-400">Modelo<select name="modelo" defaultValue={filters.model} className="public-field mt-2 h-11 w-full px-3 font-normal normal-case tracking-normal"><option value="">Todos</option>{models.map((model) => <option key={model}>{model}</option>)}</select></label>
-        <label className="text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-400">Orden<select name="orden" defaultValue={filters.order} className="public-field mt-2 h-11 w-full px-3 font-normal normal-case tracking-normal"><option value="newest">Más recientes</option><option value="price-asc">Menor precio</option><option value="price-desc">Mayor precio</option><option value="mileage">Menor kilometraje</option></select></label>
-        {filters.style ? <input type="hidden" name="estilo" value={filters.style} /> : null}
-        {filters.budget ? <input type="hidden" name="presupuesto" value={filters.budget} /> : null}
-        {filters.era ? <input type="hidden" name="epoca" value={filters.era} /> : null}
-        <button className="h-11 bg-hueso text-noche px-5 text-sm font-bold hover:bg-hueso/90">Aplicar filtros</button>
-        {(filters.q || filters.brand || filters.model || filters.style || filters.budget || filters.era || filters.order !== "newest") ? <Link href="/autos" className="text-xs font-semibold text-zinc-400 underline underline-offset-4 hover:text-white">Limpiar filtros</Link> : null}
-      </form>
+        <h1 className="titulo text-[2.125rem] tracking-[-0.045em]">Explorar autos</h1>
+        <SearchBox key={filters.q} defaultValue={filters.q} className="mt-3 [&>div]:h-[2.625rem]" />
       </div>
-      <div className="lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10">
-        <DesktopFilters filters={filters} brands={brands} models={models} />
+      <h1 className="sr-only max-lg:hidden">Explorar autos</h1>
+      <div className="mt-5 lg:mt-0 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10">
+        <DesktopFilters filters={filters} total={total} />
         <div className="min-w-0">
           <ResultsBar filters={filters} total={total} />
-          <div className="mt-12 lg:mt-6">{visible.length ? <PublicListingGrid listings={visible} /> : <div className="rounded-[1rem] border border-hueso/10 px-6 py-14 text-center"><h2 className="titulo text-titulo-xs text-hueso">Nada con esos filtros… todavía.</h2><p className="mt-3 text-arena">Quita un filtro para ver más autos.</p><Link href="/autos" className="mt-6 inline-flex min-h-11 items-center rounded-full border border-hueso/20 px-5 text-nota text-hueso hover:border-hueso">Limpiar filtros</Link></div>}</div>
-      {pageCount > 1 ? <nav aria-label="Paginación" className="mt-12 flex items-center justify-center gap-3"><Link aria-disabled={page === 1} tabIndex={page === 1 ? -1 : undefined} href={marketplaceHref(filters, Math.max(1, page - 1))} className={`border border-white/15 px-4 py-2 text-sm font-semibold ${page === 1 ? "pointer-events-none text-zinc-400" : "hover:border-orange-500"}`}>Anterior</Link><span className="text-sm text-zinc-400">Página {page} de {pageCount}</span><Link aria-disabled={page === pageCount} tabIndex={page === pageCount ? -1 : undefined} href={marketplaceHref(filters, Math.min(pageCount, page + 1))} className={`border border-white/15 px-4 py-2 text-sm font-semibold ${page === pageCount ? "pointer-events-none text-zinc-400" : "hover:border-orange-500"}`}>Siguiente</Link></nav> : null}
+          <div className="mt-6">{visible.length ? <PublicListingGrid listings={visible} /> : <div className="rounded-[1rem] border border-hueso/10 px-6 py-14 text-center"><h2 className="titulo text-titulo-xs text-hueso">Nada con esos filtros… todavía.</h2><p className="mt-3 text-arena">Quita un filtro o amplía el radio para ver más autos.</p><Link href="/autos" className={cn("mt-6 inline-flex min-h-11 items-center text-nota text-hueso underline underline-offset-6", focusRing)}>Limpiar filtros</Link></div>}</div>
+          {pageCount > 1 ? (
+            <nav aria-label="Paginación" className="mt-12 flex items-center justify-center gap-4">
+              <Link aria-disabled={page === 1} tabIndex={page === 1 ? -1 : undefined} href={marketplaceHref(filters, Math.max(1, page - 1))} className={cn(pager, page === 1 && "pointer-events-none text-tabaco")}>Anterior</Link>
+              <span className="etiqueta text-meta text-tabaco">Página {page} de {pageCount}</span>
+              <Link aria-disabled={page === pageCount} tabIndex={page === pageCount ? -1 : undefined} href={marketplaceHref(filters, Math.min(pageCount, page + 1))} className={cn(pager, page === pageCount && "pointer-events-none text-tabaco")}>Siguiente</Link>
+            </nav>
+          ) : null}
         </div>
       </div>
     </section>

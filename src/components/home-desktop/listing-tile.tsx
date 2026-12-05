@@ -1,13 +1,17 @@
 import Image from "next/image";
 import Link from "next/link";
 import { focusRing } from "@/components/ui/styles";
+import { relativeListingDate } from "@/lib/listing-dates";
 import { formatMxn } from "@/lib/listing-display";
+import { powertrainFacts } from "@/lib/listing-facts";
 import type { PublicListingSummary } from "@/lib/public-marketplace";
 import { cn } from "@/lib/utils";
 
-/** Tarjeta de escritorio V5: foto 4:3, nombre en hasta dos renglones, año y precio, ciudad en DM Mono. */
+/** Tarjeta de escritorio V5: foto 4:3, nombre en hasta dos renglones, año y precio, motor · transmisión, ciudad y antigüedad en DM Mono. */
 export function ListingTile({ listing }: { listing: PublicListingSummary }) {
   const cover = listing.photos.find((photo) => photo.url);
+  const facts = powertrainFacts(listing);
+  const date = relativeListingDate(listing.publishedAt);
   const name = [listing.brandName, listing.modelName].filter(Boolean).join(" ") || listing.title;
   return (
     <Link href={`/autos/${listing.id}`}
@@ -21,7 +25,13 @@ export function ListingTile({ listing }: { listing: PublicListingSummary }) {
           {listing.year ? <p className="acento-serif text-[1.0625rem] text-tabaco">{listing.year}</p> : <span />}
           <p className="precio shrink-0 text-[1.0625rem] font-normal">{formatMxn(listing.priceMxn)}</p>
         </div>
-        {listing.city ? <p className="etiqueta mt-3 text-[0.625rem] text-arena">{listing.city}</p> : null}
+        {facts.length ? <p className="etiqueta mt-3 truncate text-[0.625rem] text-arena">{facts.join(" · ")}</p> : null}
+        {listing.city || date ? (
+          <p className="etiqueta mt-1.5 flex gap-2 text-[0.625rem] text-tabaco">
+            {listing.city ? <span className="truncate">{listing.city}</span> : null}
+            {date ? <span className="ml-auto shrink-0">{date}</span> : null}
+          </p>
+        ) : null}
       </div>
     </Link>
   );

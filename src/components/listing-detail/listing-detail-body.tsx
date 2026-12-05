@@ -17,9 +17,11 @@ import { cn } from "@/lib/utils";
  * así la vista previa se ve exactamente igual. `banner` va arriba (aviso de staff o estado del anuncio);
  * `after` va al final de la columna de contenido (comentarios).
  */
-export function ListingDetailBody({ detail, photos, price, banner, after, stickyAction, founder = false }: {
+export function ListingDetailBody({ detail, photos, price, banner, after, stickyAction, founder = false, dates }: {
   detail: ListingDetail; photos: LightboxPhoto[]; price: string;
   banner?: ReactNode; after?: ReactNode; stickyAction: ReactNode; founder?: boolean;
+  /** «Publicado el…» / «Actualizado el…» (detalle público). */
+  dates?: string[];
 }) {
   const [cover] = photos;
   const orientation = coverOrientation(cover);
@@ -47,6 +49,11 @@ export function ListingDetailBody({ detail, photos, price, banner, after, sticky
           <header className="columna-fija px-5 pt-7 sm:px-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start lg:pt-0">
             <VehicleTitle eyebrow={detail.eyebrow} brand={detail.brand} model={detail.model} variant={detail.variant}
               accent={detail.accent} price={price} facts={detail.facts} />
+            {dates?.length ? (
+              <p className="etiqueta mt-5 flex flex-wrap gap-x-4 gap-y-1 text-meta text-tabaco">
+                {dates.map((line) => <span key={line}>{line}</span>)}
+              </p>
+            ) : null}
             <div className="mt-7 hidden border-t border-linea pt-6 lg:block">
               <SellerCard seller={detail.seller} primary founder={founder} />
             </div>

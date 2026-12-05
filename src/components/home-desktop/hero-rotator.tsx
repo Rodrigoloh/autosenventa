@@ -7,6 +7,7 @@ import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { focusRing } from "@/components/ui/styles";
 import { formatMxn } from "@/lib/listing-display";
+import { powertrainFacts } from "@/lib/listing-facts";
 import type { PublicListingSummary } from "@/lib/public-marketplace";
 import { cn } from "@/lib/utils";
 
@@ -17,11 +18,10 @@ const arrow = cn("absolute top-1/2 z-10 grid size-12 -translate-y-1/2 place-item
 /** El mosaico necesita tres fotos distintas. */
 const mosaic = (listing: PublicListingSummary) => listing.photos.filter((photo) => photo.url).length >= 3;
 
-/** Precio · motor · transmisión · km · ciudad. Lo que falte se omite (el resumen público aún no trae motor). */
-function facts(listing: PublicListingSummary & { engine?: string | null }) {
+/** Motor · transmisión · km · ciudad. Lo que falte se omite. */
+function facts(listing: PublicListingSummary) {
   return [
-    listing.engine,
-    listing.transmission,
+    ...powertrainFacts(listing),
     listing.mileageKm === null ? null : `${new Intl.NumberFormat("es-MX").format(listing.mileageKm)} km`,
     listing.city,
   ].filter((value): value is string => Boolean(value));
