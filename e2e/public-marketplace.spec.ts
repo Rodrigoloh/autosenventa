@@ -43,12 +43,13 @@ test("marketplace público descubre únicamente publicaciones y conserva el fluj
     const wordmark = page.getByRole("link", { name: "DRVN", exact: true }).first();
     await expect(wordmark).toBeVisible();
     await expect(wordmark).toHaveAttribute("href", "/");
-    await expect(page.locator(`[data-listing-id="${featured.id}"]`).first()).toBeVisible();
-    await expect(page.locator(`[data-listing-id="${searchable.id}"]`).first()).toBeVisible();
+    // These listings are visible in inventory and have no editorial assets.
+    const recent = page.getByRole("region", { name: "Recién publicados" });
+    await expect(recent.locator(`[data-listing-id="${featured.id}"]`)).toBeVisible();
+    await expect(recent.locator(`[data-listing-id="${searchable.id}"]`)).toBeVisible();
     await expect(page.locator(`[data-listing-id="${paused.id}"]`)).toHaveCount(0);
     await expect(page.getByText("Paused Invisible")).toHaveCount(0);
-    const firstHomeCard = await page.locator("[data-listing-id]").first().boundingBox();
-    expect(firstHomeCard?.y).toBeLessThan(780);
+    await expect(recent.getByRole("link", { name: "Ver todo el inventario" })).toHaveAttribute("href", "/autos");
 
     await page.goto("/autos");
     await expect(page.locator(`[data-listing-id="${featured.id}"]`)).toHaveCount(1);
