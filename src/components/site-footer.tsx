@@ -20,10 +20,10 @@ function InstagramIcon({ className }: { className?: string }) {
 type FooterLink = { href: string; label: string; external?: boolean };
 
 /**
- * Footer como base de la página: fondo propio (#1F1D1A) con un panel redondeado al ancho del contenido.
+ * Footer como base de la página: fondo propio (#1F1D1A) sin panel: el contenido va directo sobre el fondo.
  * Izquierda: placa, frase, línea de marca e Instagram. Derecha: tres columnas (DRVN, Vendedores, Ayuda).
- * Abajo del panel, «DRVN» gigante en DM Mono, casi transparente y recortado por el borde: decorativo.
- * El correo semanal va detrás de un flag, dentro del panel, arriba de la línea divisoria.
+ * Abajo del contenido, «DRVN» gigante en DM Mono, casi transparente y recortado por el borde: decorativo.
+ * El correo semanal va detrás de un flag, arriba de la línea divisoria.
  */
 export function SiteFooter({ sellHref }: { sellHref: string }) {
   const pathname = usePathname();
@@ -47,12 +47,12 @@ export function SiteFooter({ sellHref }: { sellHref: string }) {
     <footer className="overflow-hidden bg-tarjeta text-hueso max-lg:-mb-[calc(6.5rem+env(safe-area-inset-bottom))]">
       {/* Móvil: el footer se extiende bajo el espacio de la barra flotante; ahí solo queda la palabra decorativa. */}
       <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-5 lg:px-8 lg:pt-16">
-        <div className="rounded-[24px] border border-hueso/8 px-6 pt-8 pb-6 sm:px-8 lg:px-12 lg:pt-12 lg:pb-8">
+        <div className="pb-6 lg:pb-8">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-16">
             <div>
               <Link href="/" aria-label="DRVN" className={cn("inline-block", focusRing)}><DrvnIcon className="h-14 text-hueso" /></Link>
               <p className="acento-serif mt-5 text-titulo-xs leading-tight text-hueso">Autos con historia.</p>
-              <p className="mt-2 max-w-xs text-nota text-arena">Un mercado curado de autos interesantes en México.</p>
+              <p className="mt-2 max-w-xs text-nota text-arena">El mercado de los mejores autos de México.</p>
               <a href={`https://www.instagram.com/${siteConfig.instagram}/`} target="_blank" rel="noopener noreferrer"
                 className={cn("mt-6 grid size-10 place-items-center rounded-full border border-hueso/14 text-arena transition-colors hover:border-hueso/40 hover:text-hueso", focusRing)}>
                 <InstagramIcon className="size-[1.125rem]" /><span className="sr-only">DRVN en Instagram (@{siteConfig.instagram})</span>

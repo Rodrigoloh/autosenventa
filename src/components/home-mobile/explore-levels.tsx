@@ -65,7 +65,7 @@ export function ExploreLevels({ tabs }: { tabs: ExploreTab[] }) {
           ))}
         </ul>
       </> : null}
-      <Link href="/autos" className={cn("mt-5 flex h-[3.125rem] items-center justify-center gap-2 rounded-full border border-hueso/16 text-[0.9375rem] text-hueso", focusRing)}>
+      <Link href="/autos" className={cn("mt-5 flex h-[3.125rem] items-center justify-center gap-2 text-[0.9375rem] text-hueso underline-offset-6 hover:underline", focusRing)}>
         Ver todo el inventario <ArrowRight className="size-4 stroke-[1.6] text-acento" aria-hidden="true" />
       </Link>
     </section>
