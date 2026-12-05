@@ -5,6 +5,8 @@ import { formatDate, formatMxn, listingCompletion } from "@/lib/listing-display"
 import { EDITABLE_LISTING_STATUSES } from "@/lib/listing-validation";
 import { createClient } from "@/lib/supabase/server";
 import { StatusLabel } from "@/components/status-label";
+import { sellerAccessAdapter } from "@/lib/seller-access-server";
+import { siteConfig } from "@/lib/site-config";
 import type { ListingStatus } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +45,9 @@ export default async function ListingsPage() {
   for (const event of (eventsData ?? []) as PostPublicationEvent[]) {
     if (!latestEvents.has(event.listing_id)) latestEvents.set(event.listing_id, event);
   }
+  // Cupo semanal (BR-24, acordado): el anuncio no se rechaza, queda en fila para la semana siguiente.
+  const queueResult = siteConfig.features.sellerAccess ? await sellerAccessAdapter().getWeeklyQueue(listings.filter((listing) => ["submitted", "in_review"].includes(listing.status)).map((listing) => listing.id)) : null;
+  const queued = new Map((queueResult?.ok ? queueResult.data : []).map((entry) => [entry.listingId, entry]));
   if (!listings.length) return <EmptyState title="Tu primer anuncio empieza aquí." description="Ten tus fotos a la mano; toma unos 20 minutos." href="/cuenta/anuncios/nuevo" action="Publicar mi auto" />;
 
   return (
@@ -61,6 +66,7 @@ export default async function ListingsPage() {
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusLabel status={listing.status} />
+                  {queued.has(listing.id) ? <span className="etiqueta text-xs text-arena">En fila para la próxima semana</span> : null}
                   {listing.status === "draft" && completion < 100 ? <span className="text-xs font-semibold text-arena">Borrador incompleto</span> : null}
                 </div>
                 <h2 className="mt-3 text-2xl titulo">{listing.title}</h2>
@@ -71,6 +77,7 @@ export default async function ListingsPage() {
                   <div className="mt-1 h-2 bg-linea" aria-label={`${completion}% de información completada`}><div className="h-full bg-acento" style={{ width: `${completion}%` }} /></div>
                 </div>
                 <p className="mt-3 text-xs text-tabaco">Actualizado {formatDate(listing.updated_at)}</p>
+                {queued.has(listing.id) ? <p className="mt-3 text-sm text-arena">Esta semana se llenó el cupo de nuevas publicaciones. Tu anuncio quedó en fila y se publica a partir del {formatDate(queued.get(listing.id)!.opensAt)}; no tienes que hacer nada.</p> : null}
                 {listing.status === "paused" ? <><p className="mt-3 font-bold text-arena">Tu anuncio no está visible actualmente.</p>{event?.reason ? <p className="mt-1 whitespace-pre-wrap text-sm text-arena">{event.reason}</p> : null}</> : null}
                 {listing.status === "in_review" && event?.action === "returned_to_review" ? <><p className="mt-3 font-bold text-arena">Tu anuncio regresó a revisión.</p><p className="mt-1 text-sm text-arena">El equipo está revisando nuevamente la publicación.</p>{event.reason ? <p className="mt-1 whitespace-pre-wrap text-sm text-arena">{event.reason}</p> : null}</> : null}
                 {listing.status === "published" && event?.action === "resumed" ? <p className="mt-3 font-bold text-hueso">Tu anuncio está nuevamente visible en el marketplace.</p> : null}

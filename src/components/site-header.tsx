@@ -7,10 +7,12 @@ import { buttonVariants } from "@/components/ui/button-variants";
 import { UserMenu } from "@/components/user-menu";
 import { cn } from "@/lib/utils";
 import { getViewer } from "@/lib/auth";
+import { getViewerSellerAccess, sellEntry } from "@/lib/seller-access-server";
 
 export async function SiteHeader() {
   const viewer = await getViewer();
-  const sellHref = viewer ? "/cuenta/anuncios/nuevo" : "/login?next=%2Fcuenta%2Fanuncios%2Fnuevo";
+  // Con el programa de acceso (BR-24) encendido, quien no tiene acceso ve «Solicita publicar».
+  const sell = sellEntry(viewer, await getViewerSellerAccess(viewer));
   return (
     // Móvil: fijo, vidrio gris neutro, solo placa y búsqueda (el menú pasa a la barra inferior).
     // Escritorio: va primero en el DOM.
@@ -21,7 +23,7 @@ export async function SiteHeader() {
         <SearchBox className="max-w-md min-w-0 flex-1" />
         <nav aria-label="Principal" className="ml-auto flex shrink-0 items-center gap-2">
           <Link href="/autos" className={`inline-flex min-h-10 items-center px-3 text-nota text-arena transition-colors hover:text-hueso ${focusRing}`}>Explorar</Link>
-          <Link href={sellHref} className={cn(buttonVariants(), "min-h-10 px-5 text-nota")}>Vender</Link>
+          <Link href={sell.href} className={cn(buttonVariants(), "min-h-10 px-5 text-nota")}>{sell.label}</Link>
         </nav>
         <div className="shrink-0">
           {!viewer

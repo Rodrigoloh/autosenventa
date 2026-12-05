@@ -28,6 +28,11 @@ export const siteConfig = {
      * NEXT_PUBLIC_FEATURE_PERFIL=1 (no configurado en producción).
      */
     profileEditing: process.env.NEXT_PUBLIC_FEATURE_PERFIL === "1",
+    /**
+     * Programa de acceso de vendedores (BR-24): solicitud, invitaciones, cola de staff, insignia y cupos.
+     * Arranca deshabilitado: solo con NEXT_PUBLIC_FEATURE_ACCESO=1.
+     */
+    sellerAccess: process.env.NEXT_PUBLIC_FEATURE_ACCESO === "1",
   },
 } as const;
 

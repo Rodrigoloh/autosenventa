@@ -6,6 +6,7 @@ import { bannerLink, ListingDetailBody } from "@/components/listing-detail/listi
 import type { LightboxPhoto } from "@/components/listing-detail/photo-lightbox";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { getViewer } from "@/lib/auth";
+import { getFoundingSeller } from "@/lib/seller-access-server";
 import { buildListingDetail, EMPTY_RICH, type PublicListing, type RichListingData } from "@/lib/listing-detail";
 import { formatMxn } from "@/lib/listing-display";
 import { getPublicListingPhotos } from "@/lib/listing-media";
@@ -23,6 +24,7 @@ export default async function AutoPage({ params }: { params: Promise<{ slug: str
   const [photos, viewer, richResult, commentsResult] = await Promise.all([getPublicListingPhotos(id), getViewer(), supabase.rpc("get_public_listing_rich", { target_listing_id: id }), supabase.rpc("get_public_listing_comments", { target_listing_id: id })]);
   if (!photos) notFound();
 
+  const founder = await getFoundingSeller(listing.owner_username);
   const detail = buildListingDetail(listing, (richResult.data ?? EMPTY_RICH) as RichListingData);
   const visiblePhotos: LightboxPhoto[] = photos.flatMap((photo) => (
     !photo.deletionPending && photo.signedUrl ? [{ id: photo.id, signedUrl: photo.signedUrl, width: photo.width, height: photo.height }] : []
@@ -35,6 +37,7 @@ export default async function AutoPage({ params }: { params: Promise<{ slug: str
       detail={detail}
       photos={visiblePhotos}
       price={price}
+      founder={founder}
       banner={viewer && ["staff", "admin"].includes(viewer.role) ? (
         <aside aria-label="Navegación staff" className="mx-5 mb-5 flex flex-wrap items-center justify-between gap-3 rounded-panel border border-linea px-4 py-3 text-nota sm:mx-0">
           <span className="text-arena">Vista pública</span>

@@ -17,9 +17,9 @@ import { cn } from "@/lib/utils";
  * así la vista previa se ve exactamente igual. `banner` va arriba (aviso de staff o estado del anuncio);
  * `after` va al final de la columna de contenido (comentarios).
  */
-export function ListingDetailBody({ detail, photos, price, banner, after, stickyAction }: {
+export function ListingDetailBody({ detail, photos, price, banner, after, stickyAction, founder = false }: {
   detail: ListingDetail; photos: LightboxPhoto[]; price: string;
-  banner?: ReactNode; after?: ReactNode; stickyAction: ReactNode;
+  banner?: ReactNode; after?: ReactNode; stickyAction: ReactNode; founder?: boolean;
 }) {
   const [cover] = photos;
   const orientation = coverOrientation(cover);
@@ -48,7 +48,7 @@ export function ListingDetailBody({ detail, photos, price, banner, after, sticky
             <VehicleTitle eyebrow={detail.eyebrow} brand={detail.brand} model={detail.model} variant={detail.variant}
               accent={detail.accent} price={price} facts={detail.facts} />
             <div className="mt-7 hidden border-t border-linea pt-6 lg:block">
-              <SellerCard seller={detail.seller} primary />
+              <SellerCard seller={detail.seller} primary founder={founder} />
             </div>
           </header>
 
@@ -64,7 +64,7 @@ export function ListingDetailBody({ detail, photos, price, banner, after, sticky
             <SpecSection detail={detail} />
             <PapersSection detail={detail} />
             <DetailSection title="Quién lo vende" className="lg:hidden">
-              <SellerCard seller={detail.seller} />
+              <SellerCard seller={detail.seller} founder={founder} />
             </DetailSection>
             {after}
           </div>

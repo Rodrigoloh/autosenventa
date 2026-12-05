@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { submitListingForReviewAction, type SubmissionActionState } from "@/app/cuenta/anuncios/actions";
 import { SubmitButton } from "@/components/submit-button";
+import { listingActionErrorText } from "@/lib/seller-access";
 import { READINESS_CATEGORIES, readinessItems } from "@/lib/listing-review";
 
 const initialState: SubmissionActionState = { status: "idle" };
@@ -33,7 +34,7 @@ export function ListingSubmissionPanel({ listingId, readinessCodes }: { listingI
       </div>
       <form action={formAction} className="mt-7 space-y-4">
         <fieldset><legend className="font-black">Declaraciones obligatorias</legend><div className="mt-3 space-y-3">{declarations.map(([name, label]) => <label key={name} className="flex items-start gap-3 text-sm font-semibold"><input className="mt-1" type="checkbox" name={name} value="yes" checked={Boolean(accepted[name])} onChange={(event) => setAccepted((current) => ({ ...current, [name]: event.target.checked }))} />{label}</label>)}</div></fieldset>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center"><SubmitButton idle="Enviar a revisión" pending="Enviando…" /><p role={state.status === "error" ? "alert" : "status"} className={state.status === "error" ? "text-sm font-semibold text-peligro" : "text-sm font-semibold text-hueso"}>{state.message}</p></div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center"><SubmitButton idle="Enviar a revisión" pending="Enviando…" /><p role={state.status === "error" ? "alert" : "status"} className={state.status === "error" ? "text-sm font-semibold text-peligro" : "text-sm font-semibold text-hueso"}>{state.status === "error" ? listingActionErrorText(state) : state.message}</p></div>
       </form>
     </section>
   );

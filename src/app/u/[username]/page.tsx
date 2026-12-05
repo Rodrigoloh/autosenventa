@@ -10,6 +10,7 @@ import { usernameSchema } from "@/lib/auth-validation";
 import { getViewer } from "@/lib/auth";
 import { getPublishedListings } from "@/lib/public-marketplace";
 import { BADGE_LABELS, coverFallback, memberSinceLabel, toPublicProfile } from "@/lib/public-profile";
+import { getFoundingSeller } from "@/lib/seller-access-server";
 import { siteConfig } from "@/lib/site-config";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
@@ -40,6 +41,8 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
   const listings = ids.length ? await getPublishedListings(ids) : [];
   // Adaptador hasta BR-25: lo que no existe queda en null. DRVN_MOCK_PROFILE=1 solo en local, para capturas.
   const profile = toPublicProfile(base, listings.length, process.env.DRVN_MOCK_PROFILE === "1");
+  // Insignia de BR-24 (programa de acceso). Con el programa apagado, getFoundingSeller devuelve false.
+  if (!profile.badges.includes("founder") && await getFoundingSeller(profile.username)) profile.badges.push("founder");
   const cover = profile.cover?.[2400] ?? coverFallback(listings);
   const isOwner = siteConfig.features.profileEditing && viewer?.username === profile.username;
 

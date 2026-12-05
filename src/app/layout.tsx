@@ -5,6 +5,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SITE_NAME } from "@/lib/constants";
 import { getViewer } from "@/lib/auth";
 import { dmMono, instrumentSerif, interTight } from "./fonts";
+import { getViewerSellerAccess, sellEntry } from "@/lib/seller-access-server";
 import "./globals.css";
 
 /** Base de las URL absolutas (og:image, canónicas). Sin la variable, Next usa la del despliegue. */
@@ -27,7 +28,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const viewer = await getViewer();
-  const sellHref = viewer ? "/cuenta/anuncios/nuevo" : "/login?next=%2Fcuenta%2Fanuncios%2Fnuevo";
+  const sellHref = sellEntry(viewer, await getViewerSellerAccess(viewer)).href;
   return (
     <html
       lang="es-MX"
