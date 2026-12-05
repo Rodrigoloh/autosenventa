@@ -90,7 +90,9 @@ type Range = { key: string; label: string; min: number | null; max: number | nul
 /** Índices [desde, hasta] del valor, o null si no es válido o está vacío. */
 export function rangeSpan(ranges: readonly Range[], value: string | undefined): [number, number] | null {
   if (!value) return null;
-  const [first, last = first] = value.split("..");
+  const parts = value.split("..");
+  if (parts.length > 2) return null;
+  const [first, last = first] = parts;
   const from = ranges.findIndex((range) => range.key === first);
   const to = ranges.findIndex((range) => range.key === last);
   return from >= 0 && to >= from ? [from, to] : null;
@@ -110,7 +112,8 @@ export function parseRangeValue(ranges: readonly Range[], raw: string) {
 /** Límites para la consulta (mismo formato que un tramo: min incluido, max excluido). */
 export function rangeBounds(ranges: readonly Range[], value: string | undefined) {
   const span = rangeSpan(ranges, value);
-  return span ? { min: ranges[span[0]].min, max: ranges[span[1]].max } : undefined;
+  if (!span || (span[0] === 0 && span[1] === ranges.length - 1)) return undefined;
+  return { min: ranges[span[0]].min, max: ranges[span[1]].max };
 }
 
 /** Etiqueta legible: la del tramo, o «desde – hasta» con los extremos de cada tramo. */

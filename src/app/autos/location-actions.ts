@@ -16,6 +16,15 @@ export async function searchMunicipalities(query: string): Promise<MunicipalityS
   return z.array(validatedMunicipality).parse(data);
 }
 
+export async function getMunicipalityById(id: string): Promise<MunicipalitySuggestion | null> {
+  const parsed = municipalityIdSchema.safeParse(id);
+  if (!parsed.success) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_marketplace_municipality", { target_id: parsed.data }).maybeSingle();
+  if (error) throw new Error("No pudimos consultar el municipio.");
+  return data === null ? null : validatedMunicipality.parse(data);
+}
+
 // Send precise coordinates in Server Action arguments. They never enter a URL or a shared cache.
 export async function getCatalogWithLocation(
   input: MarketplaceFilterInput,
