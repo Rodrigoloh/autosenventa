@@ -88,11 +88,12 @@ export async function listSellerApplications(status: SellerApplicationStatus = "
   })) } };
 }
 
-export async function reviewSellerApplication(id: string, decision: "approved" | "rejected", reason = ""): Promise<SellerResult<SellerDecision>> {
-  if (!z.uuid().safeParse(id).success || !z.enum(["approved", "rejected"]).safeParse(decision).success || typeof reason !== "string") {
+export async function reviewSellerApplication(id: string, decision: "approved" | "rejected", reason: string): Promise<SellerResult<SellerDecision>> {
+  const parsedReason = z.string().trim().min(decision === "rejected" ? 10 : 1).max(1000).safeParse(reason);
+  if (!z.uuid().safeParse(id).success || !z.enum(["approved", "rejected"]).safeParse(decision).success || !parsedReason.success) {
     return { ok: false, code: "INVALID" };
   }
-  return sellerRpc("review_seller_application", { target_id: id, target_decision: decision, target_reason: reason });
+  return sellerRpc("review_seller_application", { target_id: id, target_decision: decision, target_reason: parsedReason.data });
 }
 
 export async function getMySellerInvites(): Promise<SellerResult<SellerInvite[]>> {

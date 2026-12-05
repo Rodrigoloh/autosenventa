@@ -76,6 +76,19 @@ test("profile images are normalized, private in Storage and stay hidden after re
     })).data).toBe(true);
     const hidden = await read();
     expect(hidden.data).toMatchObject({ avatar: null, bio: null });
+    expect((await anonymousClient().rpc("list_profile_moderation")).error).toBeTruthy();
+    expect((await ownerSession.rpc("list_profile_moderation")).data).toEqual({ ok: false, code: "FORBIDDEN" });
+    const queue = await staffSession.rpc("list_profile_moderation", { target_state: "hidden" });
+    const items = queue.data?.data?.items;
+    expect(items).toEqual(expect.arrayContaining([
+      expect.objectContaining({ username, field: "bio", hidden: true, excerpt: "Bio reemplazada", reason: "Prueba de moderación" }),
+      expect.objectContaining({ username, field: "avatar", hidden: true, imagePath: expect.stringMatching(/\/192\.webp$/) }),
+    ]));
+    const previewPath = items.find((item: { username: string; field: string }) => item.username === username && item.field === "avatar").imagePath;
+    expect((await ownerSession.storage.from("profile-images").createSignedUrl(previewPath, 120)).error).toBeTruthy();
+    const signed = await bucket.createSignedUrl(previewPath, 120);
+    expect(signed.error).toBeNull();
+    expect((await request.get(signed.data!.signedUrl)).status()).toBe(200);
     expect((await request.get(visible.data.avatar[96])).status()).toBe(404);
     expect((await staffSession.rpc("moderate_profile_field", {
       target_username: username, target_field: "avatar", target_hidden: false, target_reason: "Restauración",

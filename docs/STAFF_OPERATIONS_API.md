@@ -19,3 +19,24 @@ Importar acciones de `@/app/staff/operations-actions` y tipos de `@/app/staff/op
 Errores tipados: `AUTH_REQUIRED` (sin sesión), `FORBIDDEN` (rol insuficiente), `INVALID` (argumentos), `NOT_FOUND` (perfil inexistente), `LAST_ADMIN` (se intentó quitar el rol del último admin), `UNKNOWN` (fallo de consulta). Los cambios de rol se serializan en la base. Los cambios de configuración se aplican a operaciones siguientes y no revocan invitaciones ni retiran publicaciones que ya existan.
 
 La migración depende de BR-24. La llamada anterior de dos argumentos para cambiar rol sigue disponible y registra un motivo de compatibilidad. La interfaz nueva debe enviar el motivo explícito.
+
+## Solicitudes de vendedores y perfiles
+
+| Acción | Permiso | Contrato |
+| --- | --- | --- |
+| `listSellerApplications(status = "pending", offset = 0)` | Admin | En `@/app/seller-access/actions`. Devuelve `SellerApplicationPage` con hasta 20 solicitudes y `nextOffset`. Los estados son `pending`, `approved` y `rejected`. Cada fila incluye ID, username, ficha del auto, motivo, fechas, ID de quien revisó y `photoUrl` firmada por cinco minutos o nula. |
+| `reviewSellerApplication(id, decision, reason)` | Admin | En el mismo módulo. Devuelve `SellerDecision` con ID y nuevo estado. Motivo obligatorio al aprobar (1 a 1000 caracteres) o rechazar (10 a 1000), después de recortar espacios. Un intento de resolver otra vez devuelve `CONFLICT`. El admin no decide su propia solicitud. |
+| `getSellerInviteStats()` | Admin | En `@/app/staff/operations-actions`. Devuelve `{ issued, redeemed, expired }`. Emitidas incluye todas las invitaciones registradas. Vencidas cuenta las que vencieron sin canjearse. |
+| `listProfileModeration(state = "all", offset = 0)` | Staff y admin | En `@/app/staff/operations-actions`. Devuelve `{ items, nextOffset }`, hasta 20 campos. Admite `all`, `visible` o `hidden`. Incluye campos con contenido y campos ocultos aunque el titular haya quitado el contenido. |
+| `moderateProfileField(username, field, hidden, reason)` | Staff y admin | En `@/app/public-profile/actions`. Devuelve `{ ok: true }` o `{ ok: false, error }`. Conserva el contrato de BR-25 y pide motivo de 1 a 500 caracteres. |
+
+Cada elemento de `listProfileModeration` trae `username, displayName, field, excerpt, hidden, reason, moderatedAt, imageUrl`. `field` es `avatar`, `cover` o `bio`. `excerpt` es la bio actual o nulo. `reason` y `moderatedAt` provienen de la última acción de moderación y pueden ser nulos. `imageUrl` es una vista previa firmada por dos minutos, también para personal autorizado que necesita inspeccionar una imagen oculta. Puede ser nula; se mantiene el respaldo visual. La acción de servidor omite los paths internos. El directorio agrega `listings`, el número de anuncios de cada perfil que no están en proceso de borrado. `listUsersWithRoles` acepta el prefijo `@`.
+
+## Adaptación del panel de CC desde e8e674b
+
+- `StaffOverview.counts` pasa a los campos de `StaffDashboard`. `toReview` corresponde a `queue.pending`, `reports` cuenta comentarios distintos con reportes pendientes y `newThisWeek` usa la semana calendario de Ciudad de México. `weeklyCapacity` se obtiene de `weeklyQuota`.
+- `attention` se arma con `oldestPending`. Para solicitudes y comentarios reportados usa los conteos y enlaza a sus secciones. La cola de solicitudes es de admin y la de comentarios existente es de staff/admin.
+- `activity` se arma con `recentStaffActions`. Usa `actorUsername`, `listingTitle` (nulo si el título no está disponible), `listingId` y, para comentarios, `commentId`. La UI traduce los códigos y genera los enlaces. Las acciones editoriales quedan en el historial de BR-19.
+- El directorio devuelve una página de `items` con `nextOffset`. El formulario de roles conserva `userId, role, reason` y puede mostrar mensajes para `NOT_FOUND` y `LAST_ADMIN`.
+- Para el programa, `weeklyCapacity` pasa a `weeklyLimit`. Usa `activeListingLimit` en el formulario y lee `invites` mediante `getSellerInviteStats()`.
+- La lista de perfiles muestra campos actuales y su estado de moderación. Sustituye `reportedAt` por `moderatedAt`, que puede ser nulo, y usa `reason` como motivo de moderación. BR-25 no genera reportes de usuarios sobre perfiles.

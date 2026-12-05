@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(31);
 
 insert into auth.users(id,email,raw_user_meta_data) values
   ('e8400000-0000-4000-8000-000000000001','profile-owner@example.test','{"username":"testprofileowner"}'),
@@ -32,6 +32,8 @@ select throws_ok($$insert into storage.objects(bucket_id,name) values('profile-i
 select is(public.moderate_profile_field('testprofileother','bio',true,'motivo'),'FORBIDDEN','ordinary users cannot moderate');
 select set_config('request.jwt.claim.sub','e8400000-0000-4000-8000-000000000002',true);
 select is(public.get_my_profile_details()->>'bio','','other user sees only own private editor state');
+select is(public.list_profile_moderation()->>'code','FORBIDDEN','ordinary users cannot read the moderation projection');
+select ok(not has_function_privilege('anon','public.list_profile_moderation(text,integer)','EXECUTE'),'anonymous clients cannot browse profile moderation');
 reset role;
 
 select ok(public.replace_profile_media_version('e8400000-0000-4000-8000-000000000001','avatar',null,
@@ -46,6 +48,7 @@ select ok(not (public.get_public_profile_details('testprofileowner') ?| array['i
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','e8400000-0000-4000-8000-000000000003',true);
+select is((select count(*) from jsonb_array_elements(public.list_profile_moderation('visible')->'data'->'items') j where j->>'username'='testprofileowner'),2::bigint,'staff sees populated profile fields');
 select is(public.moderate_profile_field('testprofileowner','avatar',true,'Imagen en revisión'),'OK','staff can hide an image');
 select is(public.moderate_profile_field('testprofileowner','bio',true,'Revisar contenido'),'OK','staff can hide the bio');
 select set_config('request.jwt.claim.sub','e8400000-0000-4000-8000-000000000001',true);
@@ -60,5 +63,12 @@ select ok(public.get_public_profile_details('testprofileowner')->>'bio' is null 
 select is((select count(*)::integer from profile_private.moderation where user_id='e8400000-0000-4000-8000-000000000001'
   and actor_id='e8400000-0000-4000-8000-000000000003' and char_length(reason)>0),2,'moderation audits actor and reason');
 
+set local role authenticated;
+select set_config('request.jwt.claim.sub','e8400000-0000-4000-8000-000000000003',true);
+select is((select j->>'excerpt' from jsonb_array_elements(public.list_profile_moderation('hidden')->'data'->'items') j where j->>'username'='testprofileowner' and j->>'field'='bio'),'Bio nueva','staff can inspect the replacement behind moderation');
+select is((select j->>'reason' from jsonb_array_elements(public.list_profile_moderation('hidden')->'data'->'items') j where j->>'username'='testprofileowner' and j->>'field'='bio'),'Revisar contenido','queue keeps the moderation reason after replacement');
+select ok((select j->>'imagePath' from jsonb_array_elements(public.list_profile_moderation('hidden')->'data'->'items') j where j->>'username'='testprofileowner' and j->>'field'='avatar') like '%/e8420000-0000-4000-8000-000000000002/192.webp','staff can see preview of current hidden image');
+select is(public.list_profile_moderation('reported')->>'code','INVALID','only supported visibility views are accepted');
+reset role;
 select * from finish();
 rollback;

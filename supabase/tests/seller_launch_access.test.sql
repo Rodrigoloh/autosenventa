@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(39);
+select plan(46);
 
 insert into auth.users(id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
 select id,'00000000-0000-0000-0000-000000000000','authenticated','authenticated',username||'@example.test','x',now(),'{}',jsonb_build_object('username',username),now(),now()
@@ -8,10 +8,12 @@ from(values
  ('e5000000-0000-4000-8000-000000000001'::uuid,'sellerapply'),
  ('e5000000-0000-4000-8000-000000000002'::uuid,'sellermoderator'),
  ('e5000000-0000-4000-8000-000000000003'::uuid,'sellerinvited'),
- ('e5000000-0000-4000-8000-000000000004'::uuid,'selleroutsider')
+ ('e5000000-0000-4000-8000-000000000004'::uuid,'selleroutsider'),
+ ('e5000000-0000-4000-8000-000000000005'::uuid,'sellermodonly')
 ) users(id,username);
 select set_config('app.role_change','allowed',true);
-update public.profiles set role='staff' where id='e5000000-0000-4000-8000-000000000002';
+update public.profiles set role='admin' where id='e5000000-0000-4000-8000-000000000002';
+update public.profiles set role='staff' where id='e5000000-0000-4000-8000-000000000005';
 select set_config('app.role_change','',true);
 insert into storage.objects(bucket_id,name) values
  ('seller-applications','e5000000-0000-4000-8000-000000000001/application.webp');
@@ -35,10 +37,19 @@ insert into seller_test_values values ('application',public.apply_to_sell('Mazda
 select is(public.get_my_seller_access()->'data'->'application'->>'status','pending','application created');
 select is(public.apply_to_sell('Mazda','MX-5',1990,'Puebla','Texto suficiente para solicitar acceso.','e5000000-0000-4000-8000-000000000001/application.webp')->>'code','PENDING','only one pending application permitted');
 select set_config('request.jwt.claim.sub','e5000000-0000-4000-8000-000000000002',true);
-select is(jsonb_array_length(public.list_seller_applications()->'data'->'items'),1,'staff reads pending applicant');
-select is(public.review_seller_application((select value::uuid from seller_test_values where entry='application'),'approved',null)->'data'->>'status','approved','staff approves');
+select set_config('request.jwt.claim.sub','e5000000-0000-4000-8000-000000000005',true);
+select is(public.list_seller_applications()->>'code','FORBIDDEN','moderator cannot browse seller applications');
+select is(public.review_seller_application((select value::uuid from seller_test_values where entry='application'),'approved','Motivo')->>'code','FORBIDDEN','moderator cannot approve seller applications');
+select is(public.get_seller_invite_stats()->>'code','FORBIDDEN','moderator cannot see invite stats');
+select set_config('request.jwt.claim.sub','e5000000-0000-4000-8000-000000000002',true);
+select is(jsonb_array_length(public.list_seller_applications()->'data'->'items'),1,'admin reads pending applicant');
+select is(public.review_seller_application((select value::uuid from seller_test_values where entry='application'),'approved','')->>'code','INVALID','approval requires a reason');
+select is(public.review_seller_application((select value::uuid from seller_test_values where entry='application'),'rejected','Corto')->>'code','INVALID','rejection requires a detailed reason');
+select is(public.review_seller_application((select value::uuid from seller_test_values where entry='application'),'approved','Documentacion consistente')->'data'->>'status','approved','admin approves');
 select is(public.review_seller_application((select value::uuid from seller_test_values where entry='application'),'rejected','Motivo completo')->>'code','CONFLICT','decision is final');
-select is(public.get_founding_seller('sellerapply'),true,'early approved staff applicant receives badge');
+select is(public.get_founding_seller('sellerapply'),true,'early approved applicant receives badge');
+select is(public.list_seller_applications('approved')->'data'->'items'->0->>'reason','Documentacion consistente','approval reason is recorded');
+select is(public.get_seller_invite_stats()->>'ok','true','admin can read invite totals');
 select set_config('request.jwt.claim.sub','e5000000-0000-4000-8000-000000000001',true);
 with code as (select public.issue_seller_invites()->'data' as results)
 insert into seller_test_values select 'code',results->0->>'code' from code;

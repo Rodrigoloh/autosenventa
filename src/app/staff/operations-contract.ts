@@ -23,7 +23,7 @@ export type StaffDashboard = {
   recentStaffActions: StaffActivity[];
 };
 
-type StaffActivityBase = { id: string; at: string; actorUsername: string | null; listingId: string };
+type StaffActivityBase = { id: string; at: string; actorUsername: string | null; listingId: string; listingTitle: string | null };
 export type StaffActivity =
   | (StaffActivityBase & { kind: "listingStatus"; commentId: null; previousStatus: string; action: string })
   | (StaffActivityBase & {
@@ -39,6 +39,7 @@ export type UserWithRole = {
   displayName: string | null;
   role: AppRole;
   createdAt: string;
+  listings: number;
 };
 export type UsersWithRolesPage = { items: UserWithRole[]; nextOffset: number | null };
 
@@ -48,3 +49,18 @@ export type SellerProgramSettings = {
   activeListingLimit: number;
   invitesPerSeller: number;
 };
+
+export type SellerInviteStats = { issued: number; redeemed: number; expired: number };
+
+export type ProfileModerationState = "all" | "visible" | "hidden";
+export type ProfileModerationItem = {
+  username: string;
+  displayName: string | null;
+  field: "avatar" | "cover" | "bio";
+  excerpt: string | null;
+  hidden: boolean;
+  reason: string | null;
+  moderatedAt: string | null;
+  imageUrl: string | null;
+};
+export type ProfileModerationPage = { items: ProfileModerationItem[]; nextOffset: number | null };
