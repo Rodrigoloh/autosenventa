@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicListingGrid } from "@/components/public-listing-grid";
-import { SearchBox } from "@/components/search-box";
 import { focusRing } from "@/components/ui/styles";
 import { marketplaceHref, parseMarketplaceFilters } from "@/lib/marketplace-filters";
 import { getMarketplacePage } from "@/lib/marketplace-queries";
@@ -19,10 +18,9 @@ export default async function AutosPage({ searchParams }: { searchParams: Promis
 
   return <main data-fondo="noche" className="min-w-0 flex-1 bg-noche text-hueso scheme-dark">
     <section className="mx-auto max-w-7xl px-5 pt-4 pb-14 lg:px-8 lg:py-12">
-      {/* Móvil: título y el mismo buscador del header; los filtros abren la hoja. */}
+      {/* Móvil: el buscador vive en el header; los filtros abren la hoja. */}
       <div className="lg:hidden">
         <h1 className="titulo text-[2.125rem] tracking-[-0.045em]">Explorar autos</h1>
-        <SearchBox key={filters.q} defaultValue={filters.q} className="mt-3 [&>div]:h-[2.625rem]" />
       </div>
       <h1 className="sr-only max-lg:hidden">Explorar autos</h1>
       <div className="mt-5 lg:mt-0 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10">

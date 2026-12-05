@@ -50,7 +50,7 @@ export function ResultsBar({ filters, total }: { filters: MarketplaceFilters; to
           {chips.map((chip) => (
             <li key={chip.href}>
               <Link href={chip.href} aria-label={`Quitar filtro ${chip.text ?? chip.label}`}
-                className={cn("inline-flex h-8 items-center gap-1.5 rounded-full border border-hueso/16 pr-2.5 pl-3.5 text-nota text-hueso hover:border-hueso/40", focusRing)}>
+                className={cn("inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-hueso/16 pr-2.5 pl-3.5 text-nota text-hueso hover:border-hueso/40", focusRing)}>
                 {chip.label}<X className="size-3.5 text-tabaco" aria-hidden="true" />
               </Link>
             </li>

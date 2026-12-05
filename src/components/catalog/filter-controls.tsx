@@ -154,7 +154,7 @@ export function TransmissionSelector({ value, onChange }: { value: TransmissionK
   return (
     <fieldset>
       <legend className={cn(label, "mb-2.5")}>Transmisión</legend>
-      <div className="grid grid-cols-3 gap-1 rounded-full bg-noche p-1">
+      <div className="grid grid-cols-3 gap-1 rounded-full bg-noche p-1 lg:bg-tarjeta">
         {options.map((option) => (
           <button key={option.key || "todas"} type="button" aria-pressed={value === option.key} onClick={() => onChange(option.key)}
             className={cn("h-9.5 rounded-full text-nota transition-colors", value === option.key ? "bg-hueso font-medium text-noche" : "text-arena hover:text-hueso", focusRing)}>
