@@ -37,6 +37,7 @@ Las formas propuestas son un punto de partida; Codex define el esquema y los per
 | BR-24 | Acceso por invitación para vendedores | P2 | Lanzamiento controlado | Propuesta |
 | BR-25 | Perfil público enriquecido | P2 | Perfil y cuenta | Propuesta |
 | BR-26 | Ficha técnica estructurada | P2 | Ficha, edición y catálogo | Propuesta |
+| BR-27 | Panel operativo, roles y ajustes del programa | P1 | Release 3 | Propuesta aprobada para implementar |
 
 ## BR-00. Datos de ejemplo y acceso a la pila aislada
 
@@ -624,3 +625,12 @@ Propuesta P2. Absorbe BR-21 y conserva el contenido ya capturado mientras se inc
 Extender el mismo predicado de BR-17 con tracción, transmisión (aprovechar `transmission` actual), origen y factura. Usar una lista de claves canónicas compartida entre filtros y facetas. Si un campo está vacío, cuenta en el total general, se excluye al filtrar por ese campo y queda fuera de su propia faceta. El número de velocidades se muestra en ficha, con el tipo de transmisión como filtro inicial.
 
 Probar paridad entre catálogo, total y facetas; conversión consistente entre millas y kilómetros; motores eléctricos y rotativos; perfiles históricos con campos parciales; y ausencia de VIN completo o información documental reservada en las lecturas públicas. La decisión pendiente es el diccionario inicial de equivalencias históricas y las etiquetas legales antes del backfill.
+
+## BR-27. Panel operativo de staff y administración
+
+Propuesta para Release 3. Reúne en una consulta privada los conteos de revisión, las solicitudes pendientes de BR-24, los comentarios con reportes pendientes, las publicaciones activas y los usuarios recientes. Muestra los diez anuncios enviados que llevan más tiempo esperando revisión y las veinte acciones recientes de anuncios y comentarios.
+
+- **Calendario:** la semana inicia el lunes a las 00:00 en `America/Mexico_City`. El cupo usado se toma del registro de primeras publicaciones de BR-24. Cuenta cada primera publicación aunque el anuncio se pause después. Las altas de usuarios cubren siete días móviles.
+- **Permisos:** staff y admin leen el resumen mediante un RPC con permisos del invocador y las políticas RLS vigentes. Los conteos privados de BR-24 salen de una función acotada. El directorio de roles y los ajustes del programa son de admin. El panel omite correos, contenido moderado y datos de reportantes.
+- **Roles:** usar `listUsersWithRoles(query, offset?)` y `setUserRole(userId, role, reason)`. Cada cambio efectivo registra quién hizo qué y cuándo. Se serializan los cambios para que dos administradores concurrentes no puedan dejar la plataforma sin admin.
+- **Programa de vendedores:** leer y actualizar si está activo, el cupo semanal, el límite de anuncios activos por cuenta y las invitaciones por vendedor. Los límites se aplican a operaciones posteriores. Una reducción no retira anuncios ni revoca invitaciones ya emitidas. El panel de CC consume las acciones de servidor. La implementación se prueba con SQL y E2E en la pila aislada.
