@@ -71,13 +71,13 @@ export default async function ReviewQueuePage({ searchParams }: { searchParams: 
       </div>
       {view !== "all" ? <Link href="/staff/anuncios" className="font-bold underline">Todas las revisiones</Link> : null}
     </div>
-    <nav aria-label="Filtros de anuncios staff" className="mt-5 flex flex-wrap gap-2">
+    <nav aria-label="Filtros de anuncios staff" className="mt-5 flex flex-wrap gap-x-6 gap-y-2 border-b">
       {STAFF_LISTING_VIEWS.map((candidate) => (
         <Link
           key={candidate}
           href={staffListingViewHref(candidate, search)}
           aria-current={candidate === view ? "page" : undefined}
-          className={`border px-3 py-2 text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-acento ${candidate === view ? "border-hueso/40 bg-hueso text-noche" : "hover:border-acento hover:text-acento"}`}
+          className={`-mb-px border-b-2 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-acento ${candidate === view ? "border-acento text-hueso" : "border-transparent text-tabaco hover:text-hueso"}`}
         >
           {STAFF_LISTING_VIEW_COPY[candidate].title}
         </Link>
