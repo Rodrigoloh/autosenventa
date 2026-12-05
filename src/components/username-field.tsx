@@ -50,10 +50,10 @@ export function UsernameField({ id, autoComplete = "username", placeholder }: { 
         aria-describedby={`${helpId} ${feedbackId}`}
         onChange={(event) => updateValue(event.target.value)}
         onBlur={checkAvailability}
-        className="mt-2 h-12 w-full border bg-white px-3 font-normal"
+        className="mt-2 h-12 w-full border bg-campo px-3 font-normal"
       />
-      <p id={helpId} className="mt-2 text-xs text-stone-600">{USERNAME_HELP}</p>
-      <p id={feedbackId} role={error ? "alert" : "status"} className={`mt-2 min-h-5 text-sm font-semibold ${error ? "text-red-700" : ""}`}>
+      <p id={helpId} className="mt-2 text-xs text-arena">{USERNAME_HELP}</p>
+      <p id={feedbackId} role={error ? "alert" : "status"} className={`mt-2 min-h-5 text-sm font-semibold ${error ? "text-peligro" : ""}`}>
         {error || (checking ? "Comprobando disponibilidad…" : availability)}
       </p>
     </div>

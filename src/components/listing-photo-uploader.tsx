@@ -139,12 +139,12 @@ export function ListingPhotoUploader({ listingId, initialAvailableSlots }: { lis
 
   return (
     <section aria-labelledby="photo-upload-title" className="border-t pt-8">
-      <h2 id="photo-upload-title" className="text-xl font-black tracking-tight">Subir fotografías</h2>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-600">
+      <h2 id="photo-upload-title" className="text-xl titulo">Subir fotografías</h2>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-arena">
         JPEG, PNG o WebP; máximo 10 MiB por archivo y {MAX_LISTING_PHOTOS} fotografías por anuncio.
         La primera fotografía será la portada.
       </p>
-      <label className="mt-5 inline-flex min-h-11 cursor-pointer items-center justify-center bg-stone-950 px-5 py-3 text-sm font-bold text-white hover:bg-accent has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
+      <label className="mt-5 inline-flex min-h-11 cursor-pointer items-center justify-center bg-hueso px-5 py-3 text-sm font-bold text-noche hover:bg-hueso/90 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 rounded-full">
         Seleccionar fotografías
         <input
           ref={inputRef}
@@ -163,7 +163,7 @@ export function ListingPhotoUploader({ listingId, initialAvailableSlots }: { lis
           {items.map((item) => (
             <li key={item.id} className="flex flex-col gap-1 border px-3 py-2 text-sm sm:flex-row sm:items-center sm:justify-between">
               <span className="min-w-0 truncate font-semibold">{item.name}</span>
-              <span role={item.status === "error" ? "alert" : "status"} className={item.status === "error" ? "text-red-700" : "text-stone-600"}>
+              <span role={item.status === "error" ? "alert" : "status"} className={item.status === "error" ? "text-peligro" : "text-arena"}>
                 {STATUS_LABELS[item.status]}{item.message ? `: ${item.message}` : ""}
               </span>
               {item.status === "error" && item.reservationId ? (
@@ -171,7 +171,7 @@ export function ListingPhotoUploader({ listingId, initialAvailableSlots }: { lis
                   type="button"
                   disabled={busy}
                   onClick={() => void cleanFailedReservation(item.id, item.reservationId!, "No pudimos completar la limpieza anterior.")}
-                  className="font-bold text-red-800 underline disabled:opacity-50"
+                  className="font-bold text-peligro underline disabled:opacity-50"
                 >
                   Reintentar limpieza
                 </button>

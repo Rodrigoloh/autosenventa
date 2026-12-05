@@ -43,17 +43,17 @@ type ListingFormData = {
   status: ListingStatus;
 };
 
-const inputClass = "mt-2 min-h-11 w-full border bg-white px-3 py-2 text-sm focus:border-accent focus:outline-2 focus:outline-offset-2";
+const inputClass = "mt-2 min-h-11 w-full border bg-campo px-3 py-2 text-sm focus:border-acento focus:outline-2 focus:outline-offset-2";
 
 function FieldError({ errors }: { errors?: string[] }) {
-  return errors?.length ? <p className="mt-1 text-sm text-red-700">{errors[0]}</p> : null;
+  return errors?.length ? <p className="mt-1 text-sm text-peligro">{errors[0]}</p> : null;
 }
 
 function Section({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
   return (
     <fieldset className="border-t pt-8">
-      <legend className="text-xl font-black tracking-tight">{title}</legend>
-      <p className="mt-1 text-sm text-stone-600">{description}</p>
+      <legend className="text-xl titulo">{title}</legend>
+      <p className="mt-1 text-sm text-arena">{description}</p>
       <div className="mt-6 grid gap-5 sm:grid-cols-2">{children}</div>
     </fieldset>
   );
@@ -120,7 +120,7 @@ export function ListingForm({ listing, categories, brands, models }: {
               <option value="">{hasCategories ? "Selecciona una categoría" : "No hay categorías activas disponibles"}</option>
               {categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
-            {!hasCategories ? <p className="mt-1 text-sm text-amber-800">No pudimos mostrar las categorías. Inténtalo más tarde.</p> : null}
+            {!hasCategories ? <p className="mt-1 text-sm text-arena">No pudimos mostrar las categorías. Inténtalo más tarde.</p> : null}
             <FieldError errors={errors.category_id} />
           </label>
           <label className="block text-sm font-semibold">
@@ -137,7 +137,7 @@ export function ListingForm({ listing, categories, brands, models }: {
               <option value="">{hasBrands ? "Selecciona una marca" : "No hay marcas activas disponibles"}</option>
               {brands.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
-            {!hasBrands ? <p className="mt-1 text-sm text-amber-800">No pudimos mostrar las marcas. Inténtalo más tarde.</p> : null}
+            {!hasBrands ? <p className="mt-1 text-sm text-arena">No pudimos mostrar las marcas. Inténtalo más tarde.</p> : null}
             <FieldError errors={errors.brand_id} />
           </label>
           <label className="block text-sm font-semibold">
@@ -146,9 +146,9 @@ export function ListingForm({ listing, categories, brands, models }: {
               <option value="">{brandId ? (hasModelsForBrand ? "Selecciona un modelo" : "No hay modelos activos para esta marca") : "Selecciona primero una marca"}</option>
               {availableModels.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
-            {brandId && !hasModelsForBrand ? <p className="mt-1 text-sm text-amber-800">La marca seleccionada no tiene modelos activos disponibles.</p> : null}
+            {brandId && !hasModelsForBrand ? <p className="mt-1 text-sm text-arena">La marca seleccionada no tiene modelos activos disponibles.</p> : null}
             <FieldError errors={errors.model_id} />
-            <p aria-live="polite" className="mt-1 text-sm text-amber-800">{taxonomyNotice}</p>
+            <p aria-live="polite" className="mt-1 text-sm text-arena">{taxonomyNotice}</p>
           </label>
           <TextInput name="variant" label="Variante" value={listing.variant} errors={errors.variant} />
           <TextInput name="year" label="Año" type="number" min={1886} max={new Date().getFullYear() + 1} value={listing.year} errors={errors.year} />
@@ -180,10 +180,10 @@ export function ListingForm({ listing, categories, brands, models }: {
         <StoryField name="sale_reason" label="Motivo de venta" value={listing.sale_reason} errors={errors.sale_reason} span />
       </Section>
 
-        <div className="sticky bottom-0 flex flex-col gap-3 border-t bg-stone-50/95 py-4 backdrop-blur sm:flex-row sm:items-center">
+        <div className="sticky bottom-0 flex flex-col gap-3 border-t bg-noche/95 py-4 backdrop-blur sm:flex-row sm:items-center">
           <SubmitButton idle="Guardar borrador" pending="Guardando…" />
-          <Link href={`/cuenta/anuncios/${listing.id}/vista-previa`} className="inline-flex min-h-11 items-center justify-center border px-5 py-3 text-sm font-bold hover:border-accent hover:text-accent">Vista previa</Link>
-          <p role={state.status === "error" ? "alert" : "status"} className={`text-sm font-medium ${state.status === "error" ? "text-red-700" : "text-emerald-700"}`}>{state.message}</p>
+          <Link href={`/cuenta/anuncios/${listing.id}/vista-previa`} className="inline-flex min-h-11 items-center justify-center px-5 py-3 text-sm font-bold hover:text-acento underline-offset-4 hover:underline">Vista previa</Link>
+          <p role={state.status === "error" ? "alert" : "status"} className={`text-sm font-medium ${state.status === "error" ? "text-peligro" : "text-hueso"}`}>{state.message}</p>
         </div>
       </form>
       {DELETABLE_LISTING_STATUSES.includes(listing.status as (typeof DELETABLE_LISTING_STATUSES)[number]) ? <DeleteDraftForm listingId={listing.id} /> : null}
@@ -196,15 +196,15 @@ function DeleteDraftForm({ listingId }: { listingId: string }) {
   const [state, formAction] = useActionState(action, initialListingActionState);
   return (
     <form action={formAction} className="mt-10 border-t pt-8">
-      <h2 className="text-lg font-black tracking-tight">Eliminar borrador</h2>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-600">Se eliminarán el borrador, sus fotos y toda la información que guardaste. No podrás recuperarlos.</p>
+      <h2 className="text-lg font-medium tracking-tight">Eliminar borrador</h2>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-arena">Se eliminarán el borrador, sus fotos y toda la información que guardaste. No podrás recuperarlos.</p>
       <label className="mt-4 flex max-w-2xl items-start gap-3 text-sm font-semibold">
         <input className="mt-1" type="checkbox" name="confirm_delete" value="yes" />
         Confirmo que quiero eliminar este borrador.
       </label>
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <SubmitButton idle="Eliminar borrador" pending="Eliminando…" className="inline-flex min-h-11 items-center justify-center border border-red-700 px-5 py-3 text-sm font-bold text-red-700 hover:bg-red-700 hover:text-white disabled:cursor-wait disabled:opacity-60" />
-        {state.message ? <p role={state.status === "error" ? "alert" : "status"} className={`text-sm font-medium ${state.status === "error" ? "text-red-700" : "text-emerald-700"}`}>{state.message}</p> : null}
+        <SubmitButton idle="Eliminar borrador" pending="Eliminando…" className="inline-flex min-h-11 items-center justify-center px-5 py-3 text-sm font-bold text-peligro hover:text-noche disabled:cursor-wait disabled:opacity-60 underline-offset-4 hover:underline" />
+        {state.message ? <p role={state.status === "error" ? "alert" : "status"} className={`text-sm font-medium ${state.status === "error" ? "text-peligro" : "text-hueso"}`}>{state.message}</p> : null}
       </div>
     </form>
   );

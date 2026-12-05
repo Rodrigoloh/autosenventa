@@ -1,20 +1,23 @@
-import Link from "next/link";
+import { AppShellNav } from "@/components/app-shell-nav";
+import { cn } from "@/lib/utils";
 
-export function AppShell({ title, nav, action, footer, children }: {
+/**
+ * Estructura de las páginas privadas (Mi cuenta y Staff) en Cromo V5: fondo noche, navegación lateral
+ * con el destino activo marcado en naranja y contenido a la derecha. `dense` compacta el contenido (staff).
+ */
+export function AppShell({ title, nav, action, footer, children, dense = false }: {
   title: string; nav: { href: string; label: string }[]; children: React.ReactNode;
-  action?: React.ReactNode; footer?: React.ReactNode;
+  action?: React.ReactNode; footer?: React.ReactNode; dense?: boolean;
 }) {
   return (
-    <main className="pagina-clara mx-auto grid w-full max-w-7xl flex-1 gap-8 px-5 py-10 md:grid-cols-[220px_1fr] lg:px-8">
-      <aside className="flex flex-col">
-        <p className="mb-5 text-xs font-bold uppercase tracking-[0.18em] text-stone-500">{title}</p>
-        <nav className="flex flex-col gap-1">{nav.map((item) => (
-          <Link key={item.href} href={item.href} className="border-l-2 px-3 py-2 text-sm hover:border-accent hover:text-accent">{item.label}</Link>
-        ))}</nav>
-        {action ? <div className="mt-5">{action}</div> : null}
-        {footer ? <div className="mt-8 border-t pt-5 md:mt-auto">{footer}</div> : null}
+    <main data-fondo="noche" className={cn("cromo-privado mx-auto grid w-full max-w-7xl flex-1 gap-8 px-5 py-8 text-cuerpo md:grid-cols-[13.5rem_minmax(0,1fr)] md:gap-12 lg:px-8 lg:py-12", dense && "privado-denso")}>
+      <aside className="flex flex-col md:sticky md:top-24 md:self-start">
+        <p className="antetitulo mb-4 text-acento">{title}</p>
+        <AppShellNav items={nav} />
+        {action ? <div className="mt-6">{action}</div> : null}
+        {footer ? <div className="mt-8 border-t pt-5">{footer}</div> : null}
       </aside>
-      <div>{children}</div>
+      <div className="min-w-0">{children}</div>
     </main>
   );
 }

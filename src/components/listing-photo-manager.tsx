@@ -108,9 +108,9 @@ export function ListingPhotoManager({ listingId, initialPhotos, remainingSlots }
   return (
     <section aria-labelledby="photo-manager-title" className="border-t pt-8">
       <div>
-        <h2 id="photo-manager-title" className="text-xl font-black tracking-tight">Administrar fotografías</h2>
-        <p className="mt-1 text-sm text-stone-600">{photos.length} de {MAX_LISTING_PHOTOS} · {available} espacios disponibles</p>
-        <p className="mt-1 text-sm text-stone-600">Arrastra las tarjetas o usa los botones para cambiar el orden.</p>
+        <h2 id="photo-manager-title" className="text-xl titulo">Administrar fotografías</h2>
+        <p className="mt-1 text-sm text-arena">{photos.length} de {MAX_LISTING_PHOTOS} · {available} espacios disponibles</p>
+        <p className="mt-1 text-sm text-arena">Arrastra las tarjetas o usa los botones para cambiar el orden.</p>
       </div>
       <div aria-live="polite" className="mt-3 min-h-6 text-sm font-bold">{message}</div>
       {photos.length ? (
@@ -123,29 +123,29 @@ export function ListingPhotoManager({ listingId, initialPhotos, remainingSlots }
               onDragEnd={() => setDraggedId(null)}
               onDragOver={(event) => event.preventDefault()}
               onDrop={() => void dropPhoto(index)}
-              className="overflow-hidden border bg-stone-100"
+              className="overflow-hidden border bg-tarjeta"
               aria-label={`Fotografía ${index + 1}${photo.isCover ? ", portada" : ""}`}
             >
               {photo.signedUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={photo.signedUrl} alt={`Fotografía ${index + 1} del vehículo${photo.isCover ? ", portada" : ""}`} width={photo.width} height={photo.height} className="aspect-[4/3] h-auto w-full object-cover" />
-              ) : <div className="flex aspect-[4/3] items-center justify-center bg-stone-200 p-6 text-center text-sm font-bold text-stone-700">Falta terminar de eliminar esta foto. Elige «Reintentar eliminación».</div>}
+              ) : <div className="flex aspect-[4/3] items-center justify-center bg-linea p-6 text-center text-sm font-bold text-arena">Falta terminar de eliminar esta foto. Elige «Reintentar eliminación».</div>}
               <div className="space-y-3 p-3">
                 <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide">
                   <span>Foto {index + 1}</span>
-                  {photo.isCover ? <span className="bg-stone-950 px-2 py-1 text-white">Portada</span> : null}
+                  {photo.isCover ? <span className="bg-hueso px-2 py-1 text-noche rounded-full">Portada</span> : null}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <button type="button" disabled={disabled || hasPendingDeletion || index === 0} onClick={() => void movePhoto(index, -1)} className="border bg-white px-2 py-2 text-xs font-bold disabled:opacity-40">Mover antes</button>
-                  <button type="button" disabled={disabled || hasPendingDeletion || index === photos.length - 1} onClick={() => void movePhoto(index, 1)} className="border bg-white px-2 py-2 text-xs font-bold disabled:opacity-40">Mover después</button>
-                  <button type="button" disabled={disabled || hasPendingDeletion || photo.isCover} onClick={() => void chooseCover(photo.id)} className="border bg-white px-2 py-2 text-xs font-bold disabled:opacity-40">Elegir portada</button>
-                  <button type="button" disabled={disabled || (hasPendingDeletion && !photo.deletionPending)} onClick={() => void deletePhoto(photo.id)} className="border border-red-700 bg-white px-2 py-2 text-xs font-bold text-red-800 disabled:opacity-40">{photo.deletionPending ? "Reintentar eliminación" : "Eliminar foto"}</button>
+                  <button type="button" disabled={disabled || hasPendingDeletion || index === 0} onClick={() => void movePhoto(index, -1)} className="border bg-campo px-2 py-2 text-xs font-bold disabled:opacity-40">Mover antes</button>
+                  <button type="button" disabled={disabled || hasPendingDeletion || index === photos.length - 1} onClick={() => void movePhoto(index, 1)} className="border bg-campo px-2 py-2 text-xs font-bold disabled:opacity-40">Mover después</button>
+                  <button type="button" disabled={disabled || hasPendingDeletion || photo.isCover} onClick={() => void chooseCover(photo.id)} className="border bg-campo px-2 py-2 text-xs font-bold disabled:opacity-40">Elegir portada</button>
+                  <button type="button" disabled={disabled || (hasPendingDeletion && !photo.deletionPending)} onClick={() => void deletePhoto(photo.id)} className="border border-peligro/40 bg-campo px-2 py-2 text-xs font-bold text-peligro disabled:opacity-40">{photo.deletionPending ? "Reintentar eliminación" : "Eliminar foto"}</button>
                 </div>
               </div>
             </li>
           ))}
         </ol>
-      ) : <p className="mt-3 border border-dashed p-6 text-sm text-stone-600">Todavía no hay fotografías finalizadas.</p>}
+      ) : <p className="mt-3 border border-dashed p-6 text-sm text-arena">Todavía no hay fotografías finalizadas.</p>}
     </section>
   );
 }
