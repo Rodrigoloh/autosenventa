@@ -71,7 +71,7 @@ export default async function ListingPreviewPage({ params }: { params: Promise<{
   const publicationEvent = ((events.data ?? []) as PostPublicationEvent[]).find((event) => event.listing_id === id);
   const rich = await getOwnerRichListing(supabase, id);
   const detail = buildListingDetail({
-    ...listing, brand_name: listing.brands?.name ?? null, model_name: listing.models?.name ?? null, owner_username: viewer.username ?? "tu-usuario",
+    ...listing, brand_name: listing.brands?.name ?? null, model_name: listing.models?.name ?? null, owner_username: viewer.username ?? "tu-usuario", publishedAt: null, updatedAt: null,
   }, rich);
   const visiblePhotos: LightboxPhoto[] = (photos ?? []).flatMap((photo) => (
     !photo.deletionPending && photo.signedUrl ? [{ id: photo.id, signedUrl: photo.signedUrl, width: photo.width, height: photo.height }] : []
