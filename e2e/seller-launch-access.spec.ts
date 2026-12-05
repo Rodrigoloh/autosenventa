@@ -9,6 +9,7 @@ test("seller access keeps applications private and allows a single invite redemp
   const invitee = await createConfirmedUser(admin, "seller-program-invitee");
   const outsider = await createConfirmedUser(admin, "seller-program-outsider");
   const path = owner.id + "/sample.webp";
+  const otherPath = outsider.id + "/sample.webp";
   try {
     await setRolePrivileged(reviewer.id, "staff");
     const sessions = await Promise.all([owner, reviewer, invitee, outsider].map(async (account) => {
@@ -28,7 +29,13 @@ test("seller access keeps applications private and allows a single invite redemp
     expect(error).toBeNull();
     expect(application).toMatchObject({ ok: true, data: { status: "pending" } });
     const id = application.data.id;
-    const review = await staff.rpc("review_seller_application", { target_id: id, target_decision: "approved", target_reason: null });
+    const approval = { target_id: id, target_decision: "approved", target_reason: "Documentacion revisada" };
+    expect((await staff.rpc("list_seller_applications")).data).toMatchObject({ ok: false, code: "FORBIDDEN" });
+    expect((await staff.rpc("review_seller_application", approval)).data).toMatchObject({ ok: false, code: "FORBIDDEN" });
+    await setRolePrivileged(reviewer.id, "admin");
+    const pendingPage = await staff.rpc("list_seller_applications");
+    expect(pendingPage.data?.data?.items).toEqual(expect.arrayContaining([expect.objectContaining({ id, photoPath: path })]));
+    const review = await staff.rpc("review_seller_application", approval);
     expect(review.error).toBeNull();
     expect(review.data).toMatchObject({ ok: true, data: { status: "approved" } });
     const issued = await applicant.rpc("issue_seller_invites");
@@ -43,8 +50,23 @@ test("seller access keeps applications private and allows a single invite redemp
     const used = await applicant.rpc("get_my_seller_invites");
     expect(used.data?.data).toEqual(expect.arrayContaining([expect.objectContaining({ id: issued.data.data[0].id, code: null })]));
     expect((await other.rpc("redeem_seller_invite", { target_code: code })).data).toMatchObject({ ok: false, code: "INVALID_INVITE" });
+    expect((await admin.storage.from("seller-applications").upload(otherPath, Buffer.from("private test object"), { contentType: "image/webp" })).error).toBeNull();
+    const subsequent = await other.rpc("apply_to_sell", {
+      target_brand: "Ford", target_model: "Bronco", target_year: 1973,
+      target_city: "Puebla", target_description: "Segunda solicitud privada en la prueba.", target_photo: otherPath,
+    });
+    expect(subsequent.data).toMatchObject({ ok: true, data: { status: "pending" } });
+    const reason = "Falta comprobar la procedencia";
+    const denied = await staff.rpc("review_seller_application", {
+      target_id: subsequent.data.data.id, target_decision: "rejected", target_reason: reason,
+    });
+    expect(denied.data).toMatchObject({ ok: true, data: { status: "rejected" } });
+    const rejectedPage = await staff.rpc("list_seller_applications", { target_status: "rejected" });
+    expect(rejectedPage.data?.data?.items).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: subsequent.data.data.id, reason }),
+    ]));
   } finally {
-    await admin.storage.from("seller-applications").remove([path]);
+    await admin.storage.from("seller-applications").remove([path, otherPath]);
     await deleteUsers(admin, [owner.id, reviewer.id, invitee.id, outsider.id]);
   }
 });
