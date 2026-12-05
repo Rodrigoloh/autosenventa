@@ -89,11 +89,20 @@ export function validateProfileFields(fields: ProfileFields): Partial<Record<key
   return errors;
 }
 
+/** Límite del Blob final (avatar y portada), igual que PROFILE_IMAGE_MAX_BYTES en @/lib/public-profile-contract (integration/b24-25). */
+export const PROFILE_IMAGE_MAX_BYTES = 4 * 1024 * 1024;
+
+/** Se valida el Blob ya recortado, que es lo que se sube; el archivo original puede pesar más. */
+export function checkProfileImage(blob: Blob): ProfileActionError | null {
+  return blob.size > PROFILE_IMAGE_MAX_BYTES ? "TOO_LARGE" : null;
+}
+
 /** Simulado: valida igual que el contrato y responde después de un momento. No guarda nada. */
 export const mockProfileOwner: ProfileOwnerAdapter = {
   async uploadImage(_kind, file) {
     await new Promise((resolve) => setTimeout(resolve, 600));
-    return file.size > 10 * 1024 * 1024 ? { ok: false, error: "TOO_LARGE" } : { ok: true };
+    const error = checkProfileImage(file);
+    return error ? { ok: false, error } : { ok: true };
   },
   async removeImage() { await new Promise((resolve) => setTimeout(resolve, 300)); return { ok: true }; },
   async updateFields(fields) {

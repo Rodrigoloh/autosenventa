@@ -3,12 +3,12 @@
 
 import { useRef, useState } from "react";
 import { ImageCropper } from "./image-cropper";
-import { BIO_MAX, mockProfileOwner, normalizeInstagram, validateProfileFields, type ProfileImageKind, type ProfileOwnerAdapter } from "@/lib/public-profile";
+import { BIO_MAX, checkProfileImage, mockProfileOwner, normalizeInstagram, validateProfileFields, type ProfileImageKind, type ProfileOwnerAdapter } from "@/lib/public-profile";
 
 const ERROR_TEXT = {
   AUTH_REQUIRED: "Tu sesión terminó. Vuelve a entrar.",
   INVALID: "Revisa los campos marcados.",
-  TOO_LARGE: "La imagen pesa más de 10 MB.",
+  TOO_LARGE: "La imagen recortada pesa más de 4 MB. Prueba con una foto más ligera.",
   RATE_LIMITED: "Hiciste muchos cambios seguidos. Intenta en un minuto.",
   UNKNOWN: "No pudimos guardar. Intenta de nuevo.",
 } as const;
@@ -45,7 +45,10 @@ function ImageField({ kind, adapter }: { kind: ProfileImageKind; adapter: Profil
   const [busy, setBusy] = useState(false);
 
   const upload = async (blob: Blob, url: string) => {
-    setFile(null); setBusy(true); setStatus(null);
+    setFile(null); setStatus(null);
+    const tooLarge = checkProfileImage(blob);
+    if (tooLarge) { URL.revokeObjectURL(url); setStatus({ tone: "error", text: ERROR_TEXT[tooLarge] }); return; }
+    setBusy(true);
     const result = await adapter.uploadImage(kind, blob);
     setBusy(false);
     if (result.ok) { setPreview(url); setStatus({ tone: "ok", text: "Listo." }); } else setStatus({ tone: "error", text: ERROR_TEXT[result.error] });
