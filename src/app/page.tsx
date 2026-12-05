@@ -7,7 +7,7 @@ import { FeaturedCarousel } from "@/components/home-mobile/featured-carousel";
 import { WeekCar } from "@/components/home-mobile/week-car";
 import { matchesExplore } from "@/lib/explore";
 import { getHomeEditorialSelection } from "@/app/editorial/actions";
-import { createEditorialHomePicks, createMockHomePicks, loadHomePicks } from "@/lib/home-picks";
+import { createEditorialHomePicks, loadHomePicks } from "@/lib/home-picks";
 import type { ExploreCounts } from "@/lib/marketplace-filters";
 import { readExploreCounts } from "@/lib/marketplace-queries";
 import { getPublishedListings, type PublicListingSummary } from "@/lib/public-marketplace";
@@ -16,9 +16,10 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const [listings, counts] = await Promise.all([getPublishedListings(), readExploreCounts({})]);
-  // Selección editorial (BR-19). Si la RPC falla, la home no se cae: arma la selección con lo publicado.
-  const selection = await getHomeEditorialSelection().catch(() => null);
-  const picks = await loadHomePicks(selection ? createEditorialHomePicks(selection) : createMockHomePicks(listings));
+  // Selección editorial (BR-19), estricta a propósito: no se rellena con otros anuncios.
+  // Si la RPC falla, la home no se cae: queda sin selección y esas secciones se ocultan.
+  const selection = await getHomeEditorialSelection().catch(() => ({ weekly: null, premium: [], featured: [] }));
+  const picks = await loadHomePicks(createEditorialHomePicks(selection));
   const tabs = exploreTabs(counts, listings);
   return (
     <main className="public-shell min-w-0 flex-1">
@@ -32,7 +33,7 @@ export default async function HomePage() {
       <div className="lg:hidden">
         <h1 className="sr-only">Autos interesantes, publicados por sus propietarios</h1>
         {picks.weekly ? <WeekCar listing={picks.weekly} /> : <section data-nivel="semana" className="grid min-h-[22rem] place-items-center px-5 text-center"><h1 className="titulo text-titulo-xs">Los próximos autos están por llegar.</h1></section>}
-        {picks.mobileFeatured.length ? <FeaturedCarousel listings={picks.mobileFeatured} /> : null}
+        {picks.mobileFeatured.length ? <FeaturedCarousel listings={picks.mobileFeatured} premiumIds={picks.premium.map((listing) => listing.id)} /> : null}
         <ExploreLevels tabs={tabs} />
       </div>
     </main>

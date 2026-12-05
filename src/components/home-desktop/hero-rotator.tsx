@@ -18,7 +18,7 @@ const arrow = cn("absolute top-1/2 z-10 grid size-12 -translate-y-1/2 place-item
 /** El mosaico necesita tres fotos distintas. */
 const mosaic = (listing: PublicListingSummary) => listing.photos.filter((photo) => photo.url).length >= 3;
 
-/** Motor · transmisión · km · ciudad. Lo que falte se omite. */
+/** Después del precio: motor · transmisión · km · ciudad. Lo que falte se omite. */
 function facts(listing: PublicListingSummary) {
   return [
     ...powertrainFacts(listing),
@@ -104,9 +104,9 @@ export function HeroRotator({ weekly, premium }: { weekly: PublicListingSummary 
                 {/* Nombre sobre la foto principal, abajo a la izquierda. */}
                 <div className={cn("pointer-events-none absolute bottom-[calc(4.75rem+1.75rem)] left-7", mosaic(listing) ? "max-w-[calc(66%-3.5rem)]" : "max-w-[calc(100%-3.5rem)]")}>
                   {isWeekly
-                    ? <p className="antetitulo text-acento">Auto de la semana</p>
-                    : <p className="etiqueta text-meta text-arena">Premium</p>}
-                  {listing.brandName ? <p className="mt-3 text-guia text-arena">{listing.brandName}</p> : null}
+                    ? <p className="badge bg-badge-semana">Auto de la semana</p>
+                    : <p className="badge bg-badge-destacado">Destacado</p>}
+                  {listing.brandName ? <p className="mt-3 text-guia text-acento">{listing.brandName}</p> : null}
                   <h2 className="titulo text-[clamp(3.5rem,5vw,4.5rem)] leading-[0.95] font-light tracking-[-0.05em] text-balance text-hueso">
                     {model}{listing.year ? <span className="acento-serif ml-3 text-[0.5em] tracking-normal text-arena">{listing.year}</span> : null}
                   </h2>

@@ -50,7 +50,7 @@ export function WeekCar({ listing }: { listing: PublicListingSummary }) {
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-linear-to-b from-noche/55 to-transparent" />
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-30 bg-linear-to-t from-[var(--section-bg)] to-transparent" />
         <div className="pointer-events-none absolute inset-x-5 bottom-5.5 flex items-baseline justify-between gap-4">
-          <p className="antetitulo text-acento">01 · Auto de la semana</p>
+          <p className="badge bg-badge-semana">Auto de la semana</p>
           {photos.length > 1 ? (
             <p className="etiqueta text-[0.625rem] text-hueso tabular-nums" aria-live="polite">
               <span className="sr-only">Foto </span>{active + 1} <span className="text-tabaco">/ {photos.length}</span>
@@ -61,7 +61,7 @@ export function WeekCar({ listing }: { listing: PublicListingSummary }) {
       <Link href={href} className={cn("group block px-5 pt-4 pb-14", focusRing, "focus-visible:-outline-offset-4")}>
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
           <div className="min-w-0">
-            {listing.brandName ? <p className="text-[0.9375rem] text-tabaco">{listing.brandName}</p> : null}
+            {listing.brandName ? <p className="text-[0.9375rem] text-acento">{listing.brandName}</p> : null}
             <h2 id="semana-titulo" className="titulo text-[clamp(2.75rem,16vw,4rem)] leading-[0.9] tracking-[-0.06em] text-balance wrap-break-word">{name}</h2>
           </div>
           <div className="pb-1.5 text-right">

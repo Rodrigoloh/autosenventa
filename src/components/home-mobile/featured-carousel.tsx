@@ -15,7 +15,8 @@ const pad = (value: number) => String(value).padStart(2, "0");
  * Nivel 02 (selección). Carrusel con scroll-snap de 4 a 6 tarjetas: la activa va elevada con sombra neutra
  * y de la siguiente asoman unos 40 px, atenuada. El índice sale del scroll, así que sigue al dedo.
  */
-export function FeaturedCarousel({ listings }: { listings: PublicListingSummary[] }) {
+/** `premiumIds`: los premium de la semana llevan el badge «Destacado», igual que en el hero de escritorio. */
+export function FeaturedCarousel({ listings, premiumIds = [] }: { listings: PublicListingSummary[]; premiumIds?: string[] }) {
   const track = useRef<HTMLUListElement>(null);
   const [active, setActive] = useState(0);
   const onScroll = () => {
@@ -51,6 +52,7 @@ export function FeaturedCarousel({ listings }: { listings: PublicListingSummary[
                   isActive && "shadow-[0_28px_56px_-20px_rgb(0_0_0/0.7)]")}>
                 <div className="relative aspect-[300/340] bg-grafito">
                   {cover?.url ? <Image src={cover.url} alt="" fill unoptimized sizes="300px" className="object-cover" /> : null}
+                  {premiumIds.includes(listing.id) ? <p className="badge absolute top-3.5 left-3.5 bg-badge-destacado">Destacado</p> : null}
                 </div>
                 <div className="px-4.5 pt-4 pb-4.5">
                   {/* Hasta dos renglones, partidos entre palabras; el precio va siempre debajo. */}

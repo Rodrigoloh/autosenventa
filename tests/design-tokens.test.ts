@@ -34,6 +34,8 @@ const textPairs = [
   ...["hueso", "arena", "tabaco", "acento"].flatMap((color) => ["nivel-seleccion", "nivel-inventario", "tarjeta"].map((background) => [color, background])),
   ["noche", "acento"],
   // Páginas privadas (Cromo V5): texto, ayudas y errores sobre campos y tarjetas
+  // Badges del hero: texto noche sobre fondo sólido
+  ["noche", "badge-semana"], ["noche", "badge-destacado"],
   ...["hueso", "arena", "tabaco", "peligro", "acento"].flatMap((color) => ["campo", "tarjeta"].map((background) => [color, background])),
   ["peligro", "noche"], ["tabaco", "noche"],
 ];

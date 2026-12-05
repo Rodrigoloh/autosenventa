@@ -49,6 +49,10 @@
   --color-tarjeta: #1f1d1a; /* Tarjetas, filas y pestañas sobre los niveles */
   --color-campo: #1b1916; /* Fondo de campos de formulario */
 
+  /* Fondos de badge del hero, siempre con texto noche (AA). No son acentos generales. */
+  --color-badge-semana: #d8553f;
+  --color-badge-destacado: #5a7fd2;
+
   --color-exito: #a3c29f;
   --color-exito-suave: #1d261e;
   --color-aviso: #ddbb78;
@@ -97,6 +101,21 @@
 }
 
 /* Solo palabras o frases cortas, nunca párrafos ni controles. */
+/* Badge sólido del hero: DM Mono pequeño en mayúsculas. El fondo lo pone bg-badge-*. */
+@utility badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 0.25rem;
+  padding: 0.3125rem 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-noche);
+}
+
 @utility acento-serif {
   font-family: var(--font-serif);
   font-style: italic;
