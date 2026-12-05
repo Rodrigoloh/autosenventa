@@ -11,6 +11,9 @@ test("single and contiguous ranges", () => {
   assert.deepEqual(rangeBounds(ERA_RANGES, "1980s..2000s"), { min: 1980, max: 2010 });
   assert.deepEqual(rangeBounds(BUDGET_RANGES, "under-250k"), { min: null, max: 250_000 });
   assert.equal(rangeBounds(BUDGET_RANGES, "2m-plus..under-250k"), undefined);
+  assert.equal(rangeBounds(BUDGET_RANGES, "under-250k..2m-plus"), undefined);
+  assert.equal(rangeBounds(ERA_RANGES, "through-1979..2010-plus"), undefined);
+  assert.equal(rangeBounds(ERA_RANGES, "1980s..1990s..2000s"), undefined);
   assert.equal(rangeLabel(ERA_RANGES, "1980s..2000s", year), "1980 – 2010");
   assert.equal(rangeLabel(ERA_RANGES, "1990s", year), "1990–99");
 });
