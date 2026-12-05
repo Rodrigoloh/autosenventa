@@ -30,8 +30,9 @@ export type MarketplaceFilterInput = {
   brand?: string;
   model?: string;
   style?: string;
-  budget?: typeof BUDGET_RANGES[number]["key"] | "";
-  era?: typeof ERA_RANGES[number]["key"] | "";
+  /** Un tramo de BR-17 («250k-500k») o tramos contiguos («250k-500k..1m-2m»). Ver `parseRangeValue`. */
+  budget?: string;
+  era?: string;
 };
 export type MarketplaceOrder = "newest" | "price-asc" | "price-desc" | "mileage";
 export type MarketplaceFilters = Required<Omit<MarketplaceFilterInput, "location" | "transmission">>
@@ -52,8 +53,8 @@ export function parseMarketplaceFilters(params: Record<string, string | string[]
     model: one(params.modelo),
     style: one(params.estilo),
     transmission: TRANSMISSION_FACETS.find((option) => option.key === one(params.transmision))?.key ?? "",
-    budget: BUDGET_RANGES.find((range) => range.key === one(params.presupuesto))?.key ?? "",
-    era: ERA_RANGES.find((range) => range.key === one(params.epoca))?.key ?? "",
+    budget: parseRangeValue(BUDGET_RANGES, one(params.presupuesto)),
+    era: parseRangeValue(ERA_RANGES, one(params.epoca)),
     order: order === "price-asc" || order === "price-desc" || order === "mileage" ? order : "newest",
     page: Number.isSafeInteger(page) && page > 0 ? Math.min(page, 2_147_483_647) : 1,
   };
@@ -81,3 +82,45 @@ export function marketplaceHref(filters: MarketplaceFilters, page: number) {
 export type Suggestion =
   | { kind: "brand"; id: string; label: string }
   | { kind: "model"; id: string; label: string; brand: { id: string; label: string } };
+
+/* Rangos de precio y época: los tramos de BR-17 son las marcas del slider doble. Un valor es un tramo
+   («1990s») o un intervalo de tramos contiguos («1980s..2000s»). Sin valor = todos. */
+type Range = { key: string; label: string; min: number | null; max: number | null };
+
+/** Índices [desde, hasta] del valor, o null si no es válido o está vacío. */
+export function rangeSpan(ranges: readonly Range[], value: string | undefined): [number, number] | null {
+  if (!value) return null;
+  const [first, last = first] = value.split("..");
+  const from = ranges.findIndex((range) => range.key === first);
+  const to = ranges.findIndex((range) => range.key === last);
+  return from >= 0 && to >= from ? [from, to] : null;
+}
+
+/** Normaliza: inválido o todos los tramos → ""; un solo tramo → su key; varios → «desde..hasta». */
+export function rangeValue(ranges: readonly Range[], from: number, to: number) {
+  if (from < 0 || to >= ranges.length || from > to || (from === 0 && to === ranges.length - 1)) return "";
+  return from === to ? ranges[from].key : `${ranges[from].key}..${ranges[to].key}`;
+}
+
+export function parseRangeValue(ranges: readonly Range[], raw: string) {
+  const span = rangeSpan(ranges, raw);
+  return span ? rangeValue(ranges, span[0], span[1]) : "";
+}
+
+/** Límites para la consulta (mismo formato que un tramo: min incluido, max excluido). */
+export function rangeBounds(ranges: readonly Range[], value: string | undefined) {
+  const span = rangeSpan(ranges, value);
+  return span ? { min: ranges[span[0]].min, max: ranges[span[1]].max } : undefined;
+}
+
+/** Etiqueta legible: la del tramo, o «desde – hasta» con los extremos de cada tramo. */
+export function rangeLabel(ranges: readonly Range[], value: string | undefined, format: (value: number) => string) {
+  const span = rangeSpan(ranges, value);
+  if (!span) return "";
+  if (span[0] === span[1]) return ranges[span[0]].label;
+  const { min } = ranges[span[0]];
+  const { max } = ranges[span[1]];
+  if (min === null) return `Menos de ${format(max!)}`;
+  if (max === null) return `${format(min)} o más`;
+  return `${format(min)} – ${format(max)}`;
+}

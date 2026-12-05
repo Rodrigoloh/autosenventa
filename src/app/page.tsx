@@ -6,7 +6,8 @@ import { ExploreLevels, type ExploreTab } from "@/components/home-mobile/explore
 import { FeaturedCarousel } from "@/components/home-mobile/featured-carousel";
 import { WeekCar } from "@/components/home-mobile/week-car";
 import { matchesExplore } from "@/lib/explore";
-import { createMockHomePicks, loadHomePicks } from "@/lib/home-picks";
+import { getHomeEditorialSelection } from "@/app/editorial/actions";
+import { createEditorialHomePicks, createMockHomePicks, loadHomePicks } from "@/lib/home-picks";
 import type { ExploreCounts } from "@/lib/marketplace-filters";
 import { readExploreCounts } from "@/lib/marketplace-queries";
 import { getPublishedListings, type PublicListingSummary } from "@/lib/public-marketplace";
@@ -15,8 +16,9 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const [listings, counts] = await Promise.all([getPublishedListings(), readExploreCounts({})]);
-  // Adaptadores simulados; Codex hará la selección real.
-  const picks = await loadHomePicks(createMockHomePicks(listings));
+  // Selección editorial (BR-19). Si la RPC falla, la home no se cae: arma la selección con lo publicado.
+  const selection = await getHomeEditorialSelection().catch(() => null);
+  const picks = await loadHomePicks(selection ? createEditorialHomePicks(selection) : createMockHomePicks(listings));
   const tabs = exploreTabs(counts, listings);
   return (
     <main className="public-shell min-w-0 flex-1">

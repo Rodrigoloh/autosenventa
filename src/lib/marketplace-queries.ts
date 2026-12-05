@@ -4,7 +4,7 @@ import { unstable_cache } from "next/cache";
 import { z } from "zod";
 import { BODY_STYLES } from "@/lib/listing-validation";
 import {
-  BUDGET_RANGES, ERA_RANGES, TRANSMISSION_FACETS, type ExploreCounts, type MarketplaceFilterInput, type MarketplaceFilters, type Suggestion,
+  BUDGET_RANGES, ERA_RANGES, rangeBounds, TRANSMISSION_FACETS, type ExploreCounts, type MarketplaceFilterInput, type MarketplaceFilters, type Suggestion,
 } from "@/lib/marketplace-filters";
 import { marketplaceLocationSchema } from "@/lib/marketplace-location";
 import { getPublishedListings } from "@/lib/public-marketplace";
@@ -20,8 +20,8 @@ function databaseFilters(input: MarketplaceFilterInput) {
     model: clean(input?.model),
     style: clean(input?.style),
     transmission: TRANSMISSION_FACETS.find((option) => option.key === input?.transmission)?.key,
-    budget: BUDGET_RANGES.find((range) => range.key === input?.budget),
-    era: ERA_RANGES.find((range) => range.key === input?.era),
+    budget: rangeBounds(BUDGET_RANGES, input?.budget),
+    era: rangeBounds(ERA_RANGES, input?.era),
   };
 }
 

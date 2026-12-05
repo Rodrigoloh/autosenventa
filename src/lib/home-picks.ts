@@ -52,3 +52,19 @@ export async function loadHomePicks(adapter: HomePicksAdapter) {
   const mobileFeatured = [...premium, ...featured].slice(0, MOBILE_FEATURED_MAX);
   return { weekly, premium, hero, featured, mobileFeatured };
 }
+
+/** Adaptador real (BR-19): la selección ya viene sin repetidos entre semana, premium y destacados. */
+export function createEditorialHomePicks(selection: {
+  weekly: { listing: PublicListingSummary } | null;
+  premium: { listing: PublicListingSummary }[];
+  featured: { listing: PublicListingSummary }[];
+}): HomePicksAdapter {
+  return {
+    async getWeeklyPick() { return selection.weekly?.listing ?? null; },
+    async getPremiumPicks() { return selection.premium.slice(0, PREMIUM_COUNT).map((pick) => pick.listing); },
+    async getFeatured(exclude) {
+      const skip = new Set(exclude);
+      return selection.featured.map((pick) => pick.listing).filter((listing) => !skip.has(listing.id)).slice(0, FEATURED_MAX);
+    },
+  };
+}
