@@ -49,10 +49,6 @@
   --color-tarjeta: #1f1d1a; /* Tarjetas, filas y pestañas sobre los niveles */
   --color-campo: #1b1916; /* Fondo de campos de formulario */
 
-  /* Fondos de badge del hero, siempre con texto noche (AA). No son acentos generales. */
-  --color-badge-semana: #d8553f;
-  --color-badge-destacado: #5a7fd2;
-
   --color-exito: #a3c29f;
   --color-exito-suave: #1d261e;
   --color-aviso: #ddbb78;
@@ -101,19 +97,33 @@
 }
 
 /* Solo palabras o frases cortas, nunca párrafos ni controles. */
-/* Badge sólido del hero: DM Mono pequeño en mayúsculas. El fondo lo pone bg-badge-*. */
+/* Badge del hero y de las tarjetas premium: noche translúcido con desenfoque, texto hueso y un punto de 6 px.
+   El color del punto lo da --punto (acento para «Auto de la semana», hueso para «Destacado").
+   Opacidad 0.70: con una foto blanca detrás el texto sigue en 5.7:1 (0.62 daba 4.3:1). Ver design-tokens.test.ts. */
 @utility badge {
   display: inline-flex;
   align-items: center;
+  gap: 0.375rem;
   border-radius: 0.25rem;
   padding: 0.3125rem 0.5rem;
+  background-color: rgb(18 17 15 / 0.7);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   font-family: var(--font-mono);
   font-size: 0.6875rem;
   line-height: 1;
   font-weight: 500;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--color-noche);
+  color: var(--color-hueso);
+  &::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    flex: none;
+    border-radius: 9999px;
+    background-color: var(--punto, var(--color-hueso));
+  }
 }
 
 @utility acento-serif {

@@ -104,8 +104,8 @@ export function HeroRotator({ weekly, premium }: { weekly: PublicListingSummary 
                 {/* Nombre sobre la foto principal, abajo a la izquierda. */}
                 <div className={cn("pointer-events-none absolute bottom-[calc(4.75rem+1.75rem)] left-7", mosaic(listing) ? "max-w-[calc(66%-3.5rem)]" : "max-w-[calc(100%-3.5rem)]")}>
                   {isWeekly
-                    ? <p className="badge bg-badge-semana">Auto de la semana</p>
-                    : <p className="badge bg-badge-destacado">Destacado</p>}
+                    ? <p className="badge [--punto:var(--color-acento)]">Auto de la semana</p>
+                    : <p className="badge">Destacado</p>}
                   {listing.brandName ? <p className="mt-3 text-guia text-acento">{listing.brandName}</p> : null}
                   <h2 className="titulo text-[clamp(3.5rem,5vw,4.5rem)] leading-[0.95] font-light tracking-[-0.05em] text-balance text-hueso">
                     {model}{listing.year ? <span className="acento-serif ml-3 text-[0.5em] tracking-normal text-arena">{listing.year}</span> : null}

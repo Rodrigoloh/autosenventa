@@ -34,8 +34,6 @@ const textPairs = [
   ...["hueso", "arena", "tabaco", "acento"].flatMap((color) => ["nivel-seleccion", "nivel-inventario", "tarjeta"].map((background) => [color, background])),
   ["noche", "acento"],
   // Páginas privadas (Cromo V5): texto, ayudas y errores sobre campos y tarjetas
-  // Badges del hero: texto noche sobre fondo sólido
-  ["noche", "badge-semana"], ["noche", "badge-destacado"],
   ...["hueso", "arena", "tabaco", "peligro", "acento"].flatMap((color) => ["campo", "tarjeta"].map((background) => [color, background])),
   ["peligro", "noche"], ["tabaco", "noche"],
 ];
@@ -57,4 +55,12 @@ test("los bordes de controles y el foco cumplen 3:1", () => {
 test("cn conserva a la vez el tamaño y el color de los tokens", () => {
   assert.equal(cn("text-nota text-arena", "text-hueso"), "text-nota text-hueso");
   assert.equal(cn("text-nota text-arena", "text-cuerpo"), "text-arena text-cuerpo");
+});
+
+test("el badge del hero mantiene AA sobre una foto blanca", () => {
+  const alpha = Number(readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8").match(/background-color: rgb\(18 17 15 \/ ([\d.]+)\)/)![1]);
+  const noche = token("noche").match(/\w\w/g)!.map((x) => parseInt(x, 16));
+  const over = "#" + noche.map((c) => Math.round(alpha * c + (1 - alpha) * 255).toString(16).padStart(2, "0")).join("");
+  const ratio = (luminance(token("hueso")) + 0.05) / (luminance(over) + 0.05);
+  assert.ok(ratio >= 4.5, `hueso sobre badge (${alpha}) y blanco: ${ratio.toFixed(2)}:1`);
 });

@@ -52,7 +52,7 @@ export function FeaturedCarousel({ listings, premiumIds = [] }: { listings: Publ
                   isActive && "shadow-[0_28px_56px_-20px_rgb(0_0_0/0.7)]")}>
                 <div className="relative aspect-[300/340] bg-grafito">
                   {cover?.url ? <Image src={cover.url} alt="" fill unoptimized sizes="300px" className="object-cover" /> : null}
-                  {premiumIds.includes(listing.id) ? <p className="badge absolute top-3.5 left-3.5 bg-badge-destacado">Destacado</p> : null}
+                  {premiumIds.includes(listing.id) ? <p className="badge absolute top-3.5 left-3.5">Destacado</p> : null}
                 </div>
                 <div className="px-4.5 pt-4 pb-4.5">
                   {/* Hasta dos renglones, partidos entre palabras; el precio va siempre debajo. */}

@@ -50,7 +50,7 @@ export function WeekCar({ listing }: { listing: PublicListingSummary }) {
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-linear-to-b from-noche/55 to-transparent" />
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-30 bg-linear-to-t from-[var(--section-bg)] to-transparent" />
         <div className="pointer-events-none absolute inset-x-5 bottom-5.5 flex items-baseline justify-between gap-4">
-          <p className="badge bg-badge-semana">Auto de la semana</p>
+          <p className="badge [--punto:var(--color-acento)]">Auto de la semana</p>
           {photos.length > 1 ? (
             <p className="etiqueta text-[0.625rem] text-hueso tabular-nums" aria-live="polite">
               <span className="sr-only">Foto </span>{active + 1} <span className="text-tabaco">/ {photos.length}</span>
