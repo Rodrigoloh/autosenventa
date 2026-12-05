@@ -101,9 +101,11 @@ test.describe("Fotografías privadas del borrador", () => {
 
     await page.getByRole("link", { name: "Vista previa" }).click();
     await expect(page.getByText("Vista previa privada. Este anuncio todavía no está publicado.")).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByRole("img", { name: "Fotografía 1 del vehículo, portada" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Abrir fotografía principal" })
+      .getByRole("img", { name: "Fotografía principal del vehículo" })).toBeVisible();
     await page.reload();
-    await expect(page.getByRole("img", { name: "Fotografía 1 del vehículo, portada" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Abrir fotografía principal" })
+      .getByRole("img", { name: "Fotografía principal del vehículo" })).toBeVisible();
 
     await page.goto(`/cuenta/anuncios/${listingId}/editar`);
     await page.unroute("**/storage/v1/object/upload/sign/**");
