@@ -17,6 +17,9 @@ const optionalNumber = (schema: z.ZodNumber) => z.string().trim().refine(
 ).transform((value) => value === "" ? null : Number(value)).pipe(schema.nullable());
 
 export const listingDraftSchema = z.object({
+  last_step: z.union([z.literal(""),z.coerce.number().int().min(1).max(7)]).transform(value => value === "" ? undefined : value).optional(),
+  brand_text: optionalText(100).optional(),
+  model_text: optionalText(100).optional(),
   category_id: optionalId,
   brand_id: optionalId,
   model_id: optionalId,

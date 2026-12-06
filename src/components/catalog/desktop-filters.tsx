@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 
 const ORDERS: Array<{ key: MarketplaceOrder; label: string }> = [
   { key: "newest", label: "Recientes" },
+  { key: "most_complete", label: "Más completos" },
   { key: "price-asc", label: "Precio: menor a mayor" },
   { key: "price-desc", label: "Precio: mayor a menor" },
   { key: "mileage", label: "Kilometraje" },

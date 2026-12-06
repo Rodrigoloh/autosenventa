@@ -28,6 +28,7 @@ export function PublicListingCard({ listing }: { listing: PublicListingSummary &
             : <span className="etiqueta absolute inset-0 grid place-items-center text-[0.625rem] text-tabaco">Fotografía pendiente</span>}
         </div>
         <div className="pt-2 lg:pt-3">
+          {typeof listing.completenessScore === "number" ? <p className="text-xs text-arena">Ficha: {listing.completenessScore}/100{listing.completenessScore >= 90 ? " · Ficha completa" : ""}</p> : null}
           <h3 className="line-clamp-2 text-[0.875rem] leading-tight tracking-[-0.01em] text-balance text-hueso lg:text-[1.0625rem]">
             {name}{listing.year ? <span className="acento-serif ml-1.5 text-arena">{listing.year}</span> : null}
           </h3>
