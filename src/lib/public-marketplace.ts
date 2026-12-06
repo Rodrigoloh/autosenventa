@@ -32,7 +32,7 @@ export type PublicListingSummary = {
   modelName: string | null;
   photos: PublicListingPhoto[];
   /** Puntaje de la ficha (0–100). Simulado hasta BR-28; ver listing-completeness-mock.server.ts. */
-  completeness?: number;
+  completenessScore?: number;
 };
 
 type MarketplaceRow = {

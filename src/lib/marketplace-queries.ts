@@ -39,7 +39,7 @@ async function readCatalogPage(filters: MarketplaceFilters, page: number, pageSi
   const { data, error } = await createAdminClient().rpc("get_marketplace_catalog", {
     filters: databaseFilters(filters),
     // «Más completos» todavía no existe en el RPC (BR-28): se pide por recientes y se ordena aquí.
-    sort_order: filters.order === "complete" ? "newest" : filters.order,
+    sort_order: filters.order === "most_complete" ? "newest" : filters.order,
     requested_page: page,
     page_size: pageSize,
   });
@@ -66,14 +66,14 @@ async function readCompletePage(filters: MarketplaceFilters, pageSize: number) {
 
 export async function getMarketplacePage(filters: MarketplaceFilters, pageSize = 12) {
   if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 50) throw new RangeError("pageSize debe estar entre 1 y 50");
-  const { ids, distanceKm, ...page } = filters.order === "complete"
+  const { ids, distanceKm, ...page } = filters.order === "most_complete"
     ? await readCompletePage(filters, pageSize)
     : await readCatalogPage(filters, filters.page, pageSize);
   const [summaries, scores] = await Promise.all([getPublishedListings(ids), getCompletenessScores(ids)]);
   const listings = new Map(summaries.map((listing) => [listing.id, listing]));
   const items = ids.flatMap((id) => {
     const listing = listings.get(id);
-    return listing ? [{ ...listing, distanceKm: distanceKm[id] ?? null, completeness: scores.get(id) }] : [];
+    return listing ? [{ ...listing, distanceKm: distanceKm[id] ?? null, completenessScore: scores.get(id) }] : [];
   });
   return { ...page, items, pageCount: Math.max(1, Math.ceil(page.total / pageSize)) };
 }

@@ -21,7 +21,7 @@ export const getCompletenessScores = cache(async (ids: readonly string[], option
       .in("id", unique).in("status", options.includeUnpublished ? ["draft", "changes_requested", "submitted", "in_review", "approved", "published", "paused"] : ["published"]).is("deletion_started_at", null),
     admin.from("listing_media").select("listing_id").in("listing_id", unique).is("deletion_started_at", null),
     admin.from("listing_ownership_details").select("listing_id,owned_since_month,owned_since_year,known_owner_count,originality_status").in("listing_id", unique),
-    admin.from("listing_documentation").select("listing_id,document_type,taxes_current,keys_count,service_history_level").in("listing_id", unique),
+    admin.from("listing_documentation").select("listing_id,document_type,taxes_current,registration_card,emissions_status,insurance_current,keys_count,service_history_level").in("listing_id", unique),
     admin.from("listing_equipment").select("listing_id,name").in("listing_id", unique),
     admin.from("listing_modifications").select("listing_id,category,name,description").in("listing_id", unique),
     admin.from("listing_flaws").select("listing_id,category,title,description").in("listing_id", unique),

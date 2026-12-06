@@ -34,7 +34,7 @@ export type MarketplaceFilterInput = {
   budget?: string;
   era?: string;
 };
-export type MarketplaceOrder = "newest" | "price-asc" | "price-desc" | "mileage" | "complete";
+export type MarketplaceOrder = "newest" | "price-asc" | "price-desc" | "mileage" | "most_complete";
 export type MarketplaceFilters = Required<Omit<MarketplaceFilterInput, "location" | "transmission">>
   & Pick<MarketplaceFilterInput, "location" | "transmission"> & { order: MarketplaceOrder; page: number };
 
@@ -55,7 +55,7 @@ export function parseMarketplaceFilters(params: Record<string, string | string[]
     transmission: TRANSMISSION_FACETS.find((option) => option.key === one(params.transmision))?.key ?? "",
     budget: parseRangeValue(BUDGET_RANGES, one(params.presupuesto)),
     era: parseRangeValue(ERA_RANGES, one(params.epoca)),
-    order: order === "price-asc" || order === "price-desc" || order === "mileage" || order === "complete" ? order : "newest",
+    order: order === "price-asc" || order === "price-desc" || order === "mileage" || order === "most_complete" ? order : "newest",
     page: Number.isSafeInteger(page) && page > 0 ? Math.min(page, 2_147_483_647) : 1,
   };
 }

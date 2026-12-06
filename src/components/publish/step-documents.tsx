@@ -26,6 +26,12 @@ export function StepDocuments({ ctx }: { ctx: WizardContext }) {
           options={[["sin-placas", "Sin placas"], ...MEXICAN_STATES.map((state) => [state, state] as const)]} placeholder="Elige el estado" />
         <SegmentedField field="taxes" label="Tenencias" value={draft.taxes === "unknown" ? "" : draft.taxes} onChange={(taxes) => set({ taxes })} columns={3}
           options={[["yes", "Al corriente"], ["no", "Con adeudo"], ["not_applicable", "No aplica"]] as const} />
+        <SegmentedField field="verification" label="Verificación vehicular" value={draft.verification} onChange={(verification) => set({ verification })} columns={3}
+          options={[["yes", "Vigente"], ["no", "No vigente"], ["not_applicable", "No aplica"]] as const} />
+        <SegmentedField field="circulationCard" label="Tarjeta de circulación" value={draft.circulationCard} onChange={(circulationCard) => set({ circulationCard })} columns={3}
+          options={[["yes", "Sí"], ["no", "No"], ["not_applicable", "No aplica"]] as const} />
+        <SegmentedField field="insurance" label="Seguro vigente" value={draft.insurance} onChange={(insurance) => set({ insurance })} columns={3}
+          options={[["yes", "Sí"], ["no", "No"], ["not_applicable", "No aplica"]] as const} />
         <SegmentedField field="keys" label="Llaves" value={draft.keys} onChange={(keys) => set({ keys })} columns={3} options={[["1", "1"], ["2", "2"], ["3+", "3 o más"]] as const} />
         <TextField field="vin" label="Número de serie (NIV)" value={draft.vin} maxLength={17} autoComplete="off" onChange={(vin) => set({ vin: vin.toUpperCase().replace(/[^A-Z0-9]/g, "") })}
           help={draft.vin && draft.vin.length !== 17 ? `Tiene ${draft.vin.length} de 17 caracteres.` : "17 caracteres. En el anuncio solo se ven los últimos 6."} />

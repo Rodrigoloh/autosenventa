@@ -9,7 +9,7 @@ import { autosavePublishDraftAction } from "@/app/cuenta/anuncios/publish-action
 import { Modal } from "@/components/ui/dialog";
 import { focusRing } from "@/components/ui/styles";
 import {
-  ATTESTATIONS, evaluatePublishDraft, PUBLISH_STEPS, type PublishDraft, type ReadinessItem, type StepId,
+  ATTESTATIONS, evaluatePublishDraft, PUBLISH_STEPS, type PublishDraft, type WizardIssue, type StepId,
 } from "@/lib/listing-completeness";
 import { extrasFromDraft, forgetPublishExtras, mergeExtras, readPublishExtras, writePublishExtras } from "@/lib/publish-local";
 import { listingActionErrorText } from "@/lib/seller-access";
@@ -88,8 +88,8 @@ export function PublishWizard({ data }: { data: WizardData }) {
   const photoCount = photos.filter((photo) => !photo.deletionPending).length;
   const evaluation = useMemo(() => evaluatePublishDraft(draft, { photoCount, hasPublicUsername: data.hasPublicUsername }), [draft, photoCount, data.hasPublicUsername]);
   const missingByStep = useMemo(() => {
-    const map = new Map<StepId, ReadinessItem[]>();
-    for (const item of evaluation.readiness.missing) map.set(item.step, [...(map.get(item.step) ?? []), item]);
+    const map = new Map<StepId, WizardIssue[]>();
+    for (const item of evaluation.issues) map.set(item.step, [...(map.get(item.step) ?? []), item]);
     return map;
   }, [evaluation]);
 
@@ -193,7 +193,7 @@ export function PublishWizard({ data }: { data: WizardData }) {
   }, [focusField, listingId, runSave]);
 
   /** «Siguiente» o «Enviar» con faltantes: marca el paso, lleva al primer campo y lo explica en una frase. */
-  const showMissing = useCallback((items: ReadinessItem[]) => {
+  const showMissing = useCallback((items: WizardIssue[]) => {
     const first = items[0];
     if (!first) return;
     setAttempted((current) => { const next = new Set(current); for (const item of items) next.add(item.step); return next; });
@@ -210,7 +210,7 @@ export function PublishWizard({ data }: { data: WizardData }) {
 
   const errorFor = useCallback((field: string) => {
     if (serverErrors[field]) return serverErrors[field];
-    const item = evaluation.readiness.missing.find((candidate) => candidate.field === field);
+    const item = evaluation.issues.find((candidate) => candidate.field === field);
     return item && attempted.has(item.step) ? item.message : undefined;
   }, [attempted, evaluation, serverErrors]);
 
@@ -218,7 +218,7 @@ export function PublishWizard({ data }: { data: WizardData }) {
   const [submitError, setSubmitError] = useState<{ message: string; codes?: string[] } | null>(null);
   /** Solo con los mínimos cumplidos. Si falta algo, lleva al primer campo. El servidor vuelve a revisar todo. */
   const submit = () => {
-    if (!evaluation.readiness.ready) { showMissing(evaluation.readiness.missing); return; }
+    if (!evaluation.canSubmit) { showMissing(evaluation.issues); return; }
     setSubmitError(null);
     startSubmit(async () => {
       await runSave();
@@ -338,8 +338,8 @@ export function PublishWizard({ data }: { data: WizardData }) {
               {step < 7
                 ? <button type="button" onClick={next} className={primaryButton}>Siguiente<ChevronRight className="size-5" aria-hidden="true" /></button>
                 : (
-                  <button type="button" aria-disabled={!evaluation.readiness.ready || submitting} onClick={submit}
-                    className={cn(primaryButton, (!evaluation.readiness.ready || submitting) && "bg-hueso/35 hover:bg-hueso/35")}>
+                  <button type="button" aria-disabled={submitting || undefined} aria-describedby={evaluation.canSubmit ? undefined : "enviar-ayuda"} onClick={submit}
+                    className={cn(primaryButton, (!evaluation.canSubmit || submitting) && "bg-hueso/35 hover:bg-hueso/35")}>
                     {submitting ? "Enviando…" : "Enviar a revisión"}
                   </button>
                 )}

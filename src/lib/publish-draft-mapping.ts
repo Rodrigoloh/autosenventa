@@ -46,6 +46,9 @@ function declared(value: unknown, cards: number): boolean | null {
   return NEGATIVE.has(clean.replace(/[.¡!]/g, "")) ? false : true;
 }
 
+/** Respuesta de documentación: «unknown» se muestra como sin responder. */
+const answer = (value: unknown) => { const v = typeof value === "string" ? value : ""; return v === "unknown" ? "" : v; };
+
 export function draftFromRows(listing: ListingRow, rich: RichRows): PublishDraft {
   const draft = emptyPublishDraft();
   const o = rich.ownership ?? {};
@@ -112,6 +115,9 @@ export function draftFromRows(listing: ListingRow, rich: RichRows): PublishDraft
     videos: rich.videos.map((row) => ({ id: text(row.id) || newId(), type: text(row.type) || "walkaround", url: text(row.external_url) })),
     documentType: text(d.document_type),
     taxes: text(d.taxes_current) || "unknown",
+    verification: answer(d.emissions_status),
+    circulationCard: answer(d.registration_card),
+    insurance: answer(d.insurance_current),
     keys: keys === null ? "" : keys >= 3 ? "3+" : String(keys),
   };
 }
@@ -167,9 +173,9 @@ export function richPayload(listingId: string, draft: PublishDraft, keep: { docu
       listing_id: listingId,
       document_type: draft.documentType || null,
       taxes_current: draft.taxes || "unknown",
-      registration_card: text(previousDocs.registration_card) || "unknown",
-      emissions_status: text(previousDocs.emissions_status) || "unknown",
-      insurance_current: text(previousDocs.insurance_current) || "unknown",
+      registration_card: draft.circulationCard || "unknown",
+      emissions_status: draft.verification || "unknown",
+      insurance_current: draft.insurance || "unknown",
       keys_count: keys,
       owners_manual: text(previousDocs.owners_manual) || "unknown",
       service_history_level: draft.serviceHistoryLevel || "unknown",

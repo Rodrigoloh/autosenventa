@@ -111,106 +111,158 @@ export type PublishDraft = {
   taxes: string;
   keys: string;
   vin: string;
+  /** Verificación vehicular, tarjeta de circulación y seguro: "yes" | "no" | "na" | "". Puntúan en BR-28. */
+  verification: string;
+  circulationCard: string;
+  insurance: string;
   attestations: Record<AttestationKey, boolean>;
 };
 
-/** Contrato de BR-28. `field` es la clave del campo en el asistente; la UI la convierte en enlace. */
-export type ReadinessItem = { step: StepId; field: string; message: string };
-export type ListingReadiness = { ready: boolean; missing: ReadinessItem[] };
-export type CompletenessSuggestion = { step: StepId; field: string; points: number; label: string };
-export type ListingCompleteness = { score: number; suggestions: CompletenessSuggestion[] };
+/**
+ * Contrato de BR-28 tal como lo define `docs/design/backend-requests.md` (rama backend/br28-product-contracts).
+ * No cambiar estas formas: el adaptador real devolverá exactamente esto.
+ */
+export type ReadinessLevel = "required" | "recommended";
+export type ContractReadinessItem = { key: string; label: string; level: ReadinessLevel; satisfied: boolean; hint: string | null };
+export type ListingReadiness = { canSubmit: boolean; items: ContractReadinessItem[] };
+export type CompletenessBreakdownItem = { key: string; label: string; points: number; earned: number; hint: string | null };
+export type ListingCompleteness = { score: number; breakdown: CompletenessBreakdownItem[] };
 
 export type ListingCompletenessAdapter = {
   getListingReadiness(listingId: string): Promise<ListingReadiness>;
   getListingCompleteness(listingId: string): Promise<ListingCompleteness>;
 };
 
+/**
+ * Vista del asistente: cada faltante o sugerencia apunta a un paso y a un campo.
+ * El contrato no trae paso ni campo; los deriva `READINESS_TARGETS` / `SCORE_TARGETS` a partir de `key`.
+ */
+export type WizardIssue = { key: string; step: StepId; field: string; message: string };
+export type WizardSuggestion = { key: string; step: StepId; field: string; points: number; label: string };
+
+/** Claves de obligatorios que propone el asistente a BR-28 (el contrato todavía no las fija). */
+export const READINESS_TARGETS: Record<string, { step: StepId; field: string }> = {
+  brand: { step: 1, field: "brand" },
+  model: { step: 1, field: "model" },
+  year: { step: 1, field: "year" },
+  mileage: { step: 1, field: "mileage" },
+  price: { step: 1, field: "price" },
+  location: { step: 1, field: "location" },
+  transmission: { step: 1, field: "transmission" },
+  photos: { step: 2, field: "photos" },
+  story: { step: 3, field: "story" },
+  knownIssuesAnswer: { step: 5, field: "hasIssues" },
+  knownIssuesRows: { step: 5, field: "flaws" },
+  modificationsAnswer: { step: 5, field: "hasMods" },
+  modificationsRows: { step: 5, field: "mods" },
+  attestations: { step: 6, field: "attestations" },
+  publicUsername: { step: 7, field: "username" },
+};
+
+/** Claves del desglose de BR-28 → campo del asistente y frase de la sugerencia («+N si …»). */
+export const SCORE_TARGETS: Record<string, { step: StepId; field: string; phrase: string }> = {
+  datedServices: { step: 4, field: "services", phrase: "agregas tus servicios con fecha" },
+  serviceReceipts: { step: 4, field: "services", phrase: "indicas que tienes comprobantes" },
+  legalStatus: { step: 6, field: "documentType", phrase: "completas factura, origen, emplacado, tenencias y verificación" },
+  documents: { step: 6, field: "circulationCard", phrase: "indicas tarjeta de circulación y seguro" },
+  engine: { step: 1, field: "engine", phrase: "describes el motor" },
+  drivetrain: { step: 1, field: "drivetrain", phrase: "eliges la tracción" },
+  colors: { step: 1, field: "exteriorColor", phrase: "agregas los colores" },
+  photos: { step: 2, field: "photos", phrase: "llegas a 12 fotos" },
+  video: { step: 5, field: "videos", phrase: "agregas un video" },
+  defects: { step: 5, field: "hasIssues", phrase: "detallas los problemas conocidos" },
+  modifications: { step: 5, field: "hasMods", phrase: "detallas las modificaciones" },
+};
+
+/** Faltantes obligatorios del contrato, en el orden en que los devolvió, con su paso y campo. */
+export function wizardIssues(readiness: ListingReadiness): WizardIssue[] {
+  return readiness.items.filter((item) => item.level === "required" && !item.satisfied).map((item) => {
+    const target = READINESS_TARGETS[item.key] ?? { step: 7 as StepId, field: item.key };
+    return { key: item.key, ...target, message: item.hint ?? item.label };
+  });
+}
+
+/** Sugerencias a partir del desglose: lo que falta de cada componente, de la más valiosa a la menor. */
+export function wizardSuggestions(completeness: ListingCompleteness): WizardSuggestion[] {
+  return completeness.breakdown.filter((item) => item.earned < item.points).map((item) => {
+    const target = SCORE_TARGETS[item.key];
+    const points = item.points - item.earned;
+    return { key: item.key, step: target?.step ?? 7, field: target?.field ?? item.key, points,
+      label: `+${points} si ${target?.phrase ?? (item.hint ?? item.label).toLowerCase()}` };
+  }).sort((a, b) => b.points - a.points || a.step - b.step);
+}
+
 export type EvaluationContext = {
   /** Fotos finalizadas, sin las que están en proceso de eliminarse. */
   photoCount: number;
   /** Sin username público el servidor no acepta el envío. */
   hasPublicUsername?: boolean;
+  /** Hoy, para descartar servicios con fecha futura. */
+  today?: string;
 };
 
 const filled = (value: string | null | undefined) => (value ?? "").trim().length > 0;
 const cardsComplete = (cards: PartCard[]) => cards.length > 0 && cards.every((card) => filled(card.description));
+const answered = (value: string) => filled(value) && value !== "unknown";
 
-/** Lo que exige el envío. Cada faltante apunta al primer campo que hay que corregir. */
+/** Simulación de `getListingReadiness` sobre el borrador. Mismas reglas que «Obligatorio para enviar» de BR-28. */
 export function draftReadiness(draft: PublishDraft, context: EvaluationContext): ListingReadiness {
-  const missing: ReadinessItem[] = [];
-  const need = (ok: boolean, step: StepId, field: string, message: string) => { if (!ok) missing.push({ step, field, message }); };
+  const items: ContractReadinessItem[] = [];
+  const required = (key: string, label: string, satisfied: boolean, hint: string) => items.push({ key, label, level: "required", satisfied, hint: satisfied ? null : hint });
+  const photosLeft = MIN_PHOTOS - context.photoCount;
+  const storyLength = [...draft.story.trim()].length;
 
-  need(draft.brandId !== null || filled(draft.customBrand), 1, "brand", "Elige la marca.");
-  need(draft.modelId !== null || filled(draft.customModel), 1, "model", "Elige el modelo.");
-  need(draft.year !== null, 1, "year", "Escribe el año.");
-  need(draft.mileage !== null, 1, "mileage", "Escribe el kilometraje.");
-  need(draft.priceMxn !== null && draft.priceMxn > 0, 1, "price", "Escribe el precio.");
-  need(filled(draft.city) && filled(draft.stateRegion), 1, "location", "Escribe la ciudad y el estado.");
-  need(filled(draft.transmission), 1, "transmission", "Elige la transmisión.");
-  need(context.photoCount >= MIN_PHOTOS, 2, "photos",
-    context.photoCount ? `Agrega ${MIN_PHOTOS - context.photoCount} ${MIN_PHOTOS - context.photoCount === 1 ? "foto más" : "fotos más"}; el mínimo es ${MIN_PHOTOS}.` : `Agrega al menos ${MIN_PHOTOS} fotos.`);
-  const storyLength = draft.story.trim().length;
-  need(storyLength >= MIN_STORY_LENGTH, 3, "story",
+  required("brand", "Marca", draft.brandId !== null || filled(draft.customBrand), "Elige la marca.");
+  required("model", "Modelo", draft.modelId !== null || filled(draft.customModel), "Elige el modelo.");
+  required("year", "Año", draft.year !== null, "Escribe el año.");
+  required("mileage", "Kilometraje", draft.mileage !== null, "Escribe el kilometraje.");
+  required("price", "Precio", draft.priceMxn !== null && draft.priceMxn > 0, "Escribe el precio.");
+  required("location", "Ubicación", filled(draft.city) && filled(draft.stateRegion), "Escribe la ciudad y el estado.");
+  required("transmission", "Transmisión", filled(draft.transmission), "Elige la transmisión.");
+  required("photos", "Seis fotos", photosLeft <= 0,
+    context.photoCount ? `Agrega ${photosLeft} ${photosLeft === 1 ? "foto más" : "fotos más"}; el mínimo es ${MIN_PHOTOS}.` : `Agrega al menos ${MIN_PHOTOS} fotos.`);
+  required("story", "Historia", storyLength >= MIN_STORY_LENGTH,
     storyLength ? `A la historia le faltan ${MIN_STORY_LENGTH - storyLength} caracteres.` : `Cuenta la historia del auto en al menos ${MIN_STORY_LENGTH} caracteres.`);
-  need(draft.hasIssues !== null, 5, "hasIssues", "Responde si tiene problemas conocidos.");
-  if (draft.hasIssues) need(cardsComplete(draft.flaws), 5, "flaws", "Describe al menos un problema conocido.");
-  need(draft.hasMods !== null, 5, "hasMods", "Responde si tiene modificaciones.");
-  if (draft.hasMods) need(cardsComplete(draft.mods), 5, "mods", "Describe al menos una modificación.");
-  need(ATTESTATIONS.every(([key]) => draft.attestations[key]), 6, "attestations", "Acepta las cuatro declaraciones.");
-  if (context.hasPublicUsername === false) missing.push({ step: 7, field: "username", message: "Elige tu nombre de usuario público en tu perfil." });
-  return { ready: missing.length === 0, missing };
+  required("knownIssuesAnswer", "¿Problemas conocidos?", draft.hasIssues !== null, "Responde si tiene problemas conocidos.");
+  if (draft.hasIssues) required("knownIssuesRows", "Problemas conocidos", cardsComplete(draft.flaws), "Describe al menos un problema conocido.");
+  required("modificationsAnswer", "¿Modificaciones?", draft.hasMods !== null, "Responde si tiene modificaciones.");
+  if (draft.hasMods) required("modificationsRows", "Modificaciones", cardsComplete(draft.mods), "Describe al menos una modificación.");
+  required("attestations", "Declaraciones", ATTESTATIONS.every(([key]) => draft.attestations[key]), "Acepta las cuatro declaraciones.");
+  if (context.hasPublicUsername === false) required("publicUsername", "Nombre de usuario", false, "Elige tu nombre de usuario público en tu perfil.");
+  return { canSubmit: items.every((item) => item.satisfied), items };
 }
-
-type ScoreItem = { points: number; earned: number; step: StepId; field: string; label: (points: number) => string };
 
 /**
- * 60 puntos por los mínimos y 40 por lo recomendado. Cada sugerencia vale lo que falta de su renglón.
- * Las declaraciones cuentan porque un anuncio publicado siempre las tiene.
+ * Simulación de `getListingCompleteness` con la distribución inicial propuesta en BR-28 (suma 100).
+ * Los mínimos no dan puntos: el puntaje mide lo que se aporta además de ellos.
  */
-function scoreItems(draft: PublishDraft, context: EvaluationContext): ScoreItem[] {
-  const issuesDeclared = draft.hasIssues === false || (draft.hasIssues === true && cardsComplete(draft.flaws));
-  const modsDeclared = draft.hasMods === false || (draft.hasMods === true && cardsComplete(draft.mods));
-  const specs = [draft.engine, draft.fuelType, draft.bodyStyle, draft.drivetrain].filter(filled).length;
-  const colors = (filled(draft.exteriorColor) ? 2 : 0) + (filled(draft.interiorColor) ? 1 : 0);
-  const docs = (filled(draft.documentType) ? 3 : 0) + (draft.taxes && draft.taxes !== "unknown" ? 2 : 0);
-  const plus = (text: string) => (points: number) => `+${points} si ${text}`;
-  return [
-    { points: 6, earned: (draft.brandId !== null || filled(draft.customBrand)) && (draft.modelId !== null || filled(draft.customModel)) ? 6 : 0, step: 1, field: "brand", label: plus("eliges marca y modelo") },
-    { points: 4, earned: draft.year !== null ? 4 : 0, step: 1, field: "year", label: plus("escribes el año") },
-    { points: 4, earned: draft.mileage !== null ? 4 : 0, step: 1, field: "mileage", label: plus("escribes el kilometraje") },
-    { points: 4, earned: draft.priceMxn ? 4 : 0, step: 1, field: "price", label: plus("escribes el precio") },
-    { points: 4, earned: filled(draft.city) && filled(draft.stateRegion) ? 4 : 0, step: 1, field: "location", label: plus("indicas dónde está") },
-    { points: 3, earned: filled(draft.transmission) ? 3 : 0, step: 1, field: "transmission", label: plus("eliges la transmisión") },
-    { points: 10, earned: context.photoCount >= MIN_PHOTOS ? 10 : 0, step: 2, field: "photos", label: plus(`subes ${MIN_PHOTOS} fotos`) },
-    { points: 10, earned: draft.story.trim().length >= MIN_STORY_LENGTH ? 10 : 0, step: 3, field: "story", label: plus("cuentas su historia") },
-    { points: 5, earned: issuesDeclared ? 5 : 0, step: 5, field: "hasIssues", label: plus("declaras los problemas conocidos") },
-    { points: 5, earned: modsDeclared ? 5 : 0, step: 5, field: "hasMods", label: plus("declaras las modificaciones") },
-    { points: 5, earned: ATTESTATIONS.every(([key]) => draft.attestations[key]) ? 5 : 0, step: 6, field: "attestations", label: plus("aceptas las declaraciones") },
-
-    { points: 10, earned: draft.services.some((service) => filled(service.description)) ? 10 : 0, step: 4, field: "services", label: plus("agregas tus servicios") },
-    { points: 6, earned: context.photoCount >= 12 ? 6 : 0, step: 2, field: "photos", label: plus("llegas a 12 fotos") },
-    { points: 4, earned: specs, step: 1, field: "engine", label: plus("completas motor, combustible, carrocería y tracción") },
-    { points: 3, earned: colors, step: 1, field: "exteriorColor", label: plus("agregas los colores") },
-    { points: 4, earned: draft.ownershipHistory.trim().length >= 60 ? 4 : 0, step: 3, field: "ownershipHistory", label: plus("cuentas cómo llegó a ti") },
-    { points: 2, earned: filled(draft.saleReason) ? 2 : 0, step: 3, field: "saleReason", label: plus("explicas por qué lo vendes") },
-    { points: 5, earned: docs, step: 6, field: "documentType", label: plus("indicas la factura y las tenencias") },
-    { points: 3, earned: draft.equipment.length >= 3 ? 3 : 0, step: 5, field: "equipment", label: plus("anotas 3 elementos de equipamiento") },
-    { points: 3, earned: draft.videos.some((video) => filled(video.url)) ? 3 : 0, step: 5, field: "videos", label: plus("agregas un video") },
-  ];
-}
-
 export function draftCompleteness(draft: PublishDraft, context: EvaluationContext): ListingCompleteness {
-  const items = scoreItems(draft, context);
-  const score = Math.round(items.reduce((sum, item) => sum + Math.min(item.earned, item.points), 0));
-  const suggestions = items
-    .filter((item) => item.earned < item.points)
-    .map((item) => ({ step: item.step, field: item.field, points: item.points - item.earned, label: item.label(item.points - item.earned) }))
-    .sort((a, b) => b.points - a.points || a.step - b.step);
-  return { score: Math.min(100, score), suggestions };
+  const today = context.today ?? new Date().toISOString().slice(0, 10);
+  const valid = draft.services.filter((service) => filled(service.description) && filled(service.date) && service.date <= today);
+  const distinct = new Set(valid.map((service) => `${service.date}|${service.description.trim().toLowerCase()}`)).size;
+  const legal = [draft.documentType, draft.origin, draft.plates, draft.taxes, draft.verification].filter(answered).length;
+  const component = (key: string, label: string, points: number, earned: number, hint: string): CompletenessBreakdownItem =>
+    ({ key, label, points, earned: Math.max(0, Math.min(points, earned)), hint: earned >= points ? null : hint });
+  const breakdown = [
+    component("datedServices", "Servicios con fecha", 15, (distinct >= 1 ? 10 : 0) + (distinct >= 2 ? 5 : 0), "Agrega servicios con fecha y descripción."),
+    component("serviceReceipts", "Comprobantes de servicio", 10, valid.some((service) => service.hasProof) ? 10 : 0, "Indica si tienes comprobante de algún servicio."),
+    component("legalStatus", "Situación legal", 10, legal * 2, "Completa factura, origen, emplacado, tenencias y verificación."),
+    component("documents", "Documentación declarada", 10, (answered(draft.circulationCard) ? 5 : 0) + (answered(draft.insurance) ? 5 : 0), "Indica tarjeta de circulación y seguro."),
+    component("engine", "Motor", 10, filled(draft.engine) ? 10 : 0, "Describe el motor."),
+    component("drivetrain", "Tracción", 5, filled(draft.drivetrain) ? 5 : 0, "Elige la tracción."),
+    component("colors", "Colores", 5, (filled(draft.exteriorColor) ? 3 : 0) + (filled(draft.interiorColor) ? 2 : 0), "Agrega los colores."),
+    component("photos", "Galería de 12 fotos", 15, context.photoCount >= 12 ? 15 : 0, "Sube 12 fotos o más."),
+    component("video", "Video", 5, draft.videos.some((video) => filled(video.url)) ? 5 : 0, "Agrega un video."),
+    component("defects", "Detalle de problemas", 8, draft.hasIssues === false || (draft.hasIssues === true && cardsComplete(draft.flaws)) ? 8 : 0, "Responde y detalla los problemas conocidos."),
+    component("modifications", "Detalle de modificaciones", 7, draft.hasMods === false || (draft.hasMods === true && cardsComplete(draft.mods)) ? 7 : 0, "Responde y detalla las modificaciones."),
+  ];
+  return { score: breakdown.reduce((sum, item) => sum + item.earned, 0), breakdown };
 }
 
 export function evaluatePublishDraft(draft: PublishDraft, context: EvaluationContext) {
-  return { readiness: draftReadiness(draft, context), completeness: draftCompleteness(draft, context) };
+  const readiness = draftReadiness(draft, context);
+  const completeness = draftCompleteness(draft, context);
+  return { readiness, completeness, canSubmit: readiness.canSubmit, issues: wizardIssues(readiness), suggestions: wizardSuggestions(completeness) };
 }
 
 export function toKm(value: number | null, unit: MileageUnit) {
@@ -226,7 +278,7 @@ export function emptyPublishDraft(): PublishDraft {
     story: "", ownedSince: "", knownOwners: "unknown", ownershipHistory: "", saleReason: "",
     services: [], maintenanceNotes: "", serviceHistoryLevel: "unknown",
     hasIssues: null, flaws: [], hasMods: null, mods: [], originality: "unknown", equipment: [], videos: [],
-    documentType: "", origin: "", plates: "", taxes: "unknown", keys: "", vin: "",
+    documentType: "", origin: "", plates: "", taxes: "unknown", keys: "", vin: "", verification: "", circulationCard: "", insurance: "",
     attestations: { attest_owner_authorized: false, attest_information_truthful: false, attest_modifications_and_issues_disclosed: false, attest_legal_documentation: false },
   };
 }

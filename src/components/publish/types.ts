@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { PendingListingPhotoUpload } from "@/lib/listing-media";
-import type { evaluatePublishDraft, PublishDraft, ReadinessItem, StepId } from "@/lib/listing-completeness";
+import type { evaluatePublishDraft, PublishDraft, WizardIssue, StepId } from "@/lib/listing-completeness";
 
 export type TaxonomyItem = { id: number; name: string };
 export type ModelItem = TaxonomyItem & { brand_id: number };
@@ -37,7 +37,7 @@ export type WizardContext = WizardData & {
   photoCount: number;
   evaluation: ReturnType<typeof evaluatePublishDraft>;
   goTo: (step: StepId, field?: string) => void;
-  showMissing: (items: ReadinessItem[]) => void;
+  showMissing: (items: WizardIssue[]) => void;
   runSave: () => Promise<boolean>;
   step: StepId;
   onPhotoUploaded: () => void;

@@ -4,17 +4,18 @@ import Link from "next/link";
 import { Check, ChevronRight } from "lucide-react";
 import { Notice } from "@/components/ui/notice";
 import { focusRing } from "@/components/ui/styles";
-import { FEATURED_HINT_SCORE, PUBLISH_STEPS, type ReadinessItem, type StepId } from "@/lib/listing-completeness";
+import { FEATURED_HINT_SCORE, PUBLISH_STEPS, type WizardIssue, type StepId } from "@/lib/listing-completeness";
 import { readinessItems } from "@/lib/listing-review";
 import { cn } from "@/lib/utils";
 import { secondaryButton } from "./fields";
 import { ScoreRing } from "./score";
 import type { WizardContext } from "./types";
 
-export function StepReview({ ctx, missingByStep }: { ctx: WizardContext; missingByStep: Map<StepId, ReadinessItem[]> }) {
+export function StepReview({ ctx, missingByStep }: { ctx: WizardContext; missingByStep: Map<StepId, WizardIssue[]> }) {
   const { evaluation, goTo, submitting, submitError } = ctx;
-  const { score, suggestions } = evaluation.completeness;
-  const ready = evaluation.readiness.ready;
+  const { score } = evaluation.completeness;
+  const { suggestions } = evaluation;
+  const ready = evaluation.canSubmit;
   const profileMissing = missingByStep.get(7) ?? [];
   const serverItems = submitError?.codes?.length ? readinessItems(submitError.codes, false) : [];
 
@@ -88,8 +89,8 @@ export function StepReview({ ctx, missingByStep }: { ctx: WizardContext; missing
       ) : null}
 
       <Link href={`/cuenta/anuncios/${ctx.listingId}/vista-previa`} onClick={() => void ctx.runSave()} className={cn(secondaryButton, "w-full")}>Vista previa</Link>
-      <p className="text-nota text-arena" aria-live="polite">
-        {submitting ? "Enviando…" : ready ? "Todo lo obligatorio está listo. Envíalo con el botón de abajo." : "«Enviar a revisión» se activa cuando completes lo obligatorio."}
+      <p id="enviar-ayuda" className="text-nota text-arena" aria-live="polite">
+        {submitting ? "Enviando…" : ready ? "Todo lo obligatorio está listo. Envíalo con el botón de abajo." : "Falta información obligatoria. «Enviar a revisión» te lleva a lo primero que falta."}
       </p>
     </div>
   );

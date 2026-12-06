@@ -16,7 +16,7 @@ La página larga de edición (`listing-form`, `rich-listing-form` y el panel de 
 | 3 Historia | Historia con contador de 120 y un ejemplo. Desde cuándo es tuyo (calendario de mes), número de dueños, cómo llegó a ti y por qué lo vendes |
 | 4 Mantenimiento | Servicios como tarjetas. La hoja pide fecha (calendario), km o millas, descripción de 200 y comprobante Sí/No con archivo |
 | 5 Detalles y modificaciones | «¿Tiene problemas conocidos?» y «¿Tiene modificaciones?» con Sí/No. Con Sí, tarjetas con tipo en español, descripción y foto opcional. Originalidad, equipamiento y videos |
-| 6 Documentos | Factura, origen, emplacado, tenencias, llaves, NIV y las cuatro declaraciones |
+| 6 Documentos | Factura, origen, emplacado, tenencias, verificación, tarjeta de circulación, seguro, llaves, NIV y las cuatro declaraciones |
 | 7 Revisar y enviar | Resumen por paso con ✓ o lo que falta enlazado al campo, puntaje y sugerencias, vista previa y «Enviar a revisión» |
 
 - **Navegación:** «Paso N de 7» con barra delgada arriba y barra fija abajo con «Atrás» y «Siguiente», con zona segura. Se puede saltar entre pasos desde la hoja «Pasos» (móvil) o la columna izquierda (escritorio).
@@ -31,19 +31,21 @@ La página larga de edición (`listing-form`, `rich-listing-form` y el panel de 
 
 **Obligatorio** solo en: marca, modelo, año, km, precio, ubicación, transmisión, 6 fotos, historia de 120 caracteres o más, las dos preguntas Sí/No (con Sí, al menos una tarjeta con descripción) y las declaraciones. Todo lo demás dice **Recomendado** y no bloquea.
 
-El puntaje (`src/lib/listing-completeness.ts`) da 60 puntos por los mínimos y 40 por lo recomendado:
+El puntaje (`src/lib/listing-completeness.ts`) simula la distribución inicial de BR-28 (rama `backend/br28-product-contracts`). Los mínimos no suman puntos: un anuncio que solo cumple los mínimos queda en 15 (el «No» explícito en problemas y modificaciones).
 
-| Recomendado | Puntos |
-|---|---:|
-| Al menos un servicio | 10 |
-| 12 fotos o más | 6 |
-| Documentos: factura (3) y tenencias (2) | 5 |
-| Ficha técnica: motor, combustible, carrocería y tracción (1 c/u) | 4 |
-| Cómo llegó a ti, 60 caracteres o más | 4 |
-| Colores: exterior (2) e interior (1) | 3 |
-| Tres elementos de equipamiento | 3 |
-| Un video | 3 |
-| Por qué lo vendes | 2 |
+| key | Recomendado | Puntos |
+|---|---|---:|
+| `datedServices` | Servicios con fecha no futura y descripción: 10 por uno y 5 por un segundo distinto | 15 |
+| `photos` | 12 fotos o más | 15 |
+| `serviceReceipts` | Algún servicio con comprobante disponible | 10 |
+| `legalStatus` | 2 por cada uno: factura, origen, emplacado, tenencias y verificación | 10 |
+| `documents` | 5 por tarjeta de circulación y 5 por seguro («No» o «No aplica» también cuentan) | 10 |
+| `engine` | Motor | 10 |
+| `defects` | «No», o «Sí» con todas las tarjetas descritas | 8 |
+| `modifications` | Lo mismo para modificaciones | 7 |
+| `drivetrain` | Tracción | 5 |
+| `colors` | 3 por el exterior y 2 por el interior | 5 |
+| `video` | Un video | 5 |
 
 - La cabecera siempre dice «Tu ficha está al N %».
 - En el paso 7, cada sugerencia dice cuánto suma («+10 si agregas tus servicios») y lleva al campo.
@@ -77,38 +79,28 @@ Hoy `submit_listing_for_review` exige más que los mínimos nuevos: 8 fotos, his
 
 ## Para BR-28
 
-El adaptador simulado tiene la forma `ListingCompletenessAdapter` de `src/lib/listing-completeness.ts`:
+### Contrato adoptado
 
-```ts
-getListingReadiness(listingId): Promise<{ ready: boolean; missing: { step: 1..7; field: string; message: string }[] }>
-getListingCompleteness(listingId): Promise<{ score: number; suggestions: { step; field; points; label }[] }>
-```
+Los tipos de `src/lib/listing-completeness.ts` son los de la rama `backend/br28-product-contracts`, sin cambios: `ListingReadiness { canSubmit, items: { key, label, level, satisfied, hint }[] }` y `ListingCompleteness { score, breakdown: { key, label, points, earned, hint }[] }`. `PublicListingSummary.completenessScore` y el orden `most_complete` («Más completos») también siguen el contrato. Mientras tanto se simula con `draftReadiness` y `draftCompleteness` en el asistente, y con `listing-completeness-mock.server.ts` en tarjetas, detalle, Mis anuncios y catálogo.
 
-`field` es la clave del campo en el asistente (`brand`, `photos`, `story`, `hasIssues`, `flaws`…); la UI la convierte en enlace. Al llegar BR-28 se reemplazan:
+El contrato no trae paso ni campo. La UI los obtiene de `key` con `READINESS_TARGETS` y `SCORE_TARGETS` (`wizardIssues` y `wizardSuggestions`). Una clave desconocida cae en el paso 7 con su `hint` o su `label`, sin romper la pantalla.
 
-- `evaluatePublishDraft` en el asistente (hoy calcula en el cliente con el borrador sin guardar; BR-28 debería aceptar el borrador actual o el asistente pedirá el puntaje después de cada guardado).
-- `src/lib/listing-completeness-mock.server.ts` (tarjetas, detalle, Mis anuncios y «Más completos»).
-- El orden «Más completos» de `marketplace-queries.ts`, que hoy lee todos los ids filtrados y ordena en la app. Necesita `sort_order = 'complete'` en `get_marketplace_catalog`.
+### Lo que la UI necesita de Codex
 
-Lo que hoy se guarda **solo en el navegador** (`src/lib/publish-local.ts`) y necesita columna:
-
-| Dato | Uso |
-|---|---|
-| Paso donde se quedó | «Continuar donde te quedaste» en otro dispositivo |
-| Marca y modelo escritos a mano | «Usar "X"»; hoy se pierden para el servidor (`brand_id` queda vacío) |
-| Origen (nacional, importado, fronterizo) y estado de emplacado | Paso 6 |
-| Unidad de km o millas | El servidor guarda km; se convierte al guardar |
-| Comprobante del servicio | Hoy solo se conserva el nombre del archivo; el archivo necesita BR-09 |
-| Declaraciones aceptadas antes de enviar | Hoy se envían al final, como antes |
-| Guía de tomas (qué foto cubre cada toma) | Se relaciona con el pie de foto de BR-12 |
-
-Otros puntos:
-
-- **«¿Tiene problemas conocidos?» y «¿Tiene modificaciones?»** se guardan hoy como el texto `known_issues` / `modifications` («Ninguno», «Sin modificaciones» o un renglón por tarjeta), que es lo que revisa el servidor. Conviene un booleano explícito.
-- **Tipos de defecto:** el selector usa los diez tipos de modificación. `listing_flaws.category` tiene otros seis; el asistente guarda la categoría aproximada y el tipo elegido en `title`. Conviene unificar.
-- **Guardado:** el asistente usa una acción nueva (`publish-actions.ts`) que recibe datos estructurados y llama a `save_listing_rich`, como pedía BR-04, pero en dos pasos (datos básicos y ficha). Sigue reemplazando todas las secciones y los servicios cambian de id en cada guardado.
+1. **Claves de los obligatorios.** El contrato fija las del puntaje pero no las de readiness. El asistente espera estas: `brand`, `model`, `year`, `mileage`, `price`, `location`, `transmission`, `photos`, `story`, `knownIssuesAnswer`, `knownIssuesRows`, `modificationsAnswer`, `modificationsRows`, `attestations` y `publicUsername`. Las dos `…Rows` solo aparecen con «Sí».
+2. **`hint` como frase lista para mostrar.** El asistente la muestra tal cual junto al campo («A la historia le faltan 37 caracteres.», «Agrega 4 fotos más; el mínimo es 6.»). Si va a cambiar con el dato, debe calcularse en el servidor.
+3. **Evaluar el borrador sin guardar.** El asistente recalcula en cada tecla. Hace falta que `getListingReadiness` / `getListingCompleteness` acepten el borrador en curso, o una función pura compartida, porque pedirlos después de cada guardado deja el puntaje 1–2 s atrasado.
+4. **Marca y modelo libres.** BR-28 pide «marca y modelo válidos y relacionados». El asistente ofrece «Usar "X"» («Lo revisaremos antes de publicar») y hoy cuenta ese texto como elegido. Hace falta una columna (`custom_brand`, `custom_model`) y que readiness lo acepte como pendiente de revisión de staff, o quitar la opción.
+5. **Sí/No persistidos.** BR-28 pide `true | false | null`. Hoy el asistente lo deduce del texto `known_issues` / `modifications` («Ninguno», «Sin modificaciones»), y un texto anterior al asistente se lee como «Sí» con una tarjeta. Al llegar la columna, el texto legado debe dar `null`, no «Sí», como dice el contrato.
+6. **Tipos de defecto.** El selector usa los diez tipos de `listing_modifications.category` (Motor, Suspensión…). `listing_flaws.category` tiene otros seis (exterior, mecánico…). Hoy el tipo viaja en `title`. Conviene que `listing_flaws` acepte los mismos diez.
+7. **Origen y emplacado.** Puntúan en `legalStatus`, pero no tienen columna: hoy viven en el navegador y el servidor los ve vacíos, así que en el catálogo `legalStatus` llega a 6 de 10 como máximo. Verificación, tarjeta de circulación y seguro **sí** se guardan, en `emissions_status`, `registration_card` e `insurance_current`.
+8. **Declaraciones con versión.** Hoy se marcan en el navegador y se registran al enviar. Si BR-28 las registra «con su versión al enviar», no hace falta columna; solo confirmar la versión vigente.
+9. **Paso donde se quedó.** Hoy está en el navegador. Para «Continuar donde te quedaste» en otro dispositivo hace falta `last_step` en `listings`.
+10. **Comprobante del servicio.** El contrato lo trata como declaración (`document_available`) y BR-09 sigue en pausa. El asistente guarda el Sí/No; el archivo elegido solo conserva su nombre en el navegador y no se sube.
+11. **Unidad de km o millas.** El servidor guarda km y el asistente convierte al guardar. La unidad original sigue en el navegador hasta BR-26.
+12. **Servicios con id estable.** `save_listing_rich` reemplaza todas las filas y los servicios cambian de id en cada guardado automático. Para no recalcular `datedServices` sobre duplicados conviene un upsert por id.
 
 ## Pendiente
 
-- Los e2e `e2e/listing-drafts.spec.ts`, `e2e/listing-review.spec.ts` y `e2e/user-identity-review.spec.ts` recorren la página de edición anterior y van a fallar. Hay que reescribirlos sobre el asistente (el recorrido de `.local-publicar/recorrido.mjs` sirve de base) o adaptarlos cuando llegue BR-28.
+- `e2e/listing-drafts.spec.ts`, `e2e/listing-review.spec.ts` y `e2e/user-identity-review.spec.ts` ya recorren el asistente y pasan contra la pila local (5 pruebas). Cuando llegue BR-28 hay que revisar en `listing-review` que el servidor acepte el anuncio con los mínimos nuevos.
 - En las capturas de página completa la barra fija aparece a media altura: es efecto de la captura, no de la interfaz.
