@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Check, ChevronRight } from "lucide-react";
 import { Notice } from "@/components/ui/notice";
 import { focusRing } from "@/components/ui/styles";
-import { FEATURED_HINT_SCORE, PUBLISH_STEPS, type WizardIssue, type StepId } from "@/lib/listing-completeness";
+import { FEATURED_HINT_SCORE, PUBLISH_STEPS, type WizardIssue, type StepId } from "@/lib/br28-draft";
 import { readinessItems } from "@/lib/listing-review";
 import { cn } from "@/lib/utils";
 import { secondaryButton } from "./fields";

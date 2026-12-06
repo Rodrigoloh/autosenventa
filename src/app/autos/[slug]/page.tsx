@@ -11,8 +11,7 @@ import { buildListingDetail, EMPTY_RICH, type RichListingData } from "@/lib/list
 import { detailListingDates } from "@/lib/listing-dates";
 import { formatMxn } from "@/lib/listing-display";
 import { getPublicListing } from "@/lib/public-listing-detail";
-import { COMPLETE_BADGE_SCORE } from "@/lib/listing-completeness";
-import { getCompletenessScores } from "@/lib/listing-completeness-mock.server";
+import { COMPLETE_BADGE_SCORE } from "@/lib/br28-draft";
 import { getPublicListingPhotos } from "@/lib/listing-media";
 import { createClient } from "@/lib/supabase/server";
 
@@ -24,7 +23,9 @@ export default async function AutoPage({ params }: { params: Promise<{ slug: str
   const supabase = await createClient();
   const listing = await getPublicListing(id, supabase);
   if (!listing) notFound();
-  const [photos, viewer, richResult, commentsResult] = await Promise.all([getPublicListingPhotos(id), getViewer(), supabase.rpc("get_public_listing_rich", { target_listing_id: id }), supabase.rpc("get_public_listing_comments", { target_listing_id: id })]);
+  const [photos, viewer, richResult, commentsResult, scoreResult] = await Promise.all([getPublicListingPhotos(id), getViewer(), supabase.rpc("get_public_listing_rich", { target_listing_id: id }), supabase.rpc("get_public_listing_comments", { target_listing_id: id }), supabase.rpc("get_public_listing_scores", { target_ids: [id] })]);
+  // BR-28: mismo puntaje que la tarjeta. Si falta, no se muestra el distintivo (no se inventa 0).
+  const completenessScore = (scoreResult.data as Array<{ listing_id: string; score: number }> | null)?.find((row) => row.listing_id === id)?.score;
   if (!photos) notFound();
 
   const founder = await getFoundingSeller(listing.owner_username);
@@ -42,7 +43,7 @@ export default async function AutoPage({ params }: { params: Promise<{ slug: str
       price={price}
       founder={founder}
       dates={detailListingDates(listing.publishedAt, listing.updatedAt)}
-      completeBadge={((await getCompletenessScores([id])).get(id) ?? 0) >= COMPLETE_BADGE_SCORE}
+      completeBadge={completenessScore !== undefined && completenessScore >= COMPLETE_BADGE_SCORE}
       banner={viewer && ["staff", "admin"].includes(viewer.role) ? (
         <aside aria-label="Navegación staff" className="mx-5 mb-5 flex flex-wrap items-center justify-between gap-3 rounded-panel border border-linea px-4 py-3 text-nota sm:mx-0">
           <span className="text-arena">Vista pública</span>

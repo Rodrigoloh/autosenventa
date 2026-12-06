@@ -9,8 +9,8 @@ import { autosavePublishDraftAction } from "@/app/cuenta/anuncios/publish-action
 import { Modal } from "@/components/ui/dialog";
 import { focusRing } from "@/components/ui/styles";
 import {
-  ATTESTATIONS, evaluatePublishDraft, PUBLISH_STEPS, type PublishDraft, type WizardIssue, type StepId,
-} from "@/lib/listing-completeness";
+  ATTESTATIONS, evaluatePublishDraft, PUBLISH_STEPS, SCORE_TARGETS, type PublishDraft, type WizardIssue, type StepId,
+} from "@/lib/br28-draft";
 import { extrasFromDraft, forgetPublishExtras, mergeExtras, readPublishExtras, writePublishExtras } from "@/lib/publish-local";
 import { listingActionErrorText } from "@/lib/seller-access";
 import { cn } from "@/lib/utils";
@@ -61,6 +61,8 @@ export function PublishWizard({ data }: { data: WizardData }) {
   const latest = useRef(draft);
   const saveRef = useRef<() => Promise<boolean>>(async () => true);
   useEffect(() => { latest.current = draft; }, [draft]);
+  /** Paso que se guarda como `listings.last_step` (BR-28) para «Continuar donde te quedaste». */
+  const stepRef = useRef<StepId>(data.initialStep);
 
   // Lo que solo vive en el navegador (BR-28) se aplica en el primer render del cliente, para no desajustar la hidratación.
   const extrasRaw = useSyncExternalStore(subscribeNothing, () => window.localStorage.getItem(`drvn:publicar:${listingId}`) ?? "", () => null);
@@ -70,11 +72,6 @@ export function PublishWizard({ data }: { data: WizardData }) {
     setMerged(true);
     const extras = readPublishExtras(listingId);
     setDraft((current) => mergeExtras(current, extras));
-    if (data.resumeSavedStep && extras.step && extras.step !== data.initialStep) {
-      const saved = extras.step;
-      setStep(saved);
-      setVisited(new Set(PUBLISH_STEPS.filter((item) => item.id <= saved).map((item) => item.id)));
-    }
   }
 
   // Las fotos llegan de nuevo del servidor después de subir, ordenar o quitar.
@@ -86,7 +83,18 @@ export function PublishWizard({ data }: { data: WizardData }) {
   }
 
   const photoCount = photos.filter((photo) => !photo.deletionPending).length;
-  const evaluation = useMemo(() => evaluatePublishDraft(draft, { photoCount, hasPublicUsername: data.hasPublicUsername }), [draft, photoCount, data.hasPublicUsername]);
+  // Validez de marca y modelo según las taxonomías cargadas: texto libre, o ids de catálogo relacionados.
+  const taxonomy = useMemo(() => {
+    const customBrand = draft.customBrand.trim().length > 0;
+    const brand = customBrand || data.brands.some((item) => item.id === draft.brandId);
+    const model = draft.customModel.trim().length > 0 || (!customBrand && data.models.some((item) => item.id === draft.modelId && item.brand_id === draft.brandId));
+    return { brand, model };
+  }, [draft.customBrand, draft.customModel, draft.brandId, draft.modelId, data.brands, data.models]);
+  const evaluation = useMemo(() => {
+    const result = evaluatePublishDraft(draft, { photoCount, hasPublicUsername: data.hasPublicUsername, weights: data.weights, taxonomy });
+    // Los obligatorios también suman (40 de 100), pero ya aparecen como faltantes: las sugerencias son solo lo recomendado.
+    return { ...result, suggestions: result.suggestions.filter((item) => item.key in SCORE_TARGETS) };
+  }, [draft, photoCount, data.hasPublicUsername, data.weights, taxonomy]);
   const missingByStep = useMemo(() => {
     const map = new Map<StepId, WizardIssue[]>();
     for (const item of evaluation.issues) map.set(item.step, [...(map.get(item.step) ?? []), item]);
@@ -101,7 +109,7 @@ export function PublishWizard({ data }: { data: WizardData }) {
     setSave({ state: "saving" });
     const retry = () => { dirty.current = true; timer.current = setTimeout(() => void saveRef.current(), 5000); };
     try {
-      const result = await autosavePublishDraftAction(listingId, latest.current);
+      const result = await autosavePublishDraftAction(listingId, latest.current, stepRef.current);
       if (result.ok) {
         setServerErrors({});
         setSave({ state: "saved", at: Date.parse(result.savedAt) || Date.now() });
@@ -183,14 +191,14 @@ export function PublishWizard({ data }: { data: WizardData }) {
     setStep(next);
     setVisited((current) => new Set(current).add(next));
     setStepsOpen(false);
-    writePublishExtras(listingId, { step: next });
+    if (stepRef.current !== next) { stepRef.current = next; dirty.current = true; }
     const url = new URL(window.location.href);
     url.searchParams.set("paso", String(next));
     window.history.replaceState(null, "", url);
     void runSave();
     if (field) focusField(field);
     else requestAnimationFrame(() => window.scrollTo({ top: 0 }));
-  }, [focusField, listingId, runSave]);
+  }, [focusField, runSave]);
 
   /** «Siguiente» o «Enviar» con faltantes: marca el paso, lleva al primer campo y lo explica en una frase. */
   const showMissing = useCallback((items: WizardIssue[]) => {

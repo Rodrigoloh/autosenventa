@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { PendingListingPhotoUpload } from "@/lib/listing-media";
-import type { evaluatePublishDraft, PublishDraft, WizardIssue, StepId } from "@/lib/listing-completeness";
+import type { evaluatePublishDraft, PublishDraft, WizardIssue, StepId } from "@/lib/br28-draft";
 
 export type TaxonomyItem = { id: number; name: string };
 export type ModelItem = TaxonomyItem & { brand_id: number };
@@ -12,8 +12,8 @@ export type WizardData = {
   draft: PublishDraft;
   photos: WizardPhoto[];
   initialStep: StepId;
-  /** Sin `?paso=` en la URL: retomar el paso donde se quedó en este navegador («Continuar donde te quedaste»). */
-  resumeSavedStep: boolean;
+  /** Pesos vigentes del puntaje (BR-28). Sin ellos se usan los de `DEFAULT_RECOMMENDED_WEIGHTS`. */
+  weights?: Record<string, number>;
   availablePhotoSlots: number;
   /** Reservas de subida que quedaron abiertas (por ejemplo, al cerrar la app a medio subir). */
   pendingUploads: PendingListingPhotoUpload[];

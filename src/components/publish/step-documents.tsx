@@ -1,9 +1,10 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { ATTESTATIONS } from "@/lib/listing-completeness";
+import { ATTESTATIONS } from "@/lib/br28-draft";
 import { DOCUMENT_TYPE_LABELS } from "@/lib/listing-labels";
 import { MEXICAN_STATES } from "@/lib/mexican-states";
+import { LEGAL_ORIGINS } from "@/lib/publish-draft-mapping";
 import { cn } from "@/lib/utils";
 import { FieldShell, SegmentedField, SelectField, TextField } from "./fields";
 import type { WizardContext } from "./types";
@@ -21,7 +22,7 @@ export function StepDocuments({ ctx }: { ctx: WizardContext }) {
         <SelectField field="documentType" label="Factura" value={draft.documentType} onChange={(documentType) => set({ documentType })}
           options={Object.entries(DOCUMENT_TYPE_LABELS)} placeholder="Elige el tipo de factura" />
         <SegmentedField field="origin" label="Origen" value={draft.origin} onChange={(origin) => set({ origin })} columns={3}
-          options={[["nacional", "Nacional"], ["importado", "Importado"], ["fronterizo", "Fronterizo"]] as const} />
+          options={LEGAL_ORIGINS} />
         <SelectField field="plates" label="¿Dónde está emplacado?" value={draft.plates} onChange={(plates) => set({ plates })}
           options={[["sin-placas", "Sin placas"], ...MEXICAN_STATES.map((state) => [state, state] as const)]} placeholder="Elige el estado" />
         <SegmentedField field="taxes" label="Tenencias" value={draft.taxes === "unknown" ? "" : draft.taxes} onChange={(taxes) => set({ taxes })} columns={3}

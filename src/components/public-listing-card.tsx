@@ -6,7 +6,7 @@ import { formatMxn } from "@/lib/listing-display";
 import { powertrainFacts } from "@/lib/listing-facts";
 import type { PublicListingSummary } from "@/lib/public-marketplace";
 import { CompleteBadge } from "@/components/publish/score";
-import { COMPLETE_BADGE_SCORE } from "@/lib/listing-completeness";
+import { COMPLETE_BADGE_SCORE } from "@/lib/br28-draft";
 import { cn } from "@/lib/utils";
 
 /**

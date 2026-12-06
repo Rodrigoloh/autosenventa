@@ -4,7 +4,7 @@ import { Camera, Check, Images, RotateCw, Star } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { deleteListingPhotoAction, reorderListingPhotosAction, setListingPhotoCoverAction } from "@/app/cuenta/anuncios/photo-actions";
 import { focusRing } from "@/components/ui/styles";
-import { MIN_PHOTOS } from "@/lib/listing-completeness";
+import { MIN_PHOTOS } from "@/lib/br28-draft";
 import { MAX_LISTING_PHOTOS } from "@/lib/listing-photo-validation";
 import { readPublishExtras, writePublishExtras } from "@/lib/publish-local";
 import { PendingPhotoUploads } from "@/components/pending-photo-uploads";

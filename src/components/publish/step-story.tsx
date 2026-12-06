@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { focusRing } from "@/components/ui/styles";
-import { MIN_STORY_LENGTH } from "@/lib/listing-completeness";
+import { MIN_STORY_LENGTH } from "@/lib/br28-draft";
 import { cn } from "@/lib/utils";
 import { SegmentedField, TextArea, TextField } from "./fields";
 import type { WizardContext } from "./types";

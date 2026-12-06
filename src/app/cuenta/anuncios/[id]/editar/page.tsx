@@ -7,9 +7,10 @@ import type { WizardPhoto } from "@/components/publish/types";
 import { StatusLabel } from "@/components/status-label";
 import { requireUser } from "@/lib/auth";
 import type { ListingStatus } from "@/lib/constants";
-import { PUBLISH_STEPS, type StepId } from "@/lib/listing-completeness";
+import { PUBLISH_STEPS, type StepId } from "@/lib/br28-draft";
 import { getPendingListingPhotoUploads, getPrivateListingPhotoAvailability, getPrivateListingPhotos } from "@/lib/listing-media";
 import { DELETABLE_LISTING_STATUSES, EDITABLE_LISTING_STATUSES } from "@/lib/listing-validation";
+import { getListingCompletenessWeights } from "@/lib/listing-quality";
 import { draftFromRows } from "@/lib/publish-draft-mapping";
 import { createClient } from "@/lib/supabase/server";
 
@@ -17,7 +18,7 @@ export const dynamic = "force-dynamic";
 /** Fuera del panel de Mi cuenta: el asistente ocupa toda la pantalla en el celular. */
 export const metadata: Metadata = { title: "Publicar mi auto", robots: { index: false, follow: false } };
 
-const listingFields = "id,category_id,brand_id,model_id,variant,year,city,state_region,price_mxn,mileage_km,exterior_color,interior_color,body_style,transmission,drivetrain,fuel_type,engine,owner_description,ownership_history,maintenance_history,modifications,known_issues,sale_reason,status";
+const listingFields = "id,brand_text,model_text,has_known_issues,has_modifications,last_step,category_id,brand_id,model_id,variant,year,city,state_region,price_mxn,mileage_km,exterior_color,interior_color,body_style,transmission,drivetrain,fuel_type,engine,owner_description,ownership_history,maintenance_history,modifications,known_issues,sale_reason,status";
 
 export default async function EditListingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ paso?: string }> }) {
   const viewer = await requireUser();
@@ -40,7 +41,7 @@ export default async function EditListingPage({ params, searchParams }: { params
     );
   }
 
-  const [{ data: categories }, { data: brands }, { data: models }, photos, pendingUploads, ownership, documentation, equipment, modifications, flaws, services, videos, decision] = await Promise.all([
+  const [{ data: categories }, { data: brands }, { data: models }, photos, pendingUploads, ownership, documentation, equipment, modifications, flaws, services, videos, receipts, weights, decision] = await Promise.all([
     supabase.from("categories").select("id,name").eq("active", true).order("name"),
     supabase.from("brands").select("id,name").eq("active", true).order("name"),
     supabase.from("models").select("id,brand_id,name").eq("active", true).order("name"),
@@ -53,6 +54,9 @@ export default async function EditListingPage({ params, searchParams }: { params
     supabase.from("listing_flaws").select("*").eq("listing_id", id).order("sort_order"),
     supabase.from("listing_service_records").select("*").eq("listing_id", id).order("sort_order"),
     supabase.from("listing_videos").select("*").eq("listing_id", id).order("sort_order"),
+    supabase.from("listing_service_receipts").select("service_id").eq("listing_id", id),
+    // Pesos vigentes de BR-28: el asistente calcula con ellos el mismo puntaje que el servidor.
+    getListingCompletenessWeights().catch(() => undefined),
     status === "changes_requested"
       ? supabase.from("listing_review_decisions").select("message").eq("listing_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -64,11 +68,13 @@ export default async function EditListingPage({ params, searchParams }: { params
   const draft = draftFromRows(data, {
     ownership: ownership.data, documentation: documentation.data, equipment: equipment.data ?? [], modifications: modifications.data ?? [],
     flaws: flaws.data ?? [], services: services.data ?? [], videos: videos.data ?? [],
+    receipts: (receipts.data ?? []).map((row) => String(row.service_id)),
   });
   const wizardPhotos: WizardPhoto[] = (photos ?? []).map((photo) => ({
     id: photo.id, url: photo.signedUrl, width: photo.width, height: photo.height, isCover: photo.isCover, deletionPending: photo.deletionPending,
   }));
-  const initialStep = PUBLISH_STEPS.find((step) => step.id === requestedStep)?.id;
+  // ?paso= manda; si no, el paso guardado (`last_step`); un borrador anterior al asistente empieza en el 1.
+  const initialStep = PUBLISH_STEPS.find((step) => step.id === requestedStep)?.id ?? PUBLISH_STEPS.find((step) => step.id === data.last_step)?.id;
 
   return (
     <PublishWizard data={{
@@ -76,7 +82,7 @@ export default async function EditListingPage({ params, searchParams }: { params
       draft,
       photos: wizardPhotos,
       initialStep: initialStep ?? (1 as StepId),
-      resumeSavedStep: !initialStep,
+      weights,
       availablePhotoSlots,
       pendingUploads: pendingUploads ?? [],
       brands: brands ?? [],

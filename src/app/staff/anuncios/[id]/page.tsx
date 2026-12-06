@@ -67,6 +67,7 @@ export default async function ReviewListingPage({ params, searchParams }: { para
     supabase.from("listing_equipment").select("*").eq("listing_id",id),supabase.from("listing_modifications").select("*").eq("listing_id",id),supabase.from("listing_flaws").select("*").eq("listing_id",id),supabase.from("listing_service_records").select("*").eq("listing_id",id),supabase.from("listing_videos").select("*").eq("listing_id",id),
     supabase.from("listing_included_items").select("*").eq("listing_id",id).order("sort_order"),
   ]);
+  const { data: receipts } = await supabase.from('listing_service_receipts').select('service_id').eq('listing_id', id);
   const attestation = submission.data;
   const reviewControl = listing.status === "submitted"
     ? <ClaimReviewForm listingId={id} />
@@ -80,6 +81,12 @@ export default async function ReviewListingPage({ params, searchParams }: { para
     <article>
       <Link href={staffListingViewHref(returnView, returnSearch)} className="mb-5 inline-flex min-h-11 items-center font-bold underline">← Volver a {returnSearch ? `resultados de “${returnSearch}”` : STAFF_LISTING_VIEW_COPY[returnView].title}</Link>
       {result === "published" ? <p role="status" className="mb-5 border border-hueso/12 bg-transparent p-4 font-bold text-hueso">Anuncio aprobado y publicado.</p> : result === "paused" ? <p role="status" className="mb-5 border border-hueso/12 bg-transparent p-4 font-bold text-arena">Publicación pausada.</p> : result === "resumed" ? <p role="status" className="mb-5 border border-hueso/12 bg-transparent p-4 font-bold text-hueso">Publicación reanudada.</p> : result === "returned_to_review" ? <p role="status" className="mb-5 border border-hueso/12 bg-transparent p-4 font-bold text-arena">El anuncio regresó a revisión y quedó asignado a tu cuenta.</p> : result === "changes_requested" ? <p role="status" className="mb-5 border border-hueso/12 bg-transparent p-4 font-bold text-arena">Cambios solicitados al propietario.</p> : result === "rejected" ? <p role="status" className="mb-5 border border-peligro/40 bg-transparent p-4 font-bold text-peligro">Anuncio rechazado.</p> : null}
+      {receipts?.length ? <section className="mb-6 space-y-2">
+        <h2>Comprobantes privados de servicio</h2>
+        {receipts.map(({ service_id }) => <p key={service_id}>
+          <a className="underline" href={`/api/account/service-receipt/${service_id}`}>Descargar comprobante {richService.data?.find(record => record.id === service_id)?.description}</a>
+        </p>)}
+      </section> : null}
       <header className="border-b pb-7">
         <StatusLabel status={listing.status} />
         <h1 className="mt-3 text-4xl titulo">{listing.title}</h1>

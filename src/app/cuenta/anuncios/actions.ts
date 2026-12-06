@@ -113,6 +113,9 @@ export async function saveListingAction(
     return { status: "error", message: "Este anuncio ya no se puede editar en su estado actual." };
   }
 
+  // Free labels take precedence; normalization happens under the approval lock.
+  if(parsed.data.brand_text){parsed.data.brand_id=null;parsed.data.model_id=null;}
+  if(parsed.data.model_text)parsed.data.model_id=null;
   const fieldErrors: Record<string, string[]> = {};
   if (parsed.data.category_id !== null) {
     const { data } = await supabase.from("categories").select("id").eq("id", parsed.data.category_id).eq("active", true).maybeSingle();
@@ -186,6 +189,16 @@ export async function deleteDraftAction(
   // El prefijo se deriva exclusivamente del listing validado. Se vuelve a listar
   // desde offset cero porque cada lote eliminado cambia la página siguiente.
   const admin = createAdminClient();
+  // Deletion has already locked the listing. New receipt writes now fail.
+  const receipts=await admin.from("listing_service_receipts").select("storage_path").eq("listing_id",listingId);
+  if(receipts.error)return {status:"error",message:"No pudimos consultar los comprobantes privados."};
+  if(receipts.data?.length){
+    const removed=await admin.storage.from("service-receipts").remove(receipts.data.map(x=>x.storage_path));
+    if(removed.error)return {status:"error",message:"Reintenta para terminar de borrar los comprobantes privados."};
+    const deleted=await admin.from("listing_service_receipts").delete().eq("listing_id",listingId);
+    if(deleted.error)return {status:"error",message:"Reintenta para cerrar el borrado de comprobantes."};
+    await admin.from("listing_service_receipt_cleanup").delete().in("storage_path",receipts.data.map(x=>x.storage_path));
+  }
   for (;;) {
     const listed = await admin.storage.from("listing-media").list(listingId, { limit: 1000, offset: 0 });
     if (listed.error) {

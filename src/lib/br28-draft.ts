@@ -1,12 +1,3 @@
-/**
- * Mínimos para enviar y puntaje de la ficha (BR-28).
- *
- * Codex entregará `getListingReadiness` y `getListingCompleteness` en el servidor. Mientras tanto,
- * `evaluatePublishDraft` calcula lo mismo en el cliente a partir del borrador del asistente, con la
- * forma del contrato, y `listing-completeness-mock.server.ts` lo aplica a los anuncios publicados.
- * Al llegar BR-28 se reemplaza el adaptador; las pantallas no cambian.
- */
-
 export const MIN_PHOTOS = 6;
 export const MIN_STORY_LENGTH = 120;
 /** Por debajo, el paso 7 avisa (sin bloquear) que con más información puede salir en destacados. */
@@ -199,6 +190,8 @@ export type EvaluationContext = {
   hasPublicUsername?: boolean;
   /** Hoy, para descartar servicios con fecha futura. */
   today?: string;
+  weights?: Partial<typeof DEFAULT_RECOMMENDED_WEIGHTS>;
+  taxonomy?: { brand: boolean; model: boolean };
 };
 
 const filled = (value: string | null | undefined) => (value ?? "").trim().length > 0;
@@ -212,8 +205,8 @@ export function draftReadiness(draft: PublishDraft, context: EvaluationContext):
   const photosLeft = MIN_PHOTOS - context.photoCount;
   const storyLength = [...draft.story.trim()].length;
 
-  required("brand", "Marca", draft.brandId !== null || filled(draft.customBrand), "Elige la marca.");
-  required("model", "Modelo", draft.modelId !== null || filled(draft.customModel), "Elige el modelo.");
+  required("brand", "Marca", context.taxonomy?.brand ?? (draft.brandId !== null || filled(draft.customBrand)), "Elige la marca.");
+  required("model", "Modelo", context.taxonomy?.model ?? (filled(draft.customModel) || (!filled(draft.customBrand) && draft.modelId !== null)), "Elige el modelo.");
   required("year", "Año", draft.year !== null, "Escribe el año.");
   required("mileage", "Kilometraje", draft.mileage !== null, "Escribe el kilometraje.");
   required("price", "Precio", draft.priceMxn !== null && draft.priceMxn > 0, "Escribe el precio.");
@@ -223,19 +216,42 @@ export function draftReadiness(draft: PublishDraft, context: EvaluationContext):
     context.photoCount ? `Agrega ${photosLeft} ${photosLeft === 1 ? "foto más" : "fotos más"}; el mínimo es ${MIN_PHOTOS}.` : `Agrega al menos ${MIN_PHOTOS} fotos.`);
   required("story", "Historia", storyLength >= MIN_STORY_LENGTH,
     storyLength ? `A la historia le faltan ${MIN_STORY_LENGTH - storyLength} caracteres.` : `Cuenta la historia del auto en al menos ${MIN_STORY_LENGTH} caracteres.`);
-  required("knownIssuesAnswer", "¿Problemas conocidos?", draft.hasIssues !== null, "Responde si tiene problemas conocidos.");
+  required("knownIssuesAnswer", "¿Problemas conocidos?", draft.hasIssues !== null && (draft.hasIssues || !draft.flaws.length), "Responde si tiene problemas conocidos.");
   if (draft.hasIssues) required("knownIssuesRows", "Problemas conocidos", cardsComplete(draft.flaws), "Describe al menos un problema conocido.");
-  required("modificationsAnswer", "¿Modificaciones?", draft.hasMods !== null, "Responde si tiene modificaciones.");
-  if (draft.hasMods) required("modificationsRows", "Modificaciones", cardsComplete(draft.mods), "Describe al menos una modificación.");
+  required("modificationsAnswer", "¿Modificaciones?", draft.hasMods !== null && (draft.hasMods || !draft.mods.length), "Responde si tiene modificaciones.");
+  if (draft.hasMods) required("modificationsRows", "Modificaciones", draft.mods.length > 0, "Describe al menos una modificación.");
   required("attestations", "Declaraciones", ATTESTATIONS.every(([key]) => draft.attestations[key]), "Acepta las cuatro declaraciones.");
   if (context.hasPublicUsername === false) required("publicUsername", "Nombre de usuario", false, "Elige tu nombre de usuario público en tu perfil.");
   return { canSubmit: items.every((item) => item.satisfied), items };
 }
 
-/**
- * Simulación de `getListingCompleteness` con la distribución inicial propuesta en BR-28 (suma 100).
- * Los mínimos no dan puntos: el puntaje mide lo que se aporta además de ellos.
- */
+export const DEFAULT_RECOMMENDED_WEIGHTS = {
+  "datedServices": 8,
+  "serviceReceipts": 5,
+  "legalStatus": 10,
+  "documents": 6,
+  "engine": 5,
+  "drivetrain": 3,
+  "colors": 3,
+  "photos": 10,
+  "video": 4,
+  "defects": 3,
+  "modifications": 3
+};
+const MINIMUM_POINTS: Record<string,number> = {
+  "brand": 3,
+  "model": 3,
+  "year": 3,
+  "mileage": 3,
+  "price": 3,
+  "location": 3,
+  "transmission": 3,
+  "minimumPhotos": 7,
+  "story": 6,
+  "knownIssuesAnswer": 3,
+  "modificationsAnswer": 3
+};
+
 export function draftCompleteness(draft: PublishDraft, context: EvaluationContext): ListingCompleteness {
   const today = context.today ?? new Date().toISOString().slice(0, 10);
   const valid = draft.services.filter((service) => filled(service.description) && filled(service.date) && service.date <= today);
@@ -243,19 +259,28 @@ export function draftCompleteness(draft: PublishDraft, context: EvaluationContex
   const legal = [draft.documentType, draft.origin, draft.plates, draft.taxes, draft.verification].filter(answered).length;
   const component = (key: string, label: string, points: number, earned: number, hint: string): CompletenessBreakdownItem =>
     ({ key, label, points, earned: Math.max(0, Math.min(points, earned)), hint: earned >= points ? null : hint });
-  const breakdown = [
-    component("datedServices", "Servicios con fecha", 15, (distinct >= 1 ? 10 : 0) + (distinct >= 2 ? 5 : 0), "Agrega servicios con fecha y descripción."),
-    component("serviceReceipts", "Comprobantes de servicio", 10, valid.some((service) => service.hasProof) ? 10 : 0, "Indica si tienes comprobante de algún servicio."),
-    component("legalStatus", "Situación legal", 10, legal * 2, "Completa factura, origen, emplacado, tenencias y verificación."),
-    component("documents", "Documentación declarada", 10, (answered(draft.circulationCard) ? 5 : 0) + (answered(draft.insurance) ? 5 : 0), "Indica tarjeta de circulación y seguro."),
-    component("engine", "Motor", 10, filled(draft.engine) ? 10 : 0, "Describe el motor."),
-    component("drivetrain", "Tracción", 5, filled(draft.drivetrain) ? 5 : 0, "Elige la tracción."),
-    component("colors", "Colores", 5, (filled(draft.exteriorColor) ? 3 : 0) + (filled(draft.interiorColor) ? 2 : 0), "Agrega los colores."),
-    component("photos", "Galería de 12 fotos", 15, context.photoCount >= 12 ? 15 : 0, "Sube 12 fotos o más."),
-    component("video", "Video", 5, draft.videos.some((video) => filled(video.url)) ? 5 : 0, "Agrega un video."),
-    component("defects", "Detalle de problemas", 8, draft.hasIssues === false || (draft.hasIssues === true && cardsComplete(draft.flaws)) ? 8 : 0, "Responde y detalla los problemas conocidos."),
-    component("modifications", "Detalle de modificaciones", 7, draft.hasMods === false || (draft.hasMods === true && cardsComplete(draft.mods)) ? 7 : 0, "Responde y detalla las modificaciones."),
-  ];
+  const weights = { ...DEFAULT_RECOMMENDED_WEIGHTS, ...context.weights };
+  const required = draftReadiness(draft, context).items;
+  const breakdown: CompletenessBreakdownItem[] = required.flatMap(item => {
+    const key = item.key === "photos" ? "minimumPhotos" : item.key;
+    const points = MINIMUM_POINTS[key];
+    if (!points) return [];
+    const rows = required.find(r => r.key === (key === "knownIssuesAnswer" ? "knownIssuesRows" : key === "modificationsAnswer" ? "modificationsRows" : ""));
+    return [component(key, item.label, points, item.satisfied && (rows?.satisfied ?? true) ? points : 0, item.hint ?? rows?.hint ?? "Completa el campo.")];
+  });
+  breakdown.push(
+    component("datedServices", "Servicios con fecha", weights.datedServices, (distinct >= 2 ? weights.datedServices : distinct === 1 ? Math.floor(weights.datedServices * 2 / 3) : 0), "Agrega servicios con fecha y descripción."),
+    component("serviceReceipts", "Comprobantes de servicio", weights.serviceReceipts, Math.floor(weights.serviceReceipts * (valid.some((service) => service.hasProof) ? 10 : 0) / 10), "Indica si tienes comprobante de algún servicio."),
+    component("legalStatus", "Situación legal", weights.legalStatus, Math.floor(weights.legalStatus * (legal * 2) / 10), "Completa factura, origen, emplacado, tenencias y verificación."),
+    component("documents", "Documentación declarada", weights.documents, Math.floor(weights.documents * ((answered(draft.circulationCard) ? 5 : 0) + (answered(draft.insurance) ? 5 : 0)) / 10), "Indica tarjeta de circulación y seguro."),
+    component("engine", "Motor", weights.engine, Math.floor(weights.engine * (filled(draft.engine) ? 10 : 0) / 10), "Describe el motor."),
+    component("drivetrain", "Tracción", weights.drivetrain, Math.floor(weights.drivetrain * (filled(draft.drivetrain) ? 5 : 0) / 5), "Elige la tracción."),
+    component("colors", "Colores", weights.colors, Math.floor(weights.colors * ((filled(draft.exteriorColor) ? 3 : 0) + (filled(draft.interiorColor) ? 2 : 0)) / 5), "Agrega los colores."),
+    component("photos", "Galería de 12 fotos", weights.photos, Math.floor(weights.photos * (context.photoCount >= 12 ? 15 : 0) / 15), "Sube 12 fotos o más."),
+    component("video", "Video", weights.video, (draft.videos.some(video => /^https:\/\/(www\.)?(youtube\.com|youtu\.be|vimeo\.com)\//i.test(video.url)) ? weights.video : 0), "Agrega un video."),
+    component("defects", "Detalle de problemas", weights.defects, (draft.hasIssues && cardsComplete(draft.flaws) && (draft.flaws.length >= 2 || draft.flaws.some(flaw => flaw.photoId)) ? weights.defects : 0), "Responde y detalla los problemas conocidos."),
+    component("modifications", "Detalle de modificaciones", weights.modifications, (draft.hasMods && cardsComplete(draft.mods) ? weights.modifications : 0), "Responde y detalla las modificaciones."),
+  );
   return { score: breakdown.reduce((sum, item) => sum + item.earned, 0), breakdown };
 }
 

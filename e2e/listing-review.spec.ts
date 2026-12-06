@@ -43,25 +43,21 @@ test("propietario envía un anuncio completo y sólo un staff toma la revisión"
   await setRolePrivileged(staffB.id, "staff");
   let listingId = "";
   try {
-    const [{ data: category }, { data: brand }] = await Promise.all([
-      admin.from("categories").select("id").eq("slug", "deportivos").single(),
-      admin.from("brands").select("id").eq("slug", "mazda").single(),
-    ]);
-    const { data: model } = await admin.from("models").select("id").eq("brand_id", brand!.id).eq("slug", "mx-5").single();
+    // Solo los mínimos de BR-28: marca y modelo libres, km 0, seis fotos y «No» explícito.
     const created = await admin.from("listings").insert({
-      owner_id: owner.id, title: "Revisión E2E", category_id: category!.id, brand_id: brand!.id, model_id: model!.id,
-      year: 2020, mileage_km: 30000, exterior_color: "Rojo", body_style: "Convertible",
-      transmission: "Manual", fuel_type: "Gasolina", price_mxn: 500000, city: "Guadalajara", state_region: "Jalisco",
+      owner_id: owner.id, title: "Revisión E2E", brand_text: "Mazda", model_text: "MX-5",
+      year: 2020, mileage_km: 0,
+      transmission: "Manual", price_mxn: 500000, city: "Guadalajara", state_region: "Jalisco",
       owner_description: "Vehículo conservado cuidadosamente por su propietario, con uso recreativo y toda su historia disponible para revisión detallada.",
       ownership_history: "Comprado nuevo y conservado por el mismo propietario durante toda su vida útil.",
       maintenance_history: "Servicios periódicos documentados y mantenimiento preventivo al día.",
-      modifications: "Sin modificaciones", known_issues: "Ninguno",
+      has_modifications: false, has_known_issues: false,
     }).select("id").single();
     expect(created.error).toBeNull();
     listingId = created.data!.id;
 
     const image = Buffer.from((await readFile(join(process.cwd(), "e2e", "fixtures", "pixel.png.base64"), "utf8")).trim(), "base64");
-    const media = await Promise.all(Array.from({ length: 8 }, async (_, index) => {
+    const media = await Promise.all(Array.from({ length: 6 }, async (_, index) => {
       const storagePath = `${listingId}/${randomUUID()}.png`;
       const uploaded = await admin.storage.from("listing-media").upload(storagePath, image, { contentType: "image/png" });
       expect(uploaded.error).toBeNull();
@@ -83,7 +79,7 @@ test("propietario envía un anuncio completo y sólo un staff toma la revisión"
     await login(page, owner.email, owner.password);
     await page.goto(`/cuenta/anuncios/${listingId}/editar?paso=2`);
     await expect(page.getByText("Paso 2 de 7")).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Foto \d+(, portada)?\. Opciones$/ })).toHaveCount(8);
+    await expect(page.getByRole("button", { name: /^Foto \d+(, portada)?\. Opciones$/ })).toHaveCount(6);
     await expect(page.getByRole("button", { name: "Foto 1, portada. Opciones" })).toBeVisible();
 
     // Una subida que no llega al almacenamiento se reintenta, se marca y libera su reserva.
@@ -95,7 +91,7 @@ test("propietario envía un anuncio completo y sólo un staff toma la revisión"
     await expect.poll(async () => (
       await admin.from("listing_photo_uploads").select("id").eq("listing_id", listingId)
     ).data?.length, { timeout: 30_000 }).toBe(0);
-    await expect(page.getByRole("button", { name: /^Foto \d+(, portada)?\. Opciones$/ })).toHaveCount(8);
+    await expect(page.getByRole("button", { name: /^Foto \d+(, portada)?\. Opciones$/ })).toHaveCount(6);
     await page.unroute("**/storage/v1/object/upload/sign/**");
 
     // «Enviar a revisión» solo existe en el paso 7 y exige las declaraciones del paso 6.

@@ -1,18 +1,20 @@
 import {
   emptyPublishDraft, PART_CATEGORIES, PART_LABEL, toKm,
   type PartCard, type PartCategory, type PublishDraft, type ServiceCard,
-} from "@/lib/listing-completeness";
+} from "@/lib/br28-draft";
 
 /**
- * Traducción entre las tablas actuales y el borrador del asistente.
- * Mientras llega BR-28, «¿Tiene problemas conocidos?» y «¿Tiene modificaciones?» se guardan en los textos
- * `known_issues` y `modifications` («Ninguno» / «Sin modificaciones» o un renglón por tarjeta), que es lo
- * que hoy revisa el servidor. Las tarjetas van además a `listing_flaws` y `listing_modifications`.
+ * Traducción entre las tablas de BR-28 y el borrador del asistente (docs/BR28_CONTRATO_CC.md).
+ * «¿Problemas conocidos?» y «¿Modificaciones?» se guardan en `has_known_issues` / `has_modifications`
+ * (true, false o null) y nunca se deducen del texto legado. Los textos `known_issues` / `modifications`
+ * se siguen escribiendo como resumen legible de las tarjetas.
  */
 
 type Row = Record<string, unknown>;
 export type ListingRow = Row & { id: string };
 export type RichRows = {
+  /** Servicios que ya tienen comprobante privado adjunto (`listing_service_receipts.service_id`). */
+  receipts?: string[];
   ownership: Row | null;
   documentation: Row | null;
   equipment: Row[];
@@ -24,27 +26,21 @@ export type RichRows = {
 
 export const NO_ISSUES_TEXT = "Ninguno";
 export const NO_MODS_TEXT = "Sin modificaciones";
-const NEGATIVE = new Set(["ninguno", "ninguna", "no", "sin problemas", "sin problemas conocidos", "sin modificaciones", "original", "n/a"]);
-
-/** Los defectos se guardan con las categorías de `listing_flaws`; el título conserva el tipo elegido. */
-const FLAW_CATEGORY: Record<PartCategory, string> = {
-  engine: "mechanical", suspension: "mechanical", brakes: "mechanical", exhaust: "mechanical", drivetrain: "mechanical",
-  wheels: "exterior", body: "exterior", interior: "interior", electronics: "electrical", other: "other",
-};
+/** Defectos guardados antes de BR-28 con las seis categorías anteriores. */
 const FROM_FLAW: Record<string, PartCategory> = { mechanical: "engine", exterior: "body", cosmetic: "body", interior: "interior", electrical: "electronics", other: "other" };
 const PART_BY_LABEL = new Map<string, PartCategory>(PART_CATEGORIES.map(([key, label]) => [label.toLowerCase(), key]));
 const isPart = (value: unknown): value is PartCategory => PART_CATEGORIES.some(([key]) => key === value);
 
 const text = (value: unknown) => typeof value === "string" ? value : "";
 const num = (value: unknown) => value === null || value === undefined || value === "" || !Number.isFinite(Number(value)) ? null : Number(value);
+const isUuid = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : Math.random().toString(36).slice(2));
 
-function declared(value: unknown, cards: number): boolean | null {
-  const clean = text(value).trim().toLowerCase();
-  if (cards > 0) return true;
-  if (!clean) return null;
-  return NEGATIVE.has(clean.replace(/[.¡!]/g, "")) ? false : true;
-}
+const flag = (value: unknown) => typeof value === "boolean" ? value : null;
+
+/** Origen del paso 6 ↔ `listing_documentation.legal_origin`. */
+export const LEGAL_ORIGINS = [["national", "Nacional"], ["legalized_import", "Importado legalizado"], ["regularized", "Regularizado"]] as const;
+const isOrigin = (value: unknown) => LEGAL_ORIGINS.some(([key]) => key === value);
 
 /** Respuesta de documentación: «unknown» se muestra como sin responder. */
 const answer = (value: unknown) => { const v = typeof value === "string" ? value : ""; return v === "unknown" ? "" : v; };
@@ -55,7 +51,7 @@ export function draftFromRows(listing: ListingRow, rich: RichRows): PublishDraft
   const d = rich.documentation ?? {};
   const flaws: PartCard[] = rich.flaws.map((row) => ({
     id: text(row.id) || newId(),
-    category: PART_BY_LABEL.get(text(row.title).toLowerCase()) ?? FROM_FLAW[text(row.category)] ?? "other",
+    category: isPart(row.category) ? row.category : PART_BY_LABEL.get(text(row.title).toLowerCase()) ?? FROM_FLAW[text(row.category)] ?? "other",
     description: text(row.description),
     photoId: text(row.photo_id) || null,
   }));
@@ -65,19 +61,19 @@ export function draftFromRows(listing: ListingRow, rich: RichRows): PublishDraft
     description: [PART_BY_LABEL.has(text(row.name).toLowerCase()) ? "" : text(row.name), text(row.description)].filter(Boolean).join(". "),
     photoId: null,
   }));
-  const hasIssues = declared(listing.known_issues, flaws.length);
-  const hasMods = declared(listing.modifications, mods.length);
-  // Texto libre de antes del asistente: se vuelve una tarjeta para no perderlo.
-  if (hasIssues && !flaws.length) flaws.push({ id: newId(), category: "other", description: text(listing.known_issues), photoId: null });
-  if (hasMods && !mods.length) mods.push({ id: newId(), category: "other", description: text(listing.modifications), photoId: null });
+  const hasIssues = flag(listing.has_known_issues);
+  const hasMods = flag(listing.has_modifications);
+  const receipts = new Set(rich.receipts ?? []);
   const keys = num(d.keys_count);
   const month = num(o.owned_since_month);
   const year = num(o.owned_since_year);
 
   return {
     ...draft,
-    brandId: num(listing.brand_id),
-    modelId: num(listing.model_id),
+    brandId: text(listing.brand_text) ? null : num(listing.brand_id),
+    modelId: text(listing.brand_text) || text(listing.model_text) ? null : num(listing.model_id),
+    customBrand: text(listing.brand_text),
+    customModel: text(listing.model_text),
     categoryId: num(listing.category_id),
     variant: text(listing.variant),
     year: num(listing.year),
@@ -107,13 +103,16 @@ export function draftFromRows(listing: ListingRow, rich: RichRows): PublishDraft
       unit: "km",
       description: text(row.description),
       hasProof: row.document_available === true,
-      proofName: null,
+      // El archivo vive en el almacenamiento privado; aquí solo se marca que existe.
+      proofName: receipts.has(text(row.id)) ? "Comprobante adjunto" : null,
     })),
     serviceHistoryLevel: text(d.service_history_level) || "unknown",
     hasIssues, flaws, hasMods, mods,
     equipment: rich.equipment.map((row) => text(row.name)).filter(Boolean),
     videos: rich.videos.map((row) => ({ id: text(row.id) || newId(), type: text(row.type) || "walkaround", url: text(row.external_url) })),
     documentType: text(d.document_type),
+    origin: isOrigin(d.legal_origin) ? text(d.legal_origin) : "",
+    plates: text(d.registration_region),
     taxes: text(d.taxes_current) || "unknown",
     verification: answer(d.emissions_status),
     circulationCard: answer(d.registration_card),
@@ -129,8 +128,11 @@ export function listingFormValues(draft: PublishDraft): Record<string, string> {
   const s = (value: string | number | null | undefined) => value === null || value === undefined ? "" : String(value);
   return {
     category_id: s(draft.categoryId),
-    brand_id: s(draft.brandId),
-    model_id: s(draft.modelId),
+    // Texto libre sustituye al id: el servidor limpia el id y lo normaliza al aprobar.
+    brand_id: draft.customBrand.trim() ? "" : s(draft.brandId),
+    model_id: draft.customBrand.trim() || draft.customModel.trim() ? "" : s(draft.modelId),
+    brand_text: draft.customBrand.trim(),
+    model_text: draft.customModel.trim(),
     variant: draft.variant,
     year: s(draft.year),
     city: draft.city,
@@ -160,6 +162,8 @@ export function richPayload(listingId: string, draft: PublishDraft, keep: { docu
   const previousDocs = keep.documentation ?? {};
   const keys = draft.keys === "3+" ? 3 : num(draft.keys);
   return {
+    has_known_issues: draft.hasIssues,
+    has_modifications: draft.hasMods,
     listing_ownership_details: [{
       listing_id: listingId,
       owned_since_month: month || null,
@@ -171,6 +175,8 @@ export function richPayload(listingId: string, draft: PublishDraft, keep: { docu
     }],
     listing_documentation: [{
       listing_id: listingId,
+      legal_origin: isOrigin(draft.origin) ? draft.origin : null,
+      registration_region: draft.plates.trim().slice(0, 100) || null,
       document_type: draft.documentType || null,
       taxes_current: draft.taxes || "unknown",
       registration_card: draft.circulationCard || "unknown",
@@ -186,10 +192,12 @@ export function richPayload(listingId: string, draft: PublishDraft, keep: { docu
       listing_id: listingId, category: card.category, name: PART_LABEL[card.category], description: card.description.trim(), sort_order,
     })),
     listing_flaws: (draft.hasIssues ? draft.flaws : []).filter((card) => card.description.trim()).map((card, sort_order) => ({
-      listing_id: listingId, category: FLAW_CATEGORY[card.category], title: PART_LABEL[card.category], description: card.description.trim(),
+      listing_id: listingId, category: card.category, title: PART_LABEL[card.category], description: card.description.trim(),
       photo_id: card.photoId && keep.photoIds.has(card.photoId) ? card.photoId : null, sort_order,
     })),
+    // El UUID se conserva entre guardados para no perder el comprobante adjunto. Las filas omitidas se retiran.
     listing_service_records: draft.services.filter((service) => service.description.trim()).map((service, sort_order) => ({
+      id: isUuid(service.id) ? service.id : undefined,
       listing_id: listingId,
       service_date: /^\d{4}-\d{2}-\d{2}$/.test(service.date) ? service.date : null,
       mileage_km: toKm(service.mileage, service.unit),

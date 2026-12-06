@@ -3,7 +3,7 @@ import { EmptyState } from "@/components/empty-state";
 import { requireUser } from "@/lib/auth";
 import { ContinueDraftLink } from "@/components/publish/continue-draft-link";
 import { ScoreRing } from "@/components/publish/score";
-import { getCompletenessScores } from "@/lib/listing-completeness-mock.server";
+import { getListingCompleteness } from "@/lib/listing-quality";
 import { formatDate, formatMxn } from "@/lib/listing-display";
 import { EDITABLE_LISTING_STATUSES } from "@/lib/listing-validation";
 import { createClient } from "@/lib/supabase/server";
@@ -28,7 +28,7 @@ export default async function ListingsPage() {
   const supabase = await createClient();
   const [{ data, error }, { data: eventsData }] = await Promise.all([
     supabase.from("listings").select(
-      "id,title,category_id,brand_id,model_id,variant,year,price_mxn,mileage_km,city,state_region,exterior_color,interior_color,body_style,transmission,drivetrain,fuel_type,engine,owner_description,ownership_history,maintenance_history,sale_reason,status,updated_at,brands(name),models(name)",
+      "id,title,category_id,brand_id,model_id,variant,year,price_mxn,mileage_km,city,state_region,exterior_color,interior_color,body_style,transmission,drivetrain,fuel_type,engine,owner_description,ownership_history,maintenance_history,sale_reason,status,last_step,updated_at,brands(name),models(name)",
     ).eq("owner_id", viewer.id).order("updated_at", { ascending: false }),
     supabase.rpc("get_owner_post_publication_events"),
   ]);
@@ -51,8 +51,8 @@ export default async function ListingsPage() {
   // Cupo semanal (BR-24, acordado): el anuncio no se rechaza, queda en fila para la semana siguiente.
   const queueResult = siteConfig.features.sellerAccess ? await sellerAccessAdapter().getWeeklyQueue(listings.filter((listing) => ["submitted", "in_review"].includes(listing.status)).map((listing) => listing.id)) : null;
   const queued = new Map((queueResult?.ok ? queueResult.data : []).map((entry) => [entry.listingId, entry]));
-  // Mismo puntaje que muestra el asistente (simulado hasta BR-28). Los ids ya están filtrados por dueño.
-  const scores = await getCompletenessScores(listings.map((listing) => listing.id), { includeUnpublished: true });
+  // Puntaje de BR-28 calculado en el servidor desde lo guardado. Un error deja el anillo sin mostrar.
+  const scores = new Map(await Promise.all(listings.map(async (listing) => [listing.id, await getListingCompleteness(listing.id).then((result) => result.score, () => undefined)] as const)));
   if (!listings.length) return <EmptyState title="Tu primer anuncio empieza aquí." description="Ten tus fotos a la mano; toma unos 20 minutos." href="/cuenta/anuncios/nuevo" action="Publicar mi auto" />;
 
   return (
@@ -64,7 +64,7 @@ export default async function ListingsPage() {
       <div className="divide-y">
         {listings.map((listing) => {
           const editable = EDITABLE_LISTING_STATUSES.includes(listing.status as (typeof EDITABLE_LISTING_STATUSES)[number]);
-          const score = scores.get(listing.id) ?? 0;
+          const score = scores.get(listing.id);
           const event = latestEvents.get(listing.id);
           return (
             <article key={listing.id} className="grid gap-5 py-7 lg:grid-cols-[1fr_auto] lg:items-center">
@@ -76,7 +76,7 @@ export default async function ListingsPage() {
                 <h2 className="mt-3 text-2xl titulo">{listing.title}</h2>
                 <p className="mt-1 text-sm text-arena">{[listing.brands?.name, listing.models?.name, listing.variant, listing.year].filter(Boolean).join(" · ") || "Vehículo por identificar"}</p>
                 <p className="mt-3 font-bold">{formatMxn(listing.price_mxn)}</p>
-                {editable || listing.status === "published" ? <ScoreRing score={score} className="mt-3" /> : null}
+                {(editable || listing.status === "published") && score !== undefined ? <ScoreRing score={score} className="mt-3" /> : null}
                 <p className="mt-3 text-xs text-tabaco">Actualizado {formatDate(listing.updated_at)}</p>
                 {queued.has(listing.id) ? <p className="mt-3 text-sm text-arena">Esta semana se llenó el cupo de nuevas publicaciones. Tu anuncio quedó en fila y se publica a partir del {formatDate(queued.get(listing.id)!.opensAt)}; no tienes que hacer nada.</p> : null}
                 {listing.status === "paused" ? <><p className="mt-3 font-bold text-arena">Tu anuncio no está visible actualmente.</p>{event?.reason ? <p className="mt-1 whitespace-pre-wrap text-sm text-arena">{event.reason}</p> : null}</> : null}
@@ -84,7 +84,7 @@ export default async function ListingsPage() {
                 {listing.status === "published" && event?.action === "resumed" ? <p className="mt-3 font-bold text-hueso">Tu anuncio está nuevamente visible en el marketplace.</p> : null}
               </div>
               <div className="flex flex-wrap gap-2 lg:justify-end">
-                {editable ? <ContinueDraftLink listingId={listing.id} /> : <span className="px-1 py-2 text-sm font-semibold text-tabaco">No editable</span>}
+                {editable ? <ContinueDraftLink listingId={listing.id} lastStep={typeof listing.last_step === "number" ? listing.last_step : null} /> : <span className="px-1 py-2 text-sm font-semibold text-tabaco">No editable</span>}
                 {listing.status === "rejected" ? <Link href={`/cuenta/anuncios/${listing.id}/vista-previa`} className="px-4 py-2 text-sm font-bold text-peligro hover:text-noche underline-offset-4 hover:underline">Ver motivo</Link> : null}
                 {listing.status === "changes_requested" ? <Link href={`/cuenta/anuncios/${listing.id}/vista-previa`} className="px-4 py-2 text-sm font-bold text-arena hover:text-noche underline-offset-4 hover:underline">Ver mensaje</Link> : null}
                 {listing.status === "published" ? <Link href={`/autos/${listing.id}`} className="bg-hueso px-4 py-2 text-sm font-bold text-noche rounded-full">Ver publicación</Link> : <Link href={`/cuenta/anuncios/${listing.id}/vista-previa`} className="px-4 py-2 text-sm font-bold hover:text-acento underline-offset-4 hover:underline">{listing.status === "rejected" ? "Ver detalle" : "Vista previa"}</Link>}

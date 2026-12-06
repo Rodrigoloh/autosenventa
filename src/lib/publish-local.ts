@@ -1,18 +1,12 @@
-import type { AttestationKey, MileageUnit, PublishDraft, StepId } from "@/lib/listing-completeness";
+import type { AttestationKey, MileageUnit, PublishDraft } from "@/lib/br28-draft";
 
 /**
- * Datos del asistente que todavía no tienen columna (BR-28): paso donde se quedó, marca o modelo escritos a mano,
- * origen, emplacado, unidad de los kilometrajes, nombre del comprobante, declaraciones aceptadas y guía de tomas.
- * Se guardan en este navegador. Cuando BR-28 los agregue, este módulo se reemplaza por el adaptador real.
+ * Lo que BR-28 deja en el navegador: la unidad en que se escribió el kilometraje (hasta BR-26), las declaraciones
+ * marcadas antes de enviar (se registran con su versión al enviar) y la guía de tomas.
  */
 export type PublishLocalExtras = {
-  step?: StepId;
-  customBrand?: string;
-  customModel?: string;
-  origin?: string;
-  plates?: string;
   mileage?: { unit: MileageUnit; value: number | null };
-  services?: Array<{ unit: MileageUnit; mileage: number | null; proofName: string | null }>;
+  services?: Array<{ id: string; unit: MileageUnit; mileage: number | null }>;
   attestations?: Partial<Record<AttestationKey, boolean>>;
   /** Toma de la guía → id de la foto que la cubre. */
   shots?: Record<string, string>;
@@ -39,22 +33,17 @@ export function forgetPublishExtras(listingId: string) {
 /** Aplica al borrador del servidor lo que solo vive en el navegador. */
 export function mergeExtras(draft: PublishDraft, extras: PublishLocalExtras): PublishDraft {
   const next = { ...draft };
-  if (extras.customBrand && draft.brandId === null) next.customBrand = extras.customBrand;
-  if (extras.customModel && draft.modelId === null) next.customModel = extras.customModel;
-  if (extras.origin) next.origin = extras.origin;
-  if (extras.plates) next.plates = extras.plates;
   // La unidad solo se respeta si el valor guardado en km sigue correspondiendo a lo que se escribió.
-  if (extras.mileage?.unit === "mi" && extras.mileage.value !== null && draft.mileage !== null
-    && Math.abs(Math.round(extras.mileage.value * 1.609344) - draft.mileage) <= 1) {
+  const sameKm = (miles: number | null, km: number | null) => miles !== null && km !== null && Math.abs(Math.round(miles * 1.609344) - km) <= 1;
+  if (extras.mileage?.unit === "mi" && sameKm(extras.mileage.value, draft.mileage)) {
     next.mileage = extras.mileage.value;
     next.mileageUnit = "mi";
   }
   if (extras.services) {
-    next.services = draft.services.map((service, index) => {
-      const extra = extras.services?.[index];
-      if (!extra) return service;
-      const sameMileage = extra.unit === "mi" && extra.mileage !== null && service.mileage !== null && Math.abs(Math.round(extra.mileage * 1.609344) - service.mileage) <= 1;
-      return { ...service, proofName: extra.proofName, ...(sameMileage ? { unit: "mi" as const, mileage: extra.mileage } : {}) };
+    const byId = new Map(extras.services.map((service) => [service.id, service]));
+    next.services = draft.services.map((service) => {
+      const extra = byId.get(service.id);
+      return extra?.unit === "mi" && sameKm(extra.mileage, service.mileage) ? { ...service, unit: "mi" as const, mileage: extra.mileage } : service;
     });
   }
   if (extras.attestations) next.attestations = { ...draft.attestations, ...extras.attestations };
@@ -63,12 +52,8 @@ export function mergeExtras(draft: PublishDraft, extras: PublishLocalExtras): Pu
 
 export function extrasFromDraft(draft: PublishDraft): PublishLocalExtras {
   return {
-    customBrand: draft.customBrand,
-    customModel: draft.customModel,
-    origin: draft.origin,
-    plates: draft.plates,
     mileage: { unit: draft.mileageUnit, value: draft.mileage },
-    services: draft.services.map((service) => ({ unit: service.unit, mileage: service.mileage, proofName: service.proofName })),
+    services: draft.services.map((service) => ({ id: service.id, unit: service.unit, mileage: service.mileage })),
     attestations: draft.attestations,
   };
 }

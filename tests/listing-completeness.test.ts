@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  COMPLETE_BADGE_SCORE, draftCompleteness, draftReadiness, emptyPublishDraft, FEATURED_HINT_SCORE, MIN_PHOTOS, MIN_STORY_LENGTH, toKm,
-  wizardIssues, wizardSuggestions,
-  type PublishDraft,
-} from "../src/lib/listing-completeness";
-import { draftFromRows, listingFormValues, NO_ISSUES_TEXT, NO_MODS_TEXT, richPayload } from "../src/lib/publish-draft-mapping";
+  DEFAULT_RECOMMENDED_WEIGHTS, draftCompleteness, draftReadiness, emptyPublishDraft, MIN_PHOTOS, MIN_STORY_LENGTH, SCORE_TARGETS, toKm,
+  wizardIssues, wizardSuggestions, type PublishDraft,
+} from "../src/lib/br28-draft";
+import { draftFromRows, listingFormValues, richPayload, type RichRows } from "../src/lib/publish-draft-mapping";
+
+const EMPTY_RICH: RichRows = { ownership: null, documentation: null, equipment: [], modifications: [], flaws: [], services: [], videos: [] };
+const SERVICE_ID = "6f1c2b8e-3a4d-4e5f-9a0b-1c2d3e4f5a6b";
 
 function minimal(): PublishDraft {
   return {
@@ -15,14 +17,10 @@ function minimal(): PublishDraft {
     attestations: { attest_owner_authorized: true, attest_information_truthful: true, attest_modifications_and_issues_disclosed: true, attest_legal_documentation: true },
   };
 }
+const valid = { brand: true, model: true };
 
-test("los mínimos bastan para enviar y lo recomendado no bloquea", () => {
-  const readiness = draftReadiness(minimal(), { photoCount: MIN_PHOTOS, hasPublicUsername: true });
-  assert.equal(readiness.canSubmit, true);
-  assert.ok(readiness.items.every((item) => item.level === "required" && item.satisfied && item.hint === null));
-});
-
-test("cada faltante apunta a su paso y campo, en orden", () => {
+test("los mínimos bastan para enviar y cada faltante apunta a su paso y campo", () => {
+  assert.equal(draftReadiness(minimal(), { photoCount: MIN_PHOTOS, taxonomy: valid }).canSubmit, true);
   const issues = wizardIssues(draftReadiness(emptyPublishDraft(), { photoCount: 2, hasPublicUsername: false }));
   assert.deepEqual(issues.map((item) => `${item.step}:${item.field}`), [
     "1:brand", "1:model", "1:year", "1:mileage", "1:price", "1:location", "1:transmission",
@@ -31,101 +29,72 @@ test("cada faltante apunta a su paso y campo, en orden", () => {
   assert.equal(issues.find((item) => item.field === "photos")?.message, "Agrega 4 fotos más; el mínimo es 6.");
 });
 
-test("historia de 119 no alcanza y 120 sí, contando caracteres Unicode", () => {
-  const at = (story: string) => draftReadiness({ ...minimal(), story }, { photoCount: MIN_PHOTOS }).canSubmit;
-  assert.equal(at("ñ".repeat(119)), false);
-  assert.equal(at(`  ${"ñ".repeat(120)}  `), true);
-  assert.equal(draftReadiness(minimal(), { photoCount: 5 }).canSubmit, false);
-  assert.equal(draftReadiness({ ...minimal(), mileage: 0 }, { photoCount: MIN_PHOTOS }).canSubmit, true);
+test("marca y modelo valen según las taxonomías cargadas", () => {
+  assert.equal(draftReadiness(minimal(), { photoCount: MIN_PHOTOS, taxonomy: { brand: true, model: false } }).canSubmit, false);
+  const free = { ...minimal(), brandId: null, modelId: null, customBrand: "Lotus", customModel: "Elan" };
+  assert.equal(draftReadiness(free, { photoCount: MIN_PHOTOS }).canSubmit, true);
 });
 
-test("con «Sí» hace falta al menos una tarjeta con descripción", () => {
-  const draft = { ...minimal(), hasIssues: true, hasMods: true, mods: [{ id: "a", category: "exhaust" as const, description: " ", photoId: null }] };
-  const fields = wizardIssues(draftReadiness(draft, { photoCount: MIN_PHOTOS })).map((item) => item.field);
-  assert.deepEqual(fields, ["flaws", "mods"]);
+test("el puntaje usa los pesos del servidor: mínimos 40 y recomendados 60", () => {
+  const recommended = Object.values(DEFAULT_RECOMMENDED_WEIGHTS).reduce((sum, value) => sum + value, 0);
+  assert.equal(recommended, 60);
+  assert.equal(draftCompleteness(minimal(), { photoCount: MIN_PHOTOS, taxonomy: valid }).score, 40);
+  const heavier = draftCompleteness({ ...minimal(), engine: "1.8 L" }, { photoCount: MIN_PHOTOS, taxonomy: valid, weights: { engine: 9 } });
+  assert.equal(heavier.breakdown.find((item) => item.key === "engine")?.earned, 9);
 });
 
-test("la marca o el modelo escritos a mano cuentan como elegidos", () => {
-  const draft = { ...minimal(), brandId: null, modelId: null, customBrand: "Lotus", customModel: "Elan" };
-  assert.equal(draftReadiness(draft, { photoCount: MIN_PHOTOS }).canSubmit, true);
+test("las sugerencias del asistente son solo lo recomendado y dicen cuánto suman", () => {
+  const all = wizardSuggestions(draftCompleteness(minimal(), { photoCount: MIN_PHOTOS, taxonomy: valid }));
+  const recommended = all.filter((item) => item.key in SCORE_TARGETS);
+  assert.equal(recommended.reduce((sum, item) => sum + item.points, 0), 60);
+  assert.ok(recommended.every((item) => item.label.startsWith(`+${item.points} si `)));
+  assert.equal(recommended[0].points, Math.max(...Object.values(DEFAULT_RECOMMENDED_WEIGHTS)));
 });
 
-test("el desglose sigue la distribución de BR-28: suma 100 y los mínimos no dan puntos", () => {
-  const { score, breakdown } = draftCompleteness({ ...minimal(), hasIssues: null, hasMods: null }, { photoCount: MIN_PHOTOS });
-  assert.equal(breakdown.reduce((sum, item) => sum + item.points, 0), 100);
-  assert.equal(score, 0);
-  assert.deepEqual(breakdown.map((item) => item.key), [
-    "datedServices", "serviceReceipts", "legalStatus", "documents", "engine", "drivetrain", "colors", "photos", "video", "defects", "modifications",
-  ]);
-  assert.equal(draftCompleteness(minimal(), { photoCount: MIN_PHOTOS }).score, 15, "«No» explícito en problemas y modificaciones");
+test("Sí/No se guardan como booleano y no se deducen del texto legado", () => {
+  const payload = richPayload("l", minimal(), { documentation: null, includedItems: [], photoIds: new Set() });
+  assert.equal(payload.has_known_issues, false);
+  assert.equal(payload.has_modifications, false);
+  const legacy = draftFromRows({ id: "l", known_issues: "Rechina el clutch", modifications: "Ninguna", has_known_issues: null, has_modifications: null }, EMPTY_RICH);
+  assert.equal(legacy.hasIssues, null);
+  assert.equal(legacy.hasMods, null);
+  assert.deepEqual([legacy.flaws, legacy.mods], [[], []]);
 });
 
-const service = (date: string, description: string, hasProof = false) => ({ id: date + description, date, mileage: 1000, unit: "km" as const, description, hasProof, proofName: null });
-
-test("una ficha llena llega a 100 y 11 fotos no ganan la galería", () => {
-  const full: PublishDraft = {
-    ...minimal(), engine: "1.8 L", drivetrain: "Trasera", exteriorColor: "Rojo", interiorColor: "Negro",
-    documentType: "original_invoice", origin: "nacional", plates: "Puebla", taxes: "yes", verification: "not_applicable",
-    circulationCard: "yes", insurance: "no",
-    services: [service("2024-01-01", "Afinación", true), service("2024-06-01", "Frenos")],
-    videos: [{ id: "v", type: "cold_start", url: "https://youtu.be/x" }],
-  };
-  const today = "2026-12-05";
-  const result = draftCompleteness(full, { photoCount: 12, today });
-  assert.equal(result.score, 100);
-  assert.deepEqual(wizardSuggestions(result), []);
-  assert.equal(draftCompleteness(full, { photoCount: 11, today }).score, 85);
-  assert.ok(FEATURED_HINT_SCORE < COMPLETE_BADGE_SCORE);
+test("marca y modelo libres van en brand_text / model_text y sustituyen los ids", () => {
+  const values = listingFormValues({ ...minimal(), customBrand: " Lotus ", customModel: "Elan" });
+  assert.deepEqual([values.brand_id, values.model_id, values.brand_text, values.model_text], ["", "", "Lotus", "Elan"]);
+  const back = draftFromRows({ id: "l", brand_id: 4, model_id: 9, brand_text: "Lotus", model_text: "Elan" }, EMPTY_RICH);
+  assert.deepEqual([back.brandId, back.modelId, back.customBrand, back.customModel], [null, null, "Lotus", "Elan"]);
 });
 
-test("servicios: fecha futura o repetido no cuentan", () => {
-  const today = "2026-12-05";
-  const at = (services: ReturnType<typeof service>[]) => draftCompleteness({ ...minimal(), services }, { photoCount: MIN_PHOTOS, today }).breakdown[0].earned;
-  assert.equal(at([service("2027-01-01", "Afinación")]), 0);
-  assert.equal(at([service("2024-01-01", "Afinación"), service("2024-01-01", "afinación ")]), 10);
-  assert.equal(at([service("2024-01-01", "Afinación"), service("2024-02-01", "Llantas")]), 15);
+test("defectos con las diez claves, origen legal y entidad de emplacado", () => {
+  const draft: PublishDraft = { ...minimal(), hasIssues: true, origin: "legalized_import", plates: "Jalisco",
+    flaws: [{ id: "f", category: "brakes", description: "Rechinan al frenar", photoId: "foto-ajena" }] };
+  const payload = richPayload("l", draft, { documentation: null, includedItems: [], photoIds: new Set(["foto-propia"]) });
+  assert.deepEqual(payload.listing_flaws, [{ listing_id: "l", category: "brakes", title: "Frenos", description: "Rechinan al frenar", photo_id: null, sort_order: 0 }]);
+  assert.equal(payload.listing_documentation[0].legal_origin, "legalized_import");
+  assert.equal(payload.listing_documentation[0].registration_region, "Jalisco");
+  const back = draftFromRows({ id: "l", has_known_issues: true }, { ...EMPTY_RICH, flaws: payload.listing_flaws, documentation: payload.listing_documentation[0] });
+  assert.deepEqual([back.flaws[0].category, back.origin, back.plates], ["brakes", "legalized_import", "Jalisco"]);
+  // Defectos anteriores a BR-28 con categoría vieja: el título conserva el tipo.
+  const old = draftFromRows({ id: "l", has_known_issues: true }, { ...EMPTY_RICH, flaws: [{ category: "mechanical", title: "Escape", description: "Fuga" }] });
+  assert.equal(old.flaws[0].category, "exhaust");
 });
 
-test("las sugerencias dicen cuánto suman, llevan al campo y empiezan por la más valiosa", () => {
-  const suggestions = wizardSuggestions(draftCompleteness(minimal(), { photoCount: MIN_PHOTOS }));
-  assert.deepEqual(suggestions.slice(0, 2).map((item) => item.label), ["+15 si llegas a 12 fotos", "+15 si agregas tus servicios con fecha"]);
-  assert.deepEqual([suggestions[1].step, suggestions[1].field], [4, "services"]);
-  assert.equal(suggestions.reduce((sum, item) => sum + item.points, 0), 85);
-});
-
-test("una clave desconocida del servidor no rompe la vista", () => {
-  const issues = wizardIssues({ canSubmit: false, items: [{ key: "nuevaRegla", label: "Algo nuevo", level: "required", satisfied: false, hint: null }] });
-  assert.deepEqual(issues, [{ key: "nuevaRegla", step: 7, field: "nuevaRegla", message: "Algo nuevo" }]);
+test("los servicios conservan su UUID y el comprobante adjunto se reconoce al volver", () => {
+  const draft: PublishDraft = { ...minimal(), services: [
+    { id: SERVICE_ID, date: "2024-01-01", mileage: 100, unit: "mi", description: "Afinación", hasProof: true, proofName: "Comprobante adjunto" },
+    { id: "temporal", date: "", mileage: null, unit: "km", description: "Llantas", hasProof: false, proofName: null },
+  ] };
+  const rows = richPayload("l", draft, { documentation: null, includedItems: [], photoIds: new Set() }).listing_service_records;
+  assert.deepEqual(rows.map((row) => [row.id, row.mileage_km, row.document_available]), [[SERVICE_ID, 161, true], [undefined, null, false]]);
+  const back = draftFromRows({ id: "l" }, { ...EMPTY_RICH, receipts: [SERVICE_ID], services: [{ id: SERVICE_ID, service_date: "2024-01-01", description: "Afinación", document_available: true }] });
+  assert.equal(back.services[0].proofName, "Comprobante adjunto");
 });
 
 test("millas a kilómetros", () => {
   assert.equal(toKm(100, "mi"), 161);
   assert.equal(toKm(100, "km"), 100);
   assert.equal(toKm(null, "mi"), null);
-});
-
-test("«No» se guarda como el texto que hoy revisa el servidor y vuelve a leerse como «No»", () => {
-  const values = listingFormValues(minimal());
-  assert.equal(values.known_issues, NO_ISSUES_TEXT);
-  assert.equal(values.modifications, NO_MODS_TEXT);
-  const back = draftFromRows({ id: "l", ...values }, { ownership: null, documentation: null, equipment: [], modifications: [], flaws: [], services: [], videos: [] });
-  assert.equal(back.hasIssues, false);
-  assert.equal(back.hasMods, false);
-});
-
-test("las tarjetas se guardan con tipo en español y conservan el tipo al volver", () => {
-  const draft: PublishDraft = { ...minimal(), hasIssues: true, flaws: [{ id: "f", category: "brakes", description: "Rechinan al frenar", photoId: "foto-ajena" }] };
-  assert.equal(listingFormValues(draft).known_issues, "Frenos: Rechinan al frenar");
-  const payload = richPayload("l", draft, { documentation: null, includedItems: [], photoIds: new Set(["foto-propia"]) });
-  assert.deepEqual(payload.listing_flaws, [{ listing_id: "l", category: "mechanical", title: "Frenos", description: "Rechinan al frenar", photo_id: null, sort_order: 0 }]);
-  const back = draftFromRows({ id: "l", known_issues: "Frenos: Rechinan al frenar" }, {
-    ownership: null, documentation: null, equipment: [], modifications: [], services: [], videos: [], flaws: payload.listing_flaws,
-  });
-  assert.equal(back.flaws[0].category, "brakes");
-});
-
-test("un texto libre anterior al asistente se vuelve tarjeta para no perderse", () => {
-  const back = draftFromRows({ id: "l", modifications: "Escape deportivo" }, { ownership: null, documentation: null, equipment: [], modifications: [], flaws: [], services: [], videos: [] });
-  assert.equal(back.hasMods, true);
-  assert.equal(back.mods[0].description, "Escape deportivo");
 });

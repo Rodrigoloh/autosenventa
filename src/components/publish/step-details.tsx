@@ -3,7 +3,7 @@
 import { Check, ImageIcon, Plus, X } from "lucide-react";
 import { useState } from "react";
 import { focusRing } from "@/components/ui/styles";
-import { PART_CATEGORIES, PART_LABEL, type PartCard, type PartCategory } from "@/lib/listing-completeness";
+import { PART_CATEGORIES, PART_LABEL, type PartCard, type PartCategory } from "@/lib/br28-draft";
 import { VIDEO_TYPE_LABELS } from "@/lib/listing-labels";
 import { cn } from "@/lib/utils";
 import { BottomSheet, ChipsField, control, FieldShell, primaryButton, secondaryButton, SegmentedField, SelectField, TextArea, YesNoField } from "./fields";

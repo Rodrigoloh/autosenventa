@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
-import type { PublishDraft } from "@/lib/listing-completeness";
+import type { PublishDraft } from "@/lib/br28-draft";
 import { EDITABLE_LISTING_STATUSES, listingDraftSchema } from "@/lib/listing-validation";
 import { listingFormValues, richPayload } from "@/lib/publish-draft-mapping";
 import { createClient } from "@/lib/supabase/server";
@@ -14,7 +14,7 @@ export type AutosaveResult =
 
 /** Claves de `listings` → campo del asistente, para marcar el error en el lugar correcto. */
 const FIELD_FOR_COLUMN: Record<string, string> = {
-  brand_id: "brand", model_id: "model", category_id: "category", year: "year", mileage_km: "mileage", price_mxn: "price",
+  brand_id: "brand", model_id: "model", brand_text: "brand", model_text: "model", category_id: "category", year: "year", mileage_km: "mileage", price_mxn: "price",
   city: "location", state_region: "location", transmission: "transmission", owner_description: "story",
 };
 
@@ -38,17 +38,18 @@ const draftSchema = z.object({
 });
 
 /**
- * Guardado automático del asistente. Guarda los datos básicos y la ficha enriquecida en dos pasos, como hoy
- * la página larga; BR-28 los unirá. No redirige: el asistente muestra «Guardado hace N s» o el error.
+ * Guardado automático del asistente: datos básicos (con `last_step`, `brand_text`, `model_text`) y luego la ficha
+ * con `save_listing_rich`. No redirige: el asistente muestra «Guardado hace N s» o el error.
  */
-export async function autosavePublishDraftAction(listingId: string, input: PublishDraft): Promise<AutosaveResult> {
+export async function autosavePublishDraftAction(listingId: string, input: PublishDraft, lastStep: number): Promise<AutosaveResult> {
   const viewer = await requireUser();
   if (!z.uuid().safeParse(listingId).success) return { ok: false, code: "invalid", message: "El anuncio no es válido." };
   const shape = draftSchema.safeParse(input);
   if (!shape.success) return { ok: false, code: "invalid", message: "No pudimos leer el borrador. Recarga la página." };
   const draft = shape.data as PublishDraft;
 
-  const parsed = listingDraftSchema.safeParse(listingFormValues(draft));
+  const step = Number.isInteger(lastStep) && lastStep >= 1 && lastStep <= 7 ? lastStep : undefined;
+  const parsed = listingDraftSchema.safeParse({ ...listingFormValues(draft), last_step: step === undefined ? "" : String(step) });
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
     for (const issue of parsed.error.issues) {
@@ -65,8 +66,10 @@ export async function autosavePublishDraftAction(listingId: string, input: Publi
     return { ok: false, code: "not_editable", message: "Este anuncio ya no se puede editar." };
   }
 
-  const values = parsed.data;
-  // Marca y modelo escritos a mano no tienen id todavía (BR-28); el resto se valida igual que en el guardado anterior.
+  // Sin respuesta Sí/No no se toca el texto legado: BR-28 no lo interpreta y no debe perderse.
+  const { known_issues: knownIssues, modifications, ...rest } = parsed.data;
+  const values = { ...rest, ...(draft.hasIssues === null ? {} : { known_issues: knownIssues }), ...(draft.hasMods === null ? {} : { modifications }) };
+  // Marca y modelo escritos a mano van en brand_text / model_text; los ids de catálogo deben estar relacionados.
   if (values.brand_id !== null) {
     const { data } = await supabase.from("brands").select("id").eq("id", values.brand_id).eq("active", true).maybeSingle();
     if (!data) return { ok: false, code: "invalid", message: "Esa marca ya no está disponible.", fieldErrors: { brand: "Elige otra marca." } };
