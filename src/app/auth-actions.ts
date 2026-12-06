@@ -15,6 +15,7 @@ import {
 } from "@/lib/auth-validation";
 import { defaultPathForRole, safeInternalPath } from "@/lib/auth-policy";
 import { getViewer } from "@/lib/auth";
+import { allowSellerProgramSignup } from "@/lib/seller-signup-rate";
 import { clearPasswordRecovery, RECOVERY_PAGE } from "@/lib/password-recovery";
 
 export async function signIn(formData: FormData) {
@@ -46,6 +47,7 @@ export async function signUp(formData: FormData) {
   const availability = await supabase.rpc("is_username_available", { candidate: parsed.data.username });
   if (!availability.error && availability.data !== true) redirect("/registro?error=occupied");
   const env = getPublicEnv();
+  if (!(await allowSellerProgramSignup())) redirect("/registro?error=signup");
   const { error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,

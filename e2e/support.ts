@@ -114,7 +114,7 @@ function decodeHtml(value: string) {
 
 export async function mailpitLinkFor(
   email: string,
-  { type, route = "/auth/v1/verify" }: { type: "signup" | "recovery"; route?: string },
+  { type, route = "/auth/v1/verify" }: { type: "signup" | "recovery" | "email_change"; route?: string },
 ) {
   if (e2eEnv.target !== "local" || !e2eEnv.mailpitUrl) {
     throw new Error("Mailpit sólo está configurado para E2E_TARGET=local.");
