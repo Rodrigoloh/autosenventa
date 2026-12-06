@@ -106,7 +106,7 @@ async function cleanupRejectedUpload(
   return !deleted.error;
 }
 
-export async function finalizePhotoUploadAction(reservationId: string): Promise<FinalizePhotoResult> {
+export async function finalizePhotoUploadAction(reservationId: string, shot: string | null = null): Promise<FinalizePhotoResult> {
   const viewer = await requireUser();
   if (!reservationIdSchema.safeParse(reservationId).success) {
     return { ok: false, message: "La reserva de subida no es válida." };
@@ -182,13 +182,14 @@ export async function finalizePhotoUploadAction(reservationId: string): Promise<
     uploadedPaths.push(path);
     manifest[variant.kind] = { path, width: variant.width, height: variant.height, bytes: variant.data.length };
   }
-  const finalized = await admin.rpc("finalize_listing_photo_variants", {
+  const finalized = await admin.rpc("finalize_listing_photo_with_shot", {
     target_reservation_id: reservation.id,
     target_requester_id: viewer.id,
     verified_mime_type: validated.mimeType,
     verified_size_bytes: validated.sizeBytes,
     verified_width: validated.width,
     verified_height: validated.height,
+    target_shot: shot,
     manifest,
   });
 
