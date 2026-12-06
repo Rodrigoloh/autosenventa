@@ -5,7 +5,8 @@ export const ATTENTION_HOURS = 48;
 /** Pendientes con más de 48 h, el más antiguo primero. */
 export function needsAttention(items: AttentionItem[], now: Date = new Date()) {
   const limit = now.getTime() - ATTENTION_HOURS * 3600e3;
-  return items.filter((item) => Date.parse(item.since) <= limit).sort((a, b) => Date.parse(a.since) - Date.parse(b.since));
+  return items.filter((item) => item.since !== null && Date.parse(item.since) <= limit)
+    .sort((a, b) => Date.parse(a.since ?? "") - Date.parse(b.since ?? ""));
 }
 
 /** «3 d 4 h» o «52 h»: cuánto lleva esperando. */

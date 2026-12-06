@@ -1,17 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { setUserRole } from "@/app/staff/operations-actions";
+import type { UserWithRole } from "@/app/staff/operations-contract";
 import { Button } from "@/components/ui/button";
 import { Field, Select, Textarea } from "@/components/ui/field";
 import { Modal } from "@/components/ui/dialog";
 import { APP_ROLES, type AppRole } from "@/lib/constants";
-import { ROLE_LABEL, type StaffUser } from "@/lib/staff-panel/contract";
+import { ROLE_LABEL } from "@/lib/staff-panel/contract";
+
+type StaffUser = UserWithRole;
+const ERROR: Record<string, string> = {
+  LAST_ADMIN: "No se puede quitar el rol al último admin.", NOT_FOUND: "Esa cuenta ya no existe.",
+  FORBIDDEN: "Tu cuenta ya no tiene permiso para cambiar roles.", INVALID: "Revisa el rol y el motivo.",
+};
 import { cn } from "@/lib/utils";
 
 const date = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Mexico_City" });
 const name = (u: StaffUser) => (u.username ? `@${u.username}` : "Sin usuario");
 
-/** Cambio de rol en dos pasos: elegir rol y motivo, luego confirmar. Simulado hasta BR-27. */
+/** Cambio de rol en dos pasos: elegir rol y motivo, luego confirmar. Lo aplica `setUserRole` de BR-27 con auditoría. */
 export function RoleManager({ users: initial, viewerId, query }: { users: StaffUser[]; viewerId: string; query: string }) {
   const [users, setUsers] = useState(initial);
   const [editing, setEditing] = useState<StaffUser | null>(null);
@@ -20,6 +28,7 @@ export function RoleManager({ users: initial, viewerId, query }: { users: StaffU
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
+  const [pending, startTransition] = useTransition();
 
   const open = (u: StaffUser) => { setEditing(u); setRole(u.role); setReason(""); setConfirming(false); setError(""); };
   const close = () => setEditing(null);
@@ -29,12 +38,14 @@ export function RoleManager({ users: initial, viewerId, query }: { users: StaffU
     if (reason.trim().length < 10) return setError("Escribe un motivo de al menos 10 caracteres.");
     setError(""); setConfirming(true);
   };
-  const apply = () => {
+  const apply = () => startTransition(async () => {
     if (!editing) return;
-    setUsers((list) => list.map((u) => (u.id === editing.id ? { ...u, role } : u)));
-    setDone(`${name(editing)} ahora es ${ROLE_LABEL[role]}.`);
+    const result = await setUserRole(editing.id, role, reason.trim());
+    if (!result.ok) { setError(ERROR[result.code] ?? "No pudimos cambiar el rol. Intenta de nuevo."); setConfirming(false); return; }
+    setUsers((list) => list.map((u) => (u.id === editing.id ? { ...u, role: result.data.role } : u)));
+    setDone(`${name(editing)} ahora es ${ROLE_LABEL[result.data.role]}.`);
     close();
-  };
+  });
 
   if (!users.length) return <p className="text-nota text-arena">Ningún usuario coincide con «{query}».</p>;
   return (
@@ -60,7 +71,7 @@ export function RoleManager({ users: initial, viewerId, query }: { users: StaffU
         title={confirming ? "Confirmar cambio de rol" : `Cambiar rol de ${editing ? name(editing) : ""}`}
         description={confirming && editing ? `${name(editing)} pasará de ${ROLE_LABEL[editing.role]} a ${ROLE_LABEL[role]}.` : undefined}
         footer={confirming
-          ? <><Button variant="ghost" onClick={() => setConfirming(false)}>Volver</Button><Button variant={role === "user" ? "danger" : "primary"} onClick={apply}>Confirmar cambio</Button></>
+          ? <><Button variant="ghost" onClick={() => setConfirming(false)}>Volver</Button><Button variant={role === "user" ? "danger" : "primary"} onClick={apply} disabled={pending}>{pending ? "Guardando…" : "Confirmar cambio"}</Button></>
           : <><Button variant="ghost" onClick={close}>Cancelar</Button><Button onClick={next}>Continuar</Button></>}>
         {confirming ? (
           <div className="grid gap-3 text-nota">
@@ -76,7 +87,7 @@ export function RoleManager({ users: initial, viewerId, query }: { users: StaffU
               </Select>
             </Field>
             <Field label="Motivo" hint="Lo ve el equipo en la bitácora, no el usuario." error={error || undefined} required>
-              <Textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={280} className="min-h-24" />
+              <Textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} className="min-h-24" />
             </Field>
           </div>
         )}

@@ -27,3 +27,33 @@ test("fechas editoriales en hora de Ciudad de México", () => {
   // Un lunes por la mañana programa el lunes siguiente.
   assert.equal(nextWeekMx(new Date("2026-12-07T15:00:00Z")).startsAt, "2026-12-14T00:00");
 });
+
+import type { StaffDashboard } from "../src/app/staff/operations-contract";
+import { overviewFromDashboard } from "../src/lib/staff-panel/overview";
+
+const dashboard: StaffDashboard = {
+  queue: { pending: 3, inReview: 1, mine: 1, changesRequested: 0, paused: 0 },
+  pendingSellerApplications: 2, reportedComments: 1, activePublished: 40, newPublishedThisWeek: 5, newUsersLast7Days: 9,
+  weeklyQuota: { used: 5, total: 12, enabled: true, startsAt: "2026-11-30T06:00:00Z", endsAt: "2026-12-07T06:00:00Z" },
+  oldestPending: [
+    { listingId: "nuevo", title: "Golf 1991", ownerUsername: "ana", submittedAt: at(10) },
+    { listingId: "viejo", title: "911 1987", ownerUsername: null, submittedAt: at(100) },
+  ],
+  recentStaffActions: [
+    { id: "listingStatus:1", kind: "listingStatus", at: at(1), actorUsername: "staff", listingId: "x", listingTitle: "Bronco 1974", commentId: null, previousStatus: "in_review", action: "changes_requested" },
+    { id: "commentModeration:2", kind: "commentModeration", at: at(2), actorUsername: null, listingId: "y", listingTitle: null, commentId: "c", previousStatus: null, action: "hidden" },
+  ],
+};
+
+test("inicio desde BR-27: atención, cifras y actividad legibles", () => {
+  const admin = overviewFromDashboard(dashboard, true, now);
+  assert.deepEqual(admin.attention.map((i) => i.id), ["viejo", "solicitudes", "reportes"]);
+  assert.equal(admin.attention[0].title, "911 1987");
+  assert.equal(admin.figures.find((f) => f.label === "Cupo semanal")?.value, "5/12");
+  assert.deepEqual(admin.activity.map((a) => `${a.actor} ${a.action} ${a.target}`), [
+    "@staff pidió cambios en Bronco 1974", "Una cuenta eliminada ocultó un comentario en un anuncio sin título",
+  ]);
+  const staff = overviewFromDashboard(dashboard, false, now);
+  assert.ok(!staff.attention.some((i) => i.kind === "application"));
+  assert.ok(!staff.figures.some((f) => f.label === "Solicitudes"));
+});

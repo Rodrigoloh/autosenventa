@@ -7,7 +7,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const groups = [
     { title: "Operación", items: [
       { href: "/staff", label: "Inicio" }, { href: "/staff/anuncios", label: "Revisión" }, { href: "/staff/comentarios", label: "Comentarios" },
-      { href: "/staff/usuarios", label: "Usuarios" }, { href: "/staff/taxonomia", label: "Taxonomía" },
+      { href: "/staff/usuarios", label: "Usuarios" }, { href: "/staff/perfiles", label: "Moderación de perfiles" }, { href: "/staff/taxonomia", label: "Taxonomía" },
     ] },
     // Las secciones de admin no se muestran a staff y sus rutas responden 404.
     ...(viewer.role === "admin" ? [{ title: "Admin", items: [
