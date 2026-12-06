@@ -35,7 +35,7 @@ export default async function ComoPublicarPage() {
         {
           title: "Sube buenas fotos",
           body: <>
-            <p>Mínimo 4; lo ideal son de 12 a 20. Las fotos venden el auto antes que cualquier texto.</p>
+            <p>Mínimo 6; lo ideal son de 12 a 20. Las fotos venden el auto antes que cualquier texto.</p>
             <ul aria-label="Lista de fotos" className="grid gap-2 rounded-[0.875rem] border border-hueso/7 bg-tarjeta p-4">
               {photoChecklist.map((item) => (
                 <li key={item} className="flex gap-3">

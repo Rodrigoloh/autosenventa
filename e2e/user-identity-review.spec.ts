@@ -181,6 +181,12 @@ test("staff identifica propietario y registra decisiones definitivas", async ({ 
     await expect(ownerPage.getByText("Corrige la descripción y documenta claramente el mantenimiento.")).toBeVisible();
     await expect(ownerPage.getByText(/Fecha de decisión:/)).toBeVisible();
     await expect(ownerPage.getByRole("link", { name: "Editar y corregir" })).toBeVisible();
+    // El envío vive solo en el paso 7 del asistente; la vista previa enlaza ahí.
+    await expect(ownerPage.getByRole("button", { name: "Enviar a revisión" })).toHaveCount(0);
+    await expect(ownerPage.getByRole("link", { name: "Envíalo a revisión desde el paso 7" })).toHaveAttribute("href", `/cuenta/anuncios/${changesId}/editar?paso=7`);
+    await ownerPage.goto(`/cuenta/anuncios/${changesId}/editar?paso=7`);
+    await expect(ownerPage.getByText("El equipo pidió cambios")).toBeVisible();
+    await expect(ownerPage.getByText("Corrige la descripción y documenta claramente el mantenimiento.")).toBeVisible();
     await expect(ownerPage.getByRole("button", { name: "Enviar a revisión" })).toBeVisible();
     await ownerPage.goto(`/cuenta/anuncios/${approveId}/vista-previa`);
     await expect(ownerPage.getByText(/Publicado\. Tu anuncio ya está visible en el marketplace/)).toBeVisible();
@@ -203,7 +209,8 @@ test("staff identifica propietario y registra decisiones definitivas", async ({ 
     expect(ownerHtml).not.toContain(staff.email);
     await ownerPage.goto(`/cuenta/anuncios/${rejectId}/editar`);
     await expect(ownerPage.getByRole("heading", { name: "Este anuncio no se puede editar" })).toBeVisible();
-    await expect(ownerPage.getByRole("button", { name: "Guardar borrador" })).toHaveCount(0);
+    await expect(ownerPage.getByText(/^Paso \d de 7$/)).toHaveCount(0);
+    await expect(ownerPage.getByRole("button", { name: "Guardar y salir" })).toHaveCount(0);
     await ownerPage.goto(`/cuenta/anuncios/${approveId}/editar`);
     await expect(ownerPage.getByRole("heading", { name: "Este anuncio no se puede editar" })).toBeVisible();
     await ownerContext.close();

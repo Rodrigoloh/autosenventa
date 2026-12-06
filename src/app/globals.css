@@ -274,3 +274,9 @@ button, select { cursor: pointer; }
 .privado-denso { font-size: 0.9375rem; }
 .privado-denso :is(td, th) { padding-top: 0.45rem; padding-bottom: 0.45rem; }
 .privado-denso :is(th) { font-family: var(--font-mono); font-size: 0.6875rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-tabaco); font-weight: 400; }
+
+/* Asistente de publicar: pantalla completa en el celular; su cabecera reemplaza el encabezado del sitio.
+   En escritorio se conserva el encabezado y la cabecera del asistente queda debajo. */
+@media (width < 64rem) {
+  body:has([data-asistente]) > header { display: none; }
+}
