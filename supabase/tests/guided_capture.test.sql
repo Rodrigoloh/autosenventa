@@ -15,7 +15,10 @@ insert into public.listing_media(listing_id,storage_path,media_type,mime_type,fi
 select 'e2810000-0000-4000-8000-000000000001',name,'image','image/jpeg',100,1600,1200,'e2800000-0000-4000-8000-000000000001',(row_number() over(order by name)-1)::integer,row_number() over(order by name)=1 from storage.objects where name like 'e2810000-0000-4000-8000-000000000001/%';
 select ok(not has_column_privilege('anon','public.listings','capture_meta','select') and not has_column_privilege('authenticated','public.listings','capture_meta','select'),'private column inaccessible directly');
 update public.listings set capture_meta='{"lector_version":"Tst","campos_detectados":{},"campos_corregidos":[],"tomas_por_camara":1,"tomas_etiquetadas_a_mano":0}' where id='e2810000-0000-4000-8000-000000000001';
+select throws_ok($test$update public.listings set capture_meta=jsonb_set(capture_meta,'{lector_version}',to_jsonb(repeat('X',8192))) where id='e2810000-0000-4000-8000-000000000001'$test$,'23514',null,'rejects metadata above 8 KB');
 set local role authenticated;
+select set_config('request.jwt.claim.sub','e2800000-0000-4000-8000-000000000003',true);
+select is(public.get_listing_capture_meta('e2810000-0000-4000-8000-000000000001')->>'lector_version','Tst','staff reads private metadata');
 select set_config('request.jwt.claim.sub','e2800000-0000-4000-8000-000000000002',true);
 select is(public.get_listing_capture_meta('e2810000-0000-4000-8000-000000000001'),null::jsonb,'other user cannot read');
 select set_config('request.jwt.claim.sub','e2800000-0000-4000-8000-000000000001',true);
