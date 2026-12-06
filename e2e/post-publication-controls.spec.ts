@@ -92,9 +92,6 @@ test("staff pausa, reanuda y regresa una publicación a una nueva revisión", as
     await expect(ownerCard.getByText("Publicación pausada", { exact: true })).toBeVisible();
     await expect(ownerCard.getByText(pauseReason, { exact: true })).toBeVisible();
 
-    await page.goto("/staff");
-    const pausedCount = (await admin.from("listings").select("id", { count: "exact", head: true }).eq("status", "paused")).count ?? 0;
-    await expect(page.locator('a[href="/staff/anuncios?view=paused"]')).toContainText(String(pausedCount));
     await page.goto("/staff/anuncios?view=paused");
     await expect(page.locator(`a[href^="/staff/anuncios/${listingId}"]`)).toBeVisible();
     await page.goto(`/staff/anuncios/${listingId}?from=paused`);

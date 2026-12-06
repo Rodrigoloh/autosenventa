@@ -110,10 +110,9 @@ test("staff identifica propietario y registra decisiones definitivas", async ({ 
     await expect(openOwnerPage.getByText("No tienes actualizaciones de revisión pendientes.")).toBeVisible();
 
     const publishedBefore = (await admin.from("listings").select("id", { count: "exact", head: true }).eq("status", "published")).count ?? 0;
-    const inReviewBefore = (await admin.from("listings").select("id", { count: "exact", head: true }).eq("status", "in_review")).count ?? 0;
 
     await login(page, staff.email, staff.password, /\/staff$/);
-    await expect(page.getByText("Usuarios registrados")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Inicio" })).toBeVisible();
     await page.goto("/staff/usuarios");
     await expect(page.getByRole("main").getByText(`@${owner.username}`, { exact: true })).toBeVisible();
     await page.goto(`/staff/anuncios/${changesId}`);
@@ -138,7 +137,8 @@ test("staff identifica propietario y registra decisiones definitivas", async ({ 
     expect(approved.data?.published_at).not.toBeNull();
     await page.goto("/staff");
     await expect(page.locator('a[href="/staff/anuncios?view=published"]')).toContainText(String(publishedBefore + 1));
-    await expect(page.locator('a[href="/staff/anuncios?view=in-review"]')).toContainText(String(inReviewBefore - 3));
+    await page.goto("/staff/anuncios?view=in-review");
+    for (const id of [changesId, rejectId, approveId]) await expect(page.locator(`a[href^="/staff/anuncios/${id}"]`)).toHaveCount(0);
     await page.goto("/staff/anuncios");
     await expect(page.getByText("Aprobar E2E")).toHaveCount(0);
     await page.goto("/staff/anuncios?view=published");
