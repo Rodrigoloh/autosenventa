@@ -10,9 +10,9 @@ export const MIN_LADO_MAYOR = 1200;
 export const BRILLO_MINIMO = 60;
 /**
  * Varianza del Laplaciano (4 vecinos) sobre la miniatura de 256 px. Por debajo, la foto se ve movida o desenfocada.
- * Calibrado con 5 fotos nítidas y 5 movidas; ver la spec.
+ * Calibrado en Chromium con 5 fotos nítidas (831–3256) y 5 movidas (150–289); ver la spec.
  */
-export const UMBRAL_MOVIDA = 400;
+export const UMBRAL_MOVIDA = 450;
 export const LADO_ANALISIS = 256;
 
 export type AvisoCalidad = "resolucion" | "oscura" | "movida";

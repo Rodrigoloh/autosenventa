@@ -79,19 +79,19 @@ test("propietario envía un anuncio completo y sólo un staff toma la revisión"
     await login(page, owner.email, owner.password);
     await page.goto(`/cuenta/anuncios/${listingId}/editar?paso=2`);
     await expect(page.getByText("Paso 2 de 7")).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Foto \d+(, portada)?\. Opciones$/ })).toHaveCount(6);
-    await expect(page.getByRole("button", { name: "Foto 1, portada. Opciones" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Fotos subidas" }).getByRole("button", { name: /^Foto \d+,.*Opciones$/ })).toHaveCount(6);
+    await expect(page.getByRole("button", { name: /^Foto 1, portada,/ })).toBeVisible();
 
     // Una subida que no llega al almacenamiento se reintenta, se marca y libera su reserva.
     await page.route("**/storage/v1/object/upload/sign/**", (route) => route.abort());
     const chooser = page.waitForEvent("filechooser");
-    await page.getByRole("button", { name: "Elegir de la galería" }).click();
+    await page.getByRole("button", { name: /^(Subir fotos|Elegir de galería)$/ }).filter({ visible: true }).click();
     await (await chooser).setFiles({ name: "fallo-antes-de-enviar.png", mimeType: "image/png", buffer: image });
     await expect(page.getByRole("button", { name: /^fallo-antes-de-enviar\.png: .*Toca para reintentar$/ })).toBeVisible({ timeout: 60_000 });
     await expect.poll(async () => (
       await admin.from("listing_photo_uploads").select("id").eq("listing_id", listingId)
     ).data?.length, { timeout: 30_000 }).toBe(0);
-    await expect(page.getByRole("button", { name: /^Foto \d+(, portada)?\. Opciones$/ })).toHaveCount(6);
+    await expect(page.getByRole("list", { name: "Fotos subidas" }).getByRole("button", { name: /^Foto \d+,.*Opciones$/ })).toHaveCount(6);
     await page.unroute("**/storage/v1/object/upload/sign/**");
 
     // «Enviar a revisión» solo existe en el paso 7 y exige las declaraciones del paso 6.

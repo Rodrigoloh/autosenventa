@@ -2,6 +2,7 @@
 
 import { ChevronLeft, ChevronRight, Star, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { focusRing } from "@/components/ui/styles";
 import { AVISO_TEXTO, type AvisoCalidad } from "@/lib/captura/calidad";
 import { siguienteSinToma, TOMA_LABEL, TOMAS, type Toma } from "@/lib/captura/tomas";
@@ -61,9 +62,9 @@ export function Etiquetador({ fotos, inicio, onToma, onPortada, onQuitar, onMove
   };
   const sinToma = fotos.filter((f) => !f.toma).length;
 
-  return (
+  return createPortal(
     <div role="dialog" aria-modal="true" aria-label="Etiquetar fotos" ref={panel} tabIndex={-1}
-      className="fixed inset-0 z-50 flex flex-col bg-noche/95 text-hueso outline-none md:items-center md:justify-center md:p-8">
+      className="cromo-privado fixed inset-0 z-[60] flex flex-col bg-noche text-hueso outline-none md:items-center md:justify-center md:bg-noche/90 md:p-8">
       <div className="flex min-h-0 w-full flex-1 flex-col md:max-w-3xl md:flex-none md:rounded-[1.25rem] md:bg-carbon">
         <div className="flex items-center justify-between gap-3 px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3 md:pt-4">
           <p aria-live="polite">
@@ -126,6 +127,7 @@ export function Etiquetador({ fotos, inicio, onToma, onPortada, onQuitar, onMove
           <p className="hidden text-meta text-tabaco md:block">← y → para cambiar de foto · Esc para cerrar</p>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

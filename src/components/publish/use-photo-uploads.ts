@@ -2,7 +2,8 @@
 
 import { useCallback, useRef, useState } from "react";
 import { cancelPhotoUploadAction, finalizePhotoUploadAction, reservePhotoUploadAction } from "@/app/cuenta/anuncios/photo-actions";
-import { avisosDe, brilloMedio, grises, LADO_ANALISIS, varianzaLaplaciano, type AvisoCalidad } from "@/lib/captura/calidad";
+import { analizarFoto } from "@/lib/captura/analizar";
+import type { AvisoCalidad } from "@/lib/captura/calidad";
 import { MAX_PHOTO_BYTES, MAX_PHOTO_PIXELS, PHOTO_MIME_TYPES } from "@/lib/listing-photo-validation";
 
 export type UploadState = "comprimiendo" | "en-fila" | "subiendo" | "reintentando" | "validando" | "lista" | "error";
@@ -18,7 +19,6 @@ export const PARALELO = 3;
 
 const LONG_EDGE = 2400;
 const QUALITY = 0.88;
-const THUMB_EDGE = 768;
 const RETRIES = 3;
 
 /**
@@ -45,38 +45,6 @@ export async function compressPhoto(file: File): Promise<File> {
 }
 
 const esHeic = (file: File) => /heic|heif/i.test(file.type) || /\.(heic|heif)$/i.test(file.name);
-
-/**
- * Miniatura de 768 px para la interfaz y revisión de calidad sobre una copia en gris de 256 px.
- * Si el navegador no puede abrir la foto (HEIC en Chrome, por ejemplo) devuelve null.
- */
-export async function analizarFoto(file: File): Promise<{ preview: string; avisos: AvisoCalidad[]; width: number; height: number } | null> {
-  let bitmap: ImageBitmap;
-  try { bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }); }
-  catch { return null; }
-  const draw = (edge: number) => {
-    const scale = Math.min(1, edge / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-    const context = canvas.getContext("2d", { willReadFrequently: edge === LADO_ANALISIS });
-    context?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    return { canvas, context };
-  };
-  const small = draw(LADO_ANALISIS);
-  const pixels = small.context?.getImageData(0, 0, small.canvas.width, small.canvas.height).data;
-  const gris = pixels ? grises(pixels, small.canvas.width, small.canvas.height) : new Float32Array();
-  const avisos = avisosDe({
-    ladoMayor: Math.max(bitmap.width, bitmap.height),
-    brillo: brilloMedio(gris),
-    nitidez: varianzaLaplaciano(gris, small.canvas.width, small.canvas.height),
-  });
-  const thumb = draw(THUMB_EDGE);
-  const blob = await new Promise<Blob | null>((resolve) => thumb.canvas.toBlob(resolve, "image/jpeg", 0.8));
-  const result = { preview: blob ? URL.createObjectURL(blob) : URL.createObjectURL(file), avisos, width: bitmap.width, height: bitmap.height };
-  bitmap.close();
-  return result;
-}
 
 /** PUT al URL firmado como lo hace supabase-js, pero con XHR para conocer el avance. */
 function putSigned(storagePath: string, token: string, file: File, onProgress: (ratio: number) => void) {

@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { focusRing } from "@/components/ui/styles";
 import { siluetaDe, TOMAS_GUIADAS, type TomaGuiada } from "@/lib/captura/tomas";
 import { cn } from "@/lib/utils";
@@ -83,8 +84,8 @@ export function CamaraGuiada({ abierta, hechas, onFoto, onCerrar, onSinCamara }:
   };
 
   if (!abierta) return null;
-  return (
-    <div role="dialog" aria-modal="true" aria-label="Cámara guiada" className="fixed inset-0 z-50 flex flex-col bg-noche text-hueso">
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label="Cámara guiada" className="cromo-privado fixed inset-0 z-[60] flex flex-col bg-noche text-hueso">
       <div className="flex items-center justify-between gap-3 px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3">
         <button type="button" onClick={() => { detener(); onCerrar(); }} aria-label="Cerrar cámara" className={cn("grid size-11 place-items-center rounded-full", focusRing)}>
           <X className="size-6" aria-hidden="true" />
@@ -111,6 +112,7 @@ export function CamaraGuiada({ abierta, hechas, onFoto, onCerrar, onSinCamara }:
           className={cn("size-18 justify-self-center rounded-full border-4 border-hueso bg-hueso/15 active:bg-hueso/40 disabled:opacity-40", focusRing)} />
         <button type="button" onClick={() => { detener(); onCerrar(); }} className={cn("min-h-11 justify-self-end px-2 text-nota text-hueso", focusRing)}>Listo</button>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

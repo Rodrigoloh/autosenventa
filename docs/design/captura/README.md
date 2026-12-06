@@ -55,3 +55,18 @@ Al guardar borrador, enviar `capture_meta`: `{ lector_version, campos_detectados
 
 ## Estilo
 Cromo V5. Botones secundarios y textos sin contorno en móvil. Objetivos táctiles de 44 px, inputs de 16 px. Sin copy que mencione IA: es «Leer», no «Detectar con IA».
+
+## Calibración del aviso de foto movida
+
+- **Umbral:** `UMBRAL_MOVIDA = 450` (`src/lib/captura/calidad.ts`): varianza del Laplaciano de 4 vecinos sobre la miniatura en gris de 256 px.
+- **Método:** se mide con el mismo código que corre en el teléfono (`src/lib/captura/analizar.ts`), dentro de Chromium, con `scripts/captura/calibrar-movida.mts`. La reducción usa `imageSmoothingQuality = "high"`: sin filtro, el submuestreo agrega bordes falsos y una foto movida parece nítida. Medir con otra herramienta (por ejemplo `sharp`) da otros valores, así que el umbral solo vale para este código.
+- **Muestras:** 10 fotos de un VW Golf Mk7 de Wikimedia Commons (CC BY-SA 4.0, Dinkun Chen). Se usaron 5 tal cual como nítidas y 5 con un barrido diagonal del 2.5 % del ancho, que simula la mano moviéndose al disparar.
+
+| Grupo | Nitidez (varianza) |
+|---|---|
+| Nítidas | 831, 2058, 2136, 2352, 3256 |
+| Movidas | 150, 166, 184, 206, 289 |
+
+- **Por qué 450:** queda en el hueco entre los dos grupos: es 1.6 veces la movida más alta y la nítida más baja es 1.8 veces el umbral.
+- **Pendiente:** recalibrar con 5 fotos movidas reales de teléfono cuando lleguen reportes; las de esta tabla son simuladas. Una foto muy oscura no se acusa también de movida.
+- **Otros avisos:** resolución baja si el lado mayor mide menos de 1200 px; muy oscura si el brillo medio es menor a 60 de 255.
