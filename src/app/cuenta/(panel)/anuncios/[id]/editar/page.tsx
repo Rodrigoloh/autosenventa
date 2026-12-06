@@ -1,3 +1,4 @@
+import { getListingCompleteness, getListingReadiness } from "@/lib/listing-quality";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -16,7 +17,7 @@ import type { ListingStatus } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
-const listingFields = "id,category_id,brand_id,model_id,variant,year,city,state_region,price_mxn,mileage_km,exterior_color,interior_color,body_style,transmission,drivetrain,fuel_type,engine,owner_description,ownership_history,maintenance_history,modifications,known_issues,sale_reason,status";
+const listingFields = "id,brand_text,model_text,has_known_issues,has_modifications,category_id,brand_id,model_id,variant,year,city,state_region,price_mxn,mileage_km,exterior_color,interior_color,body_style,transmission,drivetrain,fuel_type,engine,owner_description,ownership_history,maintenance_history,modifications,known_issues,sale_reason,status";
 
 export default async function EditListingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ rich?: string }> }) {
   const viewer = await requireUser();
@@ -57,6 +58,8 @@ export default async function EditListingPage({ params, searchParams }: { params
   const readiness = status === "draft" || status === "changes_requested"
     ? await supabase.rpc("get_listing_submission_readiness", { target_listing_id: id })
     : { data: [] as string[] };
+  const quality=await getListingCompleteness(id);const detailedReadiness=await getListingReadiness(id);
+  const receipts=await supabase.from("listing_service_receipts").select("service_id").eq("listing_id",id);
   const availablePhotoSlots = EDITABLE_LISTING_STATUSES.includes(status as (typeof EDITABLE_LISTING_STATUSES)[number])
     ? await getPrivateListingPhotoAvailability(id, viewer.id, photos?.length ?? 0)
     : 0;
@@ -79,9 +82,10 @@ export default async function EditListingPage({ params, searchParams }: { params
         />
       </div>
       {status === "draft" || status === "changes_requested" ? <ListingSubmissionPanel listingId={id} readinessCodes={(readiness.data as string[] | null) ?? []} /> : null}
+      <section className="my-8 border p-5"><h2 className="text-xl">Puntaje de ficha: {quality.score}/100</h2><p>Completar más información es opcional y no certifica el estado del vehículo.</p><ul>{quality.breakdown.map(item=><li key={item.key}>{item.label}: {item.earned}/{item.points}{item.hint?` — ${item.hint}`:""}</li>)}</ul><h3 className="mt-4">Requisitos por paso</h3><ul>{detailedReadiness.items.map(item=><li key={item.key}>{item.step} · {item.level==="required"?"Obligatorio":"Recomendado"} · {item.label}: {item.satisfied?"Completo":item.hint}</li>)}</ul></section>
       <ListingForm listing={data} categories={categories ?? []} brands={brands ?? []} models={models ?? []} />
       {result === "error" ? <p role="alert">No se pudo guardar la ficha. Los datos anteriores se conservaron. Revisa los valores e intenta de nuevo.</p> : result === "saved" ? <p role="status">Ficha enriquecida guardada.</p> : null}
-      <RichListingForm listingId={id} data={{ownership:ownership.data,documentation:documentation.data,equipment:equipment.data??[],modifications:modifications.data??[],flaws:flaws.data??[],serviceRecords:serviceRecords.data??[],includedItems:includedItems.data??[],videos:videos.data??[]}} />
+      <RichListingForm listingId={id} data={{has_known_issues:data.has_known_issues,has_modifications:data.has_modifications,receipts:receipts.data??[],ownership:ownership.data,documentation:documentation.data,equipment:equipment.data??[],modifications:modifications.data??[],flaws:flaws.data??[],serviceRecords:serviceRecords.data??[],includedItems:includedItems.data??[],videos:videos.data??[]}} />
     </section>
   );
 }

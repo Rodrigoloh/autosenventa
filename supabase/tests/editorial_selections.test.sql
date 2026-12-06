@@ -23,7 +23,11 @@ select id,'Servicio documentado',current_date from editor_fixture;
 insert into public.listing_media(listing_id,storage_path,media_type,mime_type,file_size_bytes,width,height,uploaded_by,sort_order,is_cover)
 select f.id,f.id::text||'/'||gen_random_uuid()||'.webp','image','image/webp',1024,case when f.n=12 then 1599 else 1600 end,1000,
   'e6000000-0000-4000-8000-000000000001',i,i=1
-from editor_fixture f cross join generate_series(1,4) i;
+from editor_fixture f cross join generate_series(1,12) i;
+insert into storage.objects(bucket_id,name) select 'listing-media',storage_path from public.listing_media where listing_id in(select id from editor_fixture);
+update public.listings set brand_text='Mazda',model_text='MX-5',year=2020,mileage_km=0,price_mxn=500000,city='Guadalajara',state_region='Jalisco',transmission='Manual',owner_description=repeat('Historia ',16),has_known_issues=false,has_modifications=false,engine='2.0',drivetrain='Trasera',exterior_color='Rojo',interior_color='Negro' where id in(select id from editor_fixture);
+update public.listing_service_records set document_available=true where listing_id in(select id from editor_fixture);
+update public.listing_documentation set legal_origin='national',registration_region='Jalisco',insurance_current='yes' where listing_id in(select id from editor_fixture);
 create temp table editor_results (label text primary key, data jsonb);
 grant select on editor_fixture to authenticated;
 grant all on editor_results to authenticated;

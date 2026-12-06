@@ -18,8 +18,7 @@ test("la ficha conserva datos ante una fila inválida y guarda todas las seccion
     if (!await page.locator('textarea[name="equipment"]').isVisible()) await page.getByText("Equipamiento, modificaciones y defectos", { exact: true }).click();
     await page.locator('textarea[name="equipment"]').fill("Nuevo");
     await page.getByLabel("Número de llaves").fill("0");
-    if (!await page.locator('textarea[name="services"]').isVisible()) await page.getByText("Propiedad y servicios", { exact: true }).click();
-    await page.locator('textarea[name="services"]').fill("2026-01-01 | inválido | Servicio | yes");
+    await page.getByRole("button", { name: "Añadir servicio", exact: true }).click();
     await page.getByRole("button", { name: "Guardar ficha enriquecida" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "Los datos anteriores se conservaron" })).toBeVisible();
     expect((await admin.from("listing_equipment").select("name").eq("listing_id", id).single()).data?.name).toBe("Original");
@@ -29,8 +28,9 @@ test("la ficha conserva datos ante una fila inválida y guarda todas las seccion
     if (!await page.locator('textarea[name="equipment"]').isVisible()) await page.getByText("Equipamiento, modificaciones y defectos", { exact: true }).click();
     await page.locator('textarea[name="equipment"]').fill("Nuevo");
     await page.getByLabel("Número de llaves").fill("0");
-    if (!await page.locator('textarea[name="services"]').isVisible()) await page.getByText("Propiedad y servicios", { exact: true }).click();
-    await page.locator('textarea[name="services"]').fill("2026-01-01 | 0 | Servicio | yes");
+    if (!await page.getByLabel("Descripción del servicio").count()) await page.getByRole("button", { name: "Añadir servicio", exact: true }).click();
+    await page.getByLabel("Descripción del servicio").fill("Servicio");
+    await page.getByLabel("Kilometraje del servicio").fill("0");
     await page.getByRole("button", { name: "Guardar ficha enriquecida" }).click();
     await expect(page.getByText("Ficha enriquecida guardada.", { exact: true })).toBeVisible();
     expect((await admin.from("listing_equipment").select("name").eq("listing_id", id).single()).data?.name).toBe("Nuevo");

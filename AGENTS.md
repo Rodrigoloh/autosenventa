@@ -1,0 +1,9 @@
+
+## Presupuesto de trabajo
+- Pruebas: durante el desarrollo, solo las SQL y E2E de lo que cambiaste. La suite completa, solo al armar una candidata de release y si te lo piden.
+- Pila de Supabase: reutiliza la que ya esté corriendo. No la reinicies ni la recrees salvo que falle, y no levantes pilas nuevas sin necesidad.
+- Lectura: lee solo los archivos que vas a tocar y sus contratos. No recorras el repositorio completo.
+- Commits: haz commit y push de avances parciales al terminar cada paso, para no perder trabajo si te quedas sin cuota.
+- Fallas: si una prueba falla dos veces por la misma causa, detente y repórtalo en lugar de seguir intentando.
+- Una tarea por ronda: termina, haz push y reporta antes de empezar la siguiente.
+- Reportes de menos de 15 líneas: qué hiciste, el hash, qué falló y qué sigue. Sin repetir el contrato completo.

@@ -18,6 +18,8 @@ type TaxonomyItem = { id: number; name: string };
 type ModelItem = TaxonomyItem & { brand_id: number };
 type ListingFormData = {
   id: string;
+  brand_text?: string | null;
+  model_text?: string | null;
   category_id: number | null;
   brand_id: number | null;
   model_id: number | null;
@@ -158,6 +160,8 @@ export function ListingForm({ listing, categories, brands, models }: {
 
       <Section title="Datos comerciales" description="Indica el precio, el kilometraje y los colores.">
         <TextInput name="price_mxn" label="Precio en MXN" type="number" min={0} step="0.01" value={listing.price_mxn} errors={errors.price_mxn} />
+        <TextInput name="brand_text" label="Marca libre (si no está en la lista)" value={listing.brand_text??null} errors={errors.brand_text} />
+        <TextInput name="model_text" label="Modelo libre (si no está en la lista)" value={listing.model_text??null} errors={errors.model_text} />
         <TextInput name="mileage_km" label="Kilometraje" type="number" min={0} step="1" value={listing.mileage_km} errors={errors.mileage_km} />
         <TextInput name="exterior_color" label="Color exterior" value={listing.exterior_color} errors={errors.exterior_color} />
         <TextInput name="interior_color" label="Color interior" value={listing.interior_color} errors={errors.interior_color} />
