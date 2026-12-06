@@ -11,6 +11,8 @@ import { buildListingDetail, EMPTY_RICH, type RichListingData } from "@/lib/list
 import { detailListingDates } from "@/lib/listing-dates";
 import { formatMxn } from "@/lib/listing-display";
 import { getPublicListing } from "@/lib/public-listing-detail";
+import { COMPLETE_BADGE_SCORE } from "@/lib/listing-completeness";
+import { getCompletenessScores } from "@/lib/listing-completeness-mock.server";
 import { getPublicListingPhotos } from "@/lib/listing-media";
 import { createClient } from "@/lib/supabase/server";
 
@@ -40,6 +42,7 @@ export default async function AutoPage({ params }: { params: Promise<{ slug: str
       price={price}
       founder={founder}
       dates={detailListingDates(listing.publishedAt, listing.updatedAt)}
+      completeBadge={((await getCompletenessScores([id])).get(id) ?? 0) >= COMPLETE_BADGE_SCORE}
       banner={viewer && ["staff", "admin"].includes(viewer.role) ? (
         <aside aria-label="Navegación staff" className="mx-5 mb-5 flex flex-wrap items-center justify-between gap-3 rounded-panel border border-linea px-4 py-3 text-nota sm:mx-0">
           <span className="text-arena">Vista pública</span>

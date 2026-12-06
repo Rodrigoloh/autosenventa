@@ -1,0 +1,104 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { requireUser } from "@/lib/auth";
+import type { PublishDraft } from "@/lib/listing-completeness";
+import { EDITABLE_LISTING_STATUSES, listingDraftSchema } from "@/lib/listing-validation";
+import { listingFormValues, richPayload } from "@/lib/publish-draft-mapping";
+import { createClient } from "@/lib/supabase/server";
+
+export type AutosaveResult =
+  | { ok: true; savedAt: string }
+  | { ok: false; code: "invalid" | "not_editable" | "unknown"; message: string; fieldErrors?: Record<string, string> };
+
+/** Claves de `listings` → campo del asistente, para marcar el error en el lugar correcto. */
+const FIELD_FOR_COLUMN: Record<string, string> = {
+  brand_id: "brand", model_id: "model", category_id: "category", year: "year", mileage_km: "mileage", price_mxn: "price",
+  city: "location", state_region: "location", transmission: "transmission", owner_description: "story",
+};
+
+const card = z.object({ id: z.string().max(64), category: z.string().max(20), description: z.string().max(2000), photoId: z.string().max(64).nullable() });
+// Límite de forma, no de reglas: las reglas de negocio están en listingDraftSchema y en el RPC.
+const draftSchema = z.object({
+  brandId: z.number().int().nullable(), modelId: z.number().int().nullable(), categoryId: z.number().int().nullable(),
+  customBrand: z.string().max(80), customModel: z.string().max(80),
+  variant: z.string(), year: z.number().nullable(), mileage: z.number().nullable(), mileageUnit: z.enum(["km", "mi"]),
+  priceMxn: z.number().nullable(), city: z.string(), stateRegion: z.string(),
+  transmission: z.string(), bodyStyle: z.string(), drivetrain: z.string(), fuelType: z.string(), engine: z.string(),
+  exteriorColor: z.string(), interiorColor: z.string(),
+  story: z.string(), ownedSince: z.string().max(7), knownOwners: z.string().max(10), ownershipHistory: z.string(), saleReason: z.string(),
+  services: z.array(z.object({ id: z.string().max(64), date: z.string().max(10), mileage: z.number().nullable(), unit: z.enum(["km", "mi"]), description: z.string().max(200), hasProof: z.boolean(), proofName: z.string().max(200).nullable() })).max(60),
+  maintenanceNotes: z.string(), serviceHistoryLevel: z.string().max(20),
+  hasIssues: z.boolean().nullable(), flaws: z.array(card).max(30), hasMods: z.boolean().nullable(), mods: z.array(card).max(30),
+  originality: z.string().max(30), equipment: z.array(z.string().max(120)).max(60),
+  videos: z.array(z.object({ id: z.string().max(64), type: z.string().max(30), url: z.string().max(500) })).max(3),
+  documentType: z.string().max(40), origin: z.string().max(40), plates: z.string().max(60), taxes: z.string().max(20), keys: z.string().max(3), vin: z.string().max(30),
+  attestations: z.record(z.string(), z.boolean()),
+});
+
+/**
+ * Guardado automático del asistente. Guarda los datos básicos y la ficha enriquecida en dos pasos, como hoy
+ * la página larga; BR-28 los unirá. No redirige: el asistente muestra «Guardado hace N s» o el error.
+ */
+export async function autosavePublishDraftAction(listingId: string, input: PublishDraft): Promise<AutosaveResult> {
+  const viewer = await requireUser();
+  if (!z.uuid().safeParse(listingId).success) return { ok: false, code: "invalid", message: "El anuncio no es válido." };
+  const shape = draftSchema.safeParse(input);
+  if (!shape.success) return { ok: false, code: "invalid", message: "No pudimos leer el borrador. Recarga la página." };
+  const draft = shape.data as PublishDraft;
+
+  const parsed = listingDraftSchema.safeParse(listingFormValues(draft));
+  if (!parsed.success) {
+    const fieldErrors: Record<string, string> = {};
+    for (const issue of parsed.error.issues) {
+      const column = String(issue.path[0]);
+      fieldErrors[FIELD_FOR_COLUMN[column] ?? column] ??= issue.message;
+    }
+    return { ok: false, code: "invalid", message: "Revisa los campos marcados.", fieldErrors };
+  }
+
+  const supabase = await createClient();
+  const { data: current } = await supabase.from("listings").select("id,status").eq("id", listingId).eq("owner_id", viewer.id).maybeSingle();
+  if (!current) return { ok: false, code: "not_editable", message: "No encontramos este anuncio." };
+  if (!EDITABLE_LISTING_STATUSES.includes(current.status as (typeof EDITABLE_LISTING_STATUSES)[number])) {
+    return { ok: false, code: "not_editable", message: "Este anuncio ya no se puede editar." };
+  }
+
+  const values = parsed.data;
+  // Marca y modelo escritos a mano no tienen id todavía (BR-28); el resto se valida igual que en el guardado anterior.
+  if (values.brand_id !== null) {
+    const { data } = await supabase.from("brands").select("id").eq("id", values.brand_id).eq("active", true).maybeSingle();
+    if (!data) return { ok: false, code: "invalid", message: "Esa marca ya no está disponible.", fieldErrors: { brand: "Elige otra marca." } };
+  }
+  if (values.model_id !== null) {
+    const { data } = await supabase.from("models").select("id").eq("id", values.model_id).eq("brand_id", values.brand_id ?? -1).eq("active", true).maybeSingle();
+    if (!data) return { ok: false, code: "invalid", message: "Ese modelo no corresponde a la marca.", fieldErrors: { model: "Elige otro modelo." } };
+  }
+  if (values.category_id !== null) {
+    const { data } = await supabase.from("categories").select("id").eq("id", values.category_id).eq("active", true).maybeSingle();
+    if (!data) values.category_id = null;
+  }
+
+  const { data: updated, error } = await supabase.from("listings").update(values)
+    .eq("id", listingId).eq("owner_id", viewer.id).in("status", [...EDITABLE_LISTING_STATUSES]).select("id");
+  if (error || updated?.length !== 1) return { ok: false, code: "unknown", message: "No pudimos guardar. Revisa tu conexión." };
+
+  const [documentation, included, media] = await Promise.all([
+    supabase.from("listing_documentation").select("*").eq("listing_id", listingId).maybeSingle(),
+    supabase.from("listing_included_items").select("name,description").eq("listing_id", listingId).order("sort_order"),
+    supabase.from("listing_media").select("id").eq("listing_id", listingId),
+  ]);
+  const payload = richPayload(listingId, draft, {
+    documentation: documentation.data,
+    includedItems: included.data ?? [],
+    photoIds: new Set((media.data ?? []).map((row) => String(row.id))),
+  });
+  const rich = await supabase.rpc("save_listing_rich", { target_listing_id: listingId, payload });
+  if (rich.error) return { ok: false, code: "unknown", message: "Guardamos los datos del auto, pero no el resto de la ficha. Lo intentaremos de nuevo." };
+
+  // Sin revalidar /editar: el asistente ya tiene el estado y recargarlo en cada guardado sería costoso.
+  revalidatePath("/cuenta/anuncios");
+  revalidatePath(`/cuenta/anuncios/${listingId}/vista-previa`);
+  return { ok: true, savedAt: new Date().toISOString() };
+}

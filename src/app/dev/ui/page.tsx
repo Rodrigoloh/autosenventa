@@ -172,7 +172,7 @@ export default function DesignSystemPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <Notice title="Tu borrador es privado">Solo tú puedes verlo hasta que lo envíes.</Notice>
             <Notice tone="success" title="Guardamos tus cambios" />
-            <Notice tone="warning" title="Te faltan 3 fotos">Necesitas al menos 8 para enviar el anuncio.</Notice>
+            <Notice tone="warning" title="Te faltan 3 fotos">Necesitas al menos 6 para enviar el anuncio.</Notice>
             <Notice tone="danger" title="No pudimos guardar">Revisa tu conexión e inténtalo de nuevo.</Notice>
           </div>
         </Section>

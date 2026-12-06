@@ -10,9 +10,9 @@ import { cn } from "@/lib/utils";
 type Viewer = { username: string | null; displayName: string | null; role: "user" | "staff" | "admin" } | null;
 
 
-/** El detalle tiene su propia barra de precio y /dev/ui no es parte del sitio. */
+/** El detalle tiene su propia barra de precio, el asistente de publicar la suya y /dev/ui no es parte del sitio. */
 function hidden(pathname: string) {
-  return /^\/autos\/[^/]+/.test(pathname) || pathname.startsWith("/dev");
+  return /^\/autos\/[^/]+/.test(pathname) || /^\/cuenta\/anuncios\/[^/]+\/editar/.test(pathname) || pathname.startsWith("/dev");
 }
 
 /** Raya de 14 × 2 en naranja bajo el destino activo. */

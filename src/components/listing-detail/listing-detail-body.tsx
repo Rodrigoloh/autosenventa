@@ -10,6 +10,7 @@ import { VisitChecklist } from "@/components/patterns/visit-checklist";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { focusRing } from "@/components/ui/styles";
 import { coverOrientation, type ListingDetail } from "@/lib/listing-detail";
+import { CompleteBadge } from "@/components/publish/score";
 import { cn } from "@/lib/utils";
 
 /**
@@ -17,11 +18,13 @@ import { cn } from "@/lib/utils";
  * así la vista previa se ve exactamente igual. `banner` va arriba (aviso de staff o estado del anuncio);
  * `after` va al final de la columna de contenido (comentarios).
  */
-export function ListingDetailBody({ detail, photos, price, banner, after, stickyAction, founder = false, dates }: {
+export function ListingDetailBody({ detail, photos, price, banner, after, stickyAction, founder = false, dates, completeBadge = false }: {
   detail: ListingDetail; photos: LightboxPhoto[]; price: string;
   banner?: ReactNode; after?: ReactNode; stickyAction: ReactNode; founder?: boolean;
   /** «Publicado el…» / «Actualizado el…» (detalle público). */
   dates?: string[];
+  /** Puntaje de 90 o más: «Ficha completa» sobre el nombre. */
+  completeBadge?: boolean;
 }) {
   const [cover] = photos;
   const orientation = coverOrientation(cover);
@@ -47,6 +50,7 @@ export function ListingDetailBody({ detail, photos, price, banner, after, sticky
 
           {/* Columna fija en escritorio con suficiente alto; en móvil va debajo de la portada. */}
           <header className="columna-fija px-5 pt-7 sm:px-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start lg:pt-0">
+            {completeBadge ? <CompleteBadge className="mb-4" /> : null}
             <VehicleTitle eyebrow={detail.eyebrow} brand={detail.brand} model={detail.model} variant={detail.variant}
               accent={detail.accent} price={price} facts={detail.facts} />
             {dates?.length ? (

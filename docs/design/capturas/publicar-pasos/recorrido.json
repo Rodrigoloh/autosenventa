@@ -1,0 +1,247 @@
+[
+  {
+    "name": "abre en el paso 1 con «Paso 1 de 7»",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "muestra «Tu ficha está al 0 %»",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "barra inferior del sitio oculta",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "«Siguiente» con faltantes marca el primer campo",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "explica en una frase qué falta",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "sigue en el paso 1",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "ofrece «Usar «lotu»» si no existe",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "avisa «Lo revisaremos antes de publicar»",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "km con separador de miles",
+    "ok": true,
+    "detail": "121,500"
+  },
+  {
+    "name": "teclado numérico en km",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "enterkeyhint «next»",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "precio con separador de miles",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "con teclado, el campo activo queda visible",
+    "ok": true,
+    "detail": "campo 425–473 de 508"
+  },
+  {
+    "name": "con teclado, la barra fija se oculta",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "sin teclado, la barra vuelve",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "campos de 16 px y objetivos de 48 px",
+    "ok": true,
+    "detail": "[[16,48],[16,48],[16,48],[16,48]]"
+  },
+  {
+    "name": "guardado automático «Guardado hace N s»",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "paso 2",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "6 fotos suben con progreso y quedan finalizadas",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "la guía de tomas se marca al subir",
+    "ok": true,
+    "detail": "6 de 6"
+  },
+  {
+    "name": "tocar una foto la hace portada",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "mantener presionado y arrastrar reordena",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "paso 3",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "contador de la historia",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "historia corta: marca el campo y lo explica",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "paso 4",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "comprobante: aparece «Adjuntar archivo» con Sí",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "el servicio queda como tarjeta",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "paso 5",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "«Sí» sin tarjeta: pide describir al menos un problema",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "paso 6",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "declaraciones sin aceptar: lo marca",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "paso 7",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "puntaje en la cabecera",
+    "ok": true,
+    "detail": "79 %"
+  },
+  {
+    "name": "sugerencias con puntos",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "«Enviar a revisión» activo con los mínimos",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "aviso de destacados con puntaje < 85",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "la sugerencia lleva al campo",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Mis anuncios: «Continuar donde te quedaste» en el paso 5",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "abre en ese paso",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "escritorio: lista de pasos a la izquierda",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "1440: error marcado en el paso 1",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "1440: punto en el paso con faltantes",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "eliminar pide escribir ELIMINAR",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "borrador eliminado",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "orden «Más completos»",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "«Ficha completa» en tarjetas con 90 o más",
+    "ok": true,
+    "detail": "2 tarjetas"
+  },
+  {
+    "name": "los más completos van primero",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "el servidor actual rechaza con sus reglas (8 fotos, etc.), como se esperaba",
+    "ok": true,
+    "detail": ""
+  }
+]
