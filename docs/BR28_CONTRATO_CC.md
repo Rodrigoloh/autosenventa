@@ -14,3 +14,5 @@
 12. Enviar UUID en `listing_service_records[].id` para conservarlo al guardar y vincular el adjunto. Las filas omitidas se retiran. Para eliminar una fila con archivo, quitar primero el archivo.
 
 El catálogo usa `sort=most_complete`, el resumen devuelve `completenessScore` y el distintivo aparece desde 90. BR-19 usa el mismo score con umbral editable inicial de 85, seis fotos válidas y portada de 1600 px. Conserva el historial y las fijaciones vigentes que sigan calificando.
+
+En backend/br-30, el borrador acepta transmission_speeds (smallint nullable, 3–10). El importador asigna auto.velocidades a ese campo. Es opcional para el envío y el puntaje.
