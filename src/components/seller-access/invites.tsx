@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { inviteHref, inviteState, SELLER_ERROR_TEXT, type SellerError, type SellerInvite } from "@/lib/seller-access";
-import { createMockSellerAccess, type MockSellerScenario } from "@/lib/seller-access-mock";
+import { sellerActions } from "@/lib/seller-access-actions";
 
 const date = (iso: string) => new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
 const STATE_TEXT = { disponible: "Disponible", usada: "Usada", vencida: "Vencida" } as const;
@@ -25,8 +25,8 @@ function CopyLink({ code }: { code: string }) {
  * Mis invitaciones: las vigentes traen su código y se pueden copiar en cualquier momento; también se
  * muestran las que ya se usaron y las que vencieron.
  */
-export function MyInvites({ scenario, invites: initialInvites, allowance }: { scenario: MockSellerScenario; invites: SellerInvite[]; allowance: number }) {
-  const adapter = useMemo(() => createMockSellerAccess(scenario), [scenario]);
+export function MyInvites({ invites: initialInvites, allowance }: { invites: SellerInvite[]; allowance: number }) {
+  const adapter = sellerActions;
   const [invites, setInvites] = useState(initialInvites);
   const [error, setError] = useState<SellerError | null>(null);
   const [busy, setBusy] = useState(false);

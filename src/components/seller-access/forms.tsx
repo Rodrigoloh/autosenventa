@@ -1,12 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Check } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { focusRing } from "@/components/ui/styles";
 import { APPLICATION_LIMITS, SELLER_ERROR_TEXT, type SellerError } from "@/lib/seller-access";
-import { createMockSellerAccess, type MockSellerScenario } from "@/lib/seller-access-mock";
+import { sellerActions } from "@/lib/seller-access-actions";
 import { cn } from "@/lib/utils";
 
 const label = "etiqueta mb-2 block text-meta text-tabaco";
@@ -24,8 +24,8 @@ export function ApplicationPending() {
 }
 
 /** «Solicita publicar tu auto»: marca, modelo, año, ciudad, una foto y por qué es especial. */
-export function ApplicationForm({ scenario }: { scenario: MockSellerScenario }) {
-  const adapter = useMemo(() => createMockSellerAccess(scenario), [scenario]);
+export function ApplicationForm() {
+  const adapter = sellerActions;
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<SellerError | null>(null);
   const [busy, setBusy] = useState(false);
@@ -81,8 +81,8 @@ export function ApplicationForm({ scenario }: { scenario: MockSellerScenario }) 
 }
 
 /** Canje de invitación con código. `initialCode` llena el campo desde /invitacion/[codigo]. */
-export function RedeemInvite({ scenario, initialCode = "", compact = false }: { scenario: MockSellerScenario; initialCode?: string; compact?: boolean }) {
-  const adapter = useMemo(() => createMockSellerAccess(scenario), [scenario]);
+export function RedeemInvite({ initialCode = "", compact = false }: { initialCode?: string; compact?: boolean }) {
+  const adapter = sellerActions;
   const router = useRouter();
   const [code, setCode] = useState(initialCode);
   const [error, setError] = useState<SellerError | null>(null);

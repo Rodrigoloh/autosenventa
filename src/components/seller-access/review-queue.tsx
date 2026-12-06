@@ -1,15 +1,15 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- URL firmada de 5 minutos del bucket privado */
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { SELLER_ERROR_TEXT, type SellerApplication, type SellerError } from "@/lib/seller-access";
-import { createMockSellerAccess, type MockSellerScenario } from "@/lib/seller-access-mock";
+import { sellerActions } from "@/lib/seller-access-actions";
 
 const date = (iso: string) => new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 
 /** Cola de staff: solicitudes pendientes con foto y datos. Rechazar pide motivo. */
-export function ReviewQueue({ scenario, items }: { scenario: MockSellerScenario; items: SellerApplication[] }) {
-  const adapter = useMemo(() => createMockSellerAccess(scenario), [scenario]);
+export function ReviewQueue({ items }: { items: SellerApplication[] }) {
+  const adapter = sellerActions;
   const [done, setDone] = useState<Record<string, "approved" | "rejected">>({});
   if (!items.length) return <p className="border-y py-10 text-arena">No hay solicitudes pendientes.</p>;
   return (

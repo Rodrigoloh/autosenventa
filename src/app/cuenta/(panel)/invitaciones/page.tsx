@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { MyInvites } from "@/components/seller-access/invites";
 import { requireUser } from "@/lib/auth";
-import { mockSellerScenario } from "@/lib/seller-access-mock";
 import { getViewerSellerAccess, sellerAccessAdapter } from "@/lib/seller-access-server";
 import { siteConfig } from "@/lib/site-config";
 
@@ -19,7 +18,7 @@ export default async function InvitesPage() {
       <h1 className="mt-3 text-4xl titulo">Mis invitaciones</h1>
       <p className="mt-4 mb-8 text-arena">Invita a quien tenga un auto que valga la pena: con tu invitación puede publicar sin esperar revisión de acceso.</p>
       {access?.canCreateListing && invites.ok
-        ? <MyInvites scenario={mockSellerScenario()} invites={invites.data} allowance={access.inviteAllowance} />
+        ? <MyInvites invites={invites.data} allowance={access.inviteAllowance} />
         : <p className="border-y py-6 text-arena">Las invitaciones se activan cuando tu cuenta puede publicar.</p>}
     </>
   );
