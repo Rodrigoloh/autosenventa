@@ -38,6 +38,8 @@ Las formas propuestas son un punto de partida; Codex define el esquema y los per
 | BR-25 | Perfil público enriquecido | P2 | Perfil y cuenta | Propuesta |
 | BR-26 | Ficha técnica estructurada | P2 | Ficha, edición y catálogo | Propuesta |
 | BR-27 | Panel operativo, roles y ajustes del programa | P1 | Release 3 | Propuesta aprobada para implementar |
+| BR-28 | Mínimos de revisión y puntaje de ficha | P1 | Edición, catálogo y editorial | Decisión de producto; contrato actualizado, pendiente de implementación |
+| BR-29 | Asistente opcional con IA | P2 | Edición | Solo propuesta; no implementar ni activar |
 
 ## BR-00. Datos de ejemplo y acceso a la pila aislada
 
@@ -426,10 +428,11 @@ Orden aprobado: BR-16 → BR-08 y BR-17 juntos → BR-18. La base de estas solic
 
 ## BR-19. Auto de la semana y Destacados
 
-Propuesta P2. La selección manual vigente conserva el alcance ya aprobado. Las reglas ampliadas, migraciones y contrato quedan pendientes de aprobación.
+Decisión de producto del 2026-12-05: BR-28 sustituye el requisito de textos completos y el puntaje anterior por el puntaje común de ficha. Este documento define el cambio pendiente de implementación; no indica que la selección desplegada se haya recalculado.
 
-- Requisitos para las tres listas: anuncio publicado y visible, cuatro fotos válidas o más, y portada de al menos 1600 px de ancho en la variante normalizada sin ampliar. Los textos completos requieren historia de propiedad con contenido, al menos un servicio fechado y documentación declarada con tipo de documento y respuestas para tenencias, tarjeta y verificación. Una respuesta «No» o «No aplica» cuenta como declarada. Los defectos pueden quedar vacíos cuando el vendedor no declara ninguno.
-- El puntaje SQL mide la completitud de la ficha y admite ajustes. Propuesta inicial sobre 100: fotos hasta 30 (20 por cuatro fotos y hasta 10 por fotos adicionales, con tope en ocho), historia hasta 25 (20 por la historia y 5 si declara año de adquisición y número de dueños), mantenimiento hasta 20 (15 por un servicio fechado y 5 si hay un segundo servicio fechado distinto), documentos hasta 15 (10 por la declaración mínima y 5 si responde los demás campos aplicables) y recencia hasta 10, que cae durante 90 días desde `published_at`. El desempate usa fecha de publicación descendente y UUID ascendente. El desglose privado permite afinar los pesos.
+- Requisitos para las tres listas: anuncio publicado y visible, al menos seis fotos válidas (alineado con BR-28), portada normalizada de al menos 1600 px de ancho sin ampliación y `score >= editorialMinScore`, configurable con valor inicial **85**. No exigir adicionalmente servicio, historia de propiedad o documentación como bloqueos independientes. Una fijación manual también cumple estos requisitos.
+- Usar el mismo puntaje calculado en servidor por BR-28; no mantener una segunda fórmula editorial ni sumar recencia al score. Desempatar por publicación descendente, nulos al final, y UUID ascendente. La antigüedad no reduce la completitud.
+- Al desplegar el cambio, recalcular los candidatos y las tres listas con la nueva versión de pesos y umbral. Invalidar el resultado semanal almacenado y la caché; conservar el historial real de apariciones y los intervalos manuales. Elegir nuevamente entre candidatos elegibles, permitiendo conservar el auto de la semana actual si sigue calificando; no excluirlo por su propia aparición en la semana actual. Aplicar la exclusión de ocho semanas anteriores y deduplicar las tres listas. Si pierde elegibilidad, reemplazarlo o devolver `null`; nunca relajar el umbral. Repetir esta evaluación al cambiar pesos, umbral, visibilidad o datos que afecten el score. Serializar recálculo y lectura por semana/revisión para no mezclar versiones ni duplicar historial. Staging conserva el requisito de OK explícito, respaldo y dry-run.
 - Auto de la semana: una selección estable desde el lunes a las 00:00 de `America/Mexico_City`, con historial de los autos que sí se mostraron. Se excluyen todas las selecciones de las ocho semanas anteriores, incluidas las manuales y los reemplazos. Si el seleccionado sale de publicación, se elige otro elegible. Si se agota el conjunto, se devuelve `null`.
 - Premium: hasta cuatro. Primero entran los fijados vigentes, en su orden. Se ignoran los que pierdan elegibilidad o coincidan con el Auto de la semana. Los lugares libres se completan por puntaje. Normales: hasta seis por puntaje, excluyendo al Auto de la semana y a todos los Premium. Si faltan candidatos, todas las listas devuelven menos elementos y preservan los requisitos y la deduplicación. Con cinco anuncios elegibles puede haber un Auto de la semana y cuatro Premium.
 - Fijaciones: superadmin programa un Auto de la semana y un orden de hasta cuatro Premium, cada programación con intervalo `[startsAt, endsAt)`. El Auto de la semana admite cita opcional de hasta 180 caracteres. Se guarda actor y fecha por alta, cambio y cancelación. Los intervalos por sección no se solapan. La caducidad devuelve los lugares a la selección automática. Una fijación vigente de la semana también debe respetar las ocho semanas. Si ya no califica al llegar la fecha, entra el automático.
@@ -634,3 +637,102 @@ Propuesta para Release 3. Reúne en una consulta privada los conteos de revisió
 - **Permisos:** staff y admin leen el resumen mediante un RPC con permisos del invocador y las políticas RLS vigentes. Los conteos privados de BR-24 salen de una función acotada. El directorio de roles y los ajustes del programa son de admin. El panel omite correos, contenido moderado y datos de reportantes.
 - **Roles:** usar `listUsersWithRoles(query, offset?)` y `setUserRole(userId, role, reason)`. Cada cambio efectivo registra quién hizo qué y cuándo. Se serializan los cambios para que dos administradores concurrentes no puedan dejar la plataforma sin admin.
 - **Programa de vendedores:** leer y actualizar si está activo, el cupo semanal, el límite de anuncios activos por cuenta y las invitaciones por vendedor. Los límites se aplican a operaciones posteriores. Una reducción no retira anuncios ni revoca invitaciones ya emitidas. El panel de CC consume las acciones de servidor. La implementación se prueba con SQL y E2E en la pila aislada.
+
+## BR-28. Mínimos de revisión y puntaje de ficha
+
+Decisión de producto del 2026-12-05. Contrato para implementar: enviar a revisión depende únicamente de los mínimos siguientes; la información adicional mejora el puntaje y no bloquea el envío. Se mantienen autenticación, propiedad, estado editable, acceso vendedor, cupos y permisos existentes. Este cambio no se ha implementado ni desplegado.
+
+### Obligatorio para enviar
+
+- Marca y modelo válidos y relacionados, año válido, kilometraje declarado en km (cero es válido), precio positivo, ubicación válida y transmisión. Conservar límites de dominio existentes. Normalizar unidades mediante BR-26 sin inferir kilometrajes; una ubicación legada válida conserva compatibilidad, sin convertir el backfill municipal en un bloqueo adicional.
+- Seis fotos válidas, finalizadas y no marcadas para borrado. No contar reservas, duplicados del mismo medio, archivos temporales ni documentos como fotos. La portada de 1600 px es requisito editorial, no un mínimo de envío.
+- Historia del vendedor de al menos 120 caracteres Unicode después de recortar espacios exteriores. No concatenar campos ajenos para alcanzar el mínimo.
+- Respuestas explícitas y persistidas a «¿Problemas conocidos?» y «¿Modificaciones?»: `true | false | null`, donde `null` significa sin responder. Si responde sí, al menos una fila válida de defectos o modificaciones, respectivamente. Una fila vacía no cuenta. Si responde no, resolver filas contradictorias antes de guardar, sin borrarlas silenciosamente. No inferir «no» de una lista vacía en anuncios legados.
+- Todas las declaraciones vigentes aceptadas y registradas con su versión al enviar.
+
+El RPC de envío vuelve a evaluar estos mínimos bajo la misma transacción; no confía en el cliente ni en un `canSubmit` anterior. Motor, colores, servicio, comprobantes, situación legal, documentos, video y fotos adicionales siguen siendo opcionales. No exigir el score editorial para enviar ni para la aprobación ordinaria.
+
+```ts
+type ReadinessItem = {
+  key: string;
+  label: string;
+  level: "required" | "recommended";
+  satisfied: boolean;
+  hint: string | null;
+};
+type ListingReadiness = { canSubmit: boolean; items: ReadinessItem[] };
+declare function getListingReadiness(listingId: string): Promise<ListingReadiness>;
+type ListingCompleteness = {
+  score: number; // entero 0–100; suma de earned
+  breakdown: { key: string; label: string; points: number; earned: number; hint: string | null }[];
+};
+declare function getListingCompleteness(listingId: string): Promise<ListingCompleteness>;
+```
+
+El resultado de readiness identifica «Obligatorio» y «Recomendado» en la UI. `canSubmit` requiere todos los obligatorios y las guardas operativas; un recomendado incompleto no lo cambia. Reutilizar el contenedor de errores tipados de BR-03 (`AUTH_REQUIRED`, `FORBIDDEN`, `NOT_FOUND`, `INVALID`, `CONFLICT`, `UNKNOWN`) sin devolver un éxito vacío ante fallos. Propietario y staff autorizado leen el desglose privado; un tercero no puede consultar borradores ni inferir su existencia. El visitante de un anuncio publicado recibe solo el score en la proyección pública.
+
+### Puntaje calculado en servidor
+
+Una sola función SQL calcula el score para cuenta, staff, resumen público, catálogo y BR-19. El cliente no envía `score`, `earned` ni pesos. Catálogo filtra, ordena y pagina en SQL por ese mismo resultado; no ordenar una página ya recortada.
+
+Distribución inicial **propuesta**, ajustable por configuración; las decisiones ya fijadas son el rango 0–100, los componentes, los umbrales 85/90 y que el puntaje no bloquee el envío:
+
+| key | label | points | Regla inicial para earned |
+|---|---|---:|---|
+| datedServices | Servicios con fecha | 15 | 10 por un servicio válido con fecha no futura y descripción; 5 más por un segundo distinto |
+| serviceReceipts | Comprobantes de servicio | 10 | Al menos un servicio válido declara comprobante disponible; no equivale a revisión del archivo |
+| legalStatus | Situación legal | 10 | 2 por cada dato declarado aplicable: tipo de factura, origen, entidad de emplacado, tenencias y verificación |
+| documents | Documentación declarada | 10 | 5 por declarar tarjeta de circulación y 5 por seguro; «no» o «no aplica» explícito y válido también completa el dato |
+| engine | Motor | 10 | Datos aplicables de BR-26 completos, o descripción legada explícita válida; no exigir cilindros/litros/aspiración a eléctricos ni cilindros a rotativos |
+| drivetrain | Tracción | 5 | Valor válido declarado |
+| colors | Colores | 5 | 3 por exterior y 2 por interior |
+| photos | Galería de 12 fotos | 15 | 12 o más fotos válidas y distintas; 0 con menos de 12 |
+| video | Video | 5 | Al menos un video válido y disponible según el contrato vigente; no basta texto con una URL arbitraria |
+| defects | Detalle de problemas | 8 | «No» explícito coherente, o «sí» con todas las filas válidas y descripción concreta del problema |
+| modifications | Detalle de modificaciones | 7 | «No» explícito coherente, o «sí» con todas las filas válidas y descripción concreta del cambio |
+| **Total** | | **100** | |
+
+Cada componente aplica fracciones internas fijas de su peso, redondeadas hacia abajo; el resto se gana al completar el componente. Así los pesos configurables mantienen `0 <= earned <= points`, la suma de `points` es exactamente 100 y la suma de `earned` es `score`, sin denominadores variables por anuncio. Un dato ausente no gana puntos. Las respuestas negativas veraces no reducen la completitud de los datos legales ni incentivan inventar defectos o modificaciones. No contar más veces el mismo servicio o foto. Los criterios indican información aportada, no calidad mecánica, legalidad verificada ni certificación.
+
+BR-26 aporta situación legal, motor y datos documentales estructurados. BR-09 permanece en pausa: este contrato no habilita carga ni publicación de documentos privados. «Comprobante disponible» es una declaración; si se habilita verificación documental en el futuro debe tener un estado independiente. No inventar campos ni otorgar puntos por módulos ausentes: inventariar el esquema, agregar campos opcionales necesarios y completar la compatibilidad antes de activar el score público. Conservar textos legados y migrar solo correspondencias inequívocas.
+
+Pesos enteros no negativos, claves conocidas y total 100, validados atómicamente en servidor. Solo admin con permiso editorial los modifica; registrar actor, motivo, valores anteriores/nuevos y versión. `editorialMinScore` es entero 0–100 con defecto 85. El umbral del distintivo es **90**, independiente. Cambiar pesos invalida/recalcula score, resumen, orden y selección editorial como una única revisión visible; no servir mezcla de versiones. Recalcular también al editar servicios, declaraciones, ficha técnica, medios o documentación. No guardar score histórico como si fuera vigente.
+
+`PublicListingSummary` añade `completenessScore: number` (0–100). Mostrar **«Ficha completa»** si `completenessScore >= 90`; no inventar 0 durante errores o para respuestas de una versión anterior: omitir temporalmente el distintivo si falta el campo. Añadir `sort: "most_complete"`, etiqueta **«Más completos»**, a las opciones allowlisted del catálogo, conservando filtros y conteos. Orden: score descendente, publicación descendente con nulos al final, UUID ascendente. Resumen, tarjeta y ficha deben coincidir; el score no revela documentos privados, VIN ni motivos de moderación. La disponibilidad pública sigue limitada a anuncios publicados y visibles.
+
+### Criterios de aceptación
+
+- Pruebas SQL del envío con cada obligatorio ausente; historia 119/120; 5/6 fotos; km=0; respuestas nulas, sí sin filas, no con filas contradictorias y declaraciones incompletas. Con todos los mínimos y sin recomendados, se puede enviar.
+- Probar edición entre lectura y envío: la transacción rechaza datos que dejaron de cumplir. Anuncios legados no reciben falsos «no» ni se despublican automáticamente por un backfill.
+- Score en 0/100, límites por componente, pesos cuya suma no es 100, claves desconocidas, configuración no autorizada, duplicados y eléctricos/rotativos. Confirmar que el badge aparece en 90 y no en 89, y elegibilidad editorial en 85 y no en 84 con pesos por defecto.
+- Verificar 11/12 fotos para score, 5/6 para envío/editorial y portada 1599/1600 px para editorial. Publicar con seis fotos y score bajo no implica elegibilidad editorial.
+- Probar orden estable en empates y paginación combinada con filtros; paridad del score en resumen, detalle y staff. Editar y cambiar pesos debe actualizar selección y cachés, incluidas fijaciones que dejaron de calificar.
+- E2E del vendedor que completa solo mínimos, mejora voluntariamente la ficha y ve su desglose; catálogo «Más completos», badge y ausencia de filtraciones entre cuentas. Preservar exclusiones de ocho semanas, historial real y deduplicación editorial.
+
+## BR-29. Asistente opcional con IA — solo propuesta
+
+No implementar, contratar ni activar servicios con esta propuesta. BR-28 funciona íntegramente sin IA. La IA no asigna score, no publica ni aprueba anuncios y no sustituye validación ni moderación.
+
+### Flujo propuesto
+
+1. El vendedor elige texto libre o dictado. Mostrar antes qué datos saldrán a un proveedor y pedir una acción explícita. Extraer únicamente hechos expresados hacia sugerencias tipadas por campo, con fragmento de origen; unidades ambiguas o datos contradictorios quedan pendientes. No completar especificaciones a partir de marca/modelo/año ni de conocimientos del modelo.
+2. Presentar valor actual, propuesta y origen **campo por campo**, incluyendo filas de servicio, defectos y modificaciones. Cada campo exige aceptar, corregir o descartar; nada preseleccionado ni guardado automáticamente. Detectar ediciones concurrentes y volver a confirmar los campos afectados. Guardar únicamente lo aceptado mediante el mismo backend validado del formulario; declaraciones legales siempre manuales.
+3. A petición del vendedor, clasificar fotos (exterior, interior, motor, detalle, otra) y señalar desenfoque, oscuridad, duplicados o encuadre insuficiente. Usar primero controles deterministas de resolución, MIME, EXIF y duplicados; la IA ofrece avisos revisables, no diagnósticos mecánicos ni autenticidad. No borrar, retocar daños ni rechazar fotos automáticamente. El vendedor confirma categorías y portada.
+4. Ofrecer por separado mejorar claridad de la historia. Mostrar original y versión propuesta; preservar cifras, negaciones, defectos, incertidumbre y todos los hechos. No añadir mantenimiento, ausencia de choques o garantías no declaradas. Rechazar para revisión cualquier hecho nuevo detectado; nunca afirmar que un filtro automático garantiza fidelidad. El vendedor confirma la historia como un campo completo.
+
+### Proveedor y presupuesto orientativo
+
+Proveedor propuesto: **OpenAI API**, desde servidor, con `gpt-6.1-terra` para extracción, clasificación visual y redacción; `gpt-live-transcribe` para dictado opcional. Evaluar con ejemplos de español de México, unidades, ruido y fotos reales autorizadas antes de elegir snapshot. Las fuentes consultadas el 2026-12-05 marcan modelos mini anteriores como deprecated; no basar una integración nueva en ellos.
+
+Precios Standard consultados: Terra **USD 1/1 M tokens de entrada** y **USD 5/1 M de salida**; dictado **USD 0.017/minuto**. Fuentes: [modelo de texto e imagen](https://developers.openai.com/api/docs/models/gpt-6.1-terra), [transcripción](https://developers.openai.com/api/docs/models/gpt-live-transcribe).
+
+Ejemplo de estimación propia por anuncio: 12 fotos reducidas, presupuesto de 24,000 tokens visuales facturados + 6,000 tokens de texto/instrucciones, 3,000 tokens de salida facturable agregada (incluido razonamiento, si se usa), y 3 minutos de dictado. Texto/visión: `30,000 × 1 / 1,000,000 + 3,000 × 5 / 1,000,000 = USD 0.045`; audio: `3 × 0.017 = USD 0.051`; total aproximado **USD 0.096**, redondeado a **USD 0.10 por anuncio**, o **USD 0.05 sin dictado**. Reservar hasta **USD 0.20** para una repetición equivalente. Las 24,000 unidades visuales son una hipótesis de presupuesto, no una tarifa fija por foto: medir tokens reales por tamaño/detalle. No incluye impuestos, almacenamiento, transferencia, procesamiento de imágenes ni desarrollo; sin conversión MXN fija. Configurar topes de duración, imágenes, salida, reintentos y gasto por cuenta/mes. Al alcanzar el tope se vuelve al formulario manual, sin cobros ilimitados ni reintentos automáticos en bucle.
+
+### Datos, retención y desactivación
+
+- Enviar solo texto seleccionado y campos necesarios para extraer/revisar, audio durante dictado consentido y copias reducidas de fotos elegidas. Quitar EXIF/GPS antes de transmitir; detectar y ocultar placas/rostros localmente o pedir recorte antes de enviar. No enviar identidad de cuenta, correo, contraseña, tokens, coordenadas precisas, VIN, facturas, identificaciones, documentos privados ni notas staff. Si texto/audio contiene datos sensibles incidentales, advertir para corregirlos; no prometer una redacción perfecta. Sin URLs públicas duraderas ni credenciales de Storage para el proveedor.
+- Propuesta DRVN: audio en memoria y borrado al terminar/cancelar; temporales cifrados solo si son necesarios, eliminación máxima en 24 h mediante tarea con verificación. Sugerencias no aceptadas expiran en 24 h o al descartarlas. El contenido aceptado sigue la retención normal del anuncio. Telemetría durante 30 días solo con identificador técnico, modelo, consumo, latencia y error, sin prompts, audio, fotos ni respuestas completas. No incluir contenido sensible en logs o reportes de errores.
+- OpenAI indica que los datos API no se usan para entrenar por defecto y que los registros de abuso pueden conservar contenido hasta 30 días. Usar Responses en primer plano con `store:false`, sin Conversations/Files persistentes ni background; esto no elimina por sí solo los registros de abuso ni todas las retenciones de caché. Zero Data Retention requiere elegibilidad y configuración. Confirmar expresamente el régimen del endpoint de transcripción en tiempo real antes de habilitar dictado; no extrapolarle la política del endpoint HTTP de audio. Existen excepciones de seguridad para imágenes. Fuente: [controles de datos](https://developers.openai.com/api/docs/guides/your-data).
+- Apagado global de servidor `AI_ASSISTANT_ENABLED=false` por defecto, más interruptores independientes para texto, fotos y dictado y preferencia del vendedor. Apagar bloquea llamadas nuevas y trabajos en cola; cancelar lo activo cuando el proveedor lo permita, borrar temporales y mantener los datos ya confirmados. No puede retirar solicitudes ya recibidas por el proveedor fuera de su política. Quitar credenciales del entorno al retirar la función. El formulario, readiness, score y envío manual siguen funcionando; caída del proveedor no bloquea publicar por el flujo normal.
+
+Antes de aprobar BR-29: revisar costo real, exactitud campo por campo, conservación de negaciones, texto malicioso incrustado en fotos/documentos, aislamiento entre cuentas, borrado de temporales, apagado durante una solicitud y ausencia de hechos añadidos. Las respuestas del modelo son datos no confiables y no ejecutan instrucciones, SQL ni herramientas. La compra de servicios y el piloto quedan para una autorización posterior.
