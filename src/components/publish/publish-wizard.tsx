@@ -13,7 +13,11 @@ import {
 } from "@/lib/br28-draft";
 import { extrasFromDraft, forgetPublishExtras, mergeExtras, readPublishExtras, writePublishExtras } from "@/lib/publish-local";
 import { listingActionErrorText } from "@/lib/seller-access";
+import { CAMPO_DE_PATCH, type CampoFicha, type ResultadoLectura } from "@/lib/captura/a-br28";
+import { captureMetaField } from "@/lib/captura/contrato-br30";
+import { LECTOR_VERSION } from "@/lib/captura/lector";
 import { cn } from "@/lib/utils";
+import { DetectadosContext, type Detectados } from "./detectado";
 import { BottomSheet, control, primaryButton, secondaryButton } from "./fields";
 import { ScoreRing } from "./score";
 import { StepAuto } from "./step-auto";
@@ -56,6 +60,8 @@ export function PublishWizard({ data }: { data: WizardData }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
+  /** Campos llenados por «Leer» que el vendedor no ha editado (chip DETECTADO). */
+  const [detectados, setDetectados] = useState<Detectados>({});
   const dirty = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef(draft);
@@ -72,6 +78,7 @@ export function PublishWizard({ data }: { data: WizardData }) {
     setMerged(true);
     const extras = readPublishExtras(listingId);
     setDraft((current) => mergeExtras(current, extras));
+    setDetectados((extras.detectados ?? {}) as Detectados);
   }
 
   // Las fotos llegan de nuevo del servidor después de subir, ordenar o quitar.
@@ -109,7 +116,16 @@ export function PublishWizard({ data }: { data: WizardData }) {
     setSave({ state: "saving" });
     const retry = () => { dirty.current = true; timer.current = setTimeout(() => void saveRef.current(), 5000); };
     try {
-      const result = await autosavePublishDraftAction(listingId, latest.current, stepRef.current);
+      const extras = readPublishExtras(listingId);
+      // `capture_meta` de BR-30: sin el texto pegado, solo qué se detectó, qué se corrigió y cómo se etiquetaron las tomas.
+      const meta = extras.leidos || extras.captura ? captureMetaField({
+        lector_version: LECTOR_VERSION,
+        campos_detectados: extras.leidos ?? {},
+        campos_corregidos: extras.corregidos ?? [],
+        tomas_por_camara: extras.captura?.tomasPorCamara ?? 0,
+        tomas_etiquetadas_a_mano: extras.captura?.tomasAMano ?? 0,
+      }) : undefined;
+      const result = await autosavePublishDraftAction(listingId, latest.current, stepRef.current, meta);
       if (result.ok) {
         setServerErrors({});
         setSave({ state: "saved", at: Date.parse(result.savedAt) || Date.now() });
@@ -127,7 +143,7 @@ export function PublishWizard({ data }: { data: WizardData }) {
   }, [listingId]);
   useEffect(() => { saveRef.current = runSave; }, [runSave]);
 
-  const set = useCallback((patch: Partial<PublishDraft>) => {
+  const apply = useCallback((patch: Partial<PublishDraft>) => {
     setDraft((current) => {
       const next = { ...current, ...patch };
       writePublishExtras(listingId, extrasFromDraft(next));
@@ -138,6 +154,35 @@ export function PublishWizard({ data }: { data: WizardData }) {
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => void runSave(), 1200);
   }, [listingId, runSave]);
+
+  /** Cambio del vendedor: un campo DETECTADO que se edita deja de serlo y cuenta como corregido. */
+  const set = useCallback((patch: Partial<PublishDraft>) => {
+    const editados = (Object.keys(patch) as (keyof PublishDraft)[]).map((key) => CAMPO_DE_PATCH[key]).filter((campo): campo is CampoFicha => Boolean(campo));
+    setDetectados((current) => {
+      const quitar = editados.filter((campo) => current[campo]);
+      if (!quitar.length) return current;
+      const next = { ...current };
+      for (const campo of quitar) delete next[campo];
+      const extras = readPublishExtras(listingId);
+      writePublishExtras(listingId, { detectados: next, corregidos: [...new Set([...(extras.corregidos ?? []), ...quitar])] });
+      return next;
+    });
+    apply(patch);
+  }, [apply, listingId]);
+
+  /** «Leer»: vuelca en el borrador solo lo que estaba vacío y marca esos campos. No guarda el texto pegado. */
+  const aplicarLectura = useCallback((resultado: ResultadoLectura) => {
+    if (!Object.keys(resultado.patch).length) return;
+    const nuevos = resultado.detectados as Detectados;
+    setDetectados((current) => {
+      const next = { ...current, ...nuevos };
+      const extras = readPublishExtras(listingId);
+      const leidos = Object.fromEntries(Object.entries(nuevos).filter(([campo]) => campo !== "story").map(([campo, item]) => [campo, item!.valor.slice(0, 120)]));
+      writePublishExtras(listingId, { detectados: next, leidos: { ...(extras.leidos ?? {}), ...leidos } });
+      return next;
+    });
+    apply(resultado.patch);
+  }, [apply, listingId]);
 
   useEffect(() => {
     const tick = setInterval(() => setNow(Date.now()), 5000);
@@ -245,7 +290,7 @@ export function PublishWizard({ data }: { data: WizardData }) {
 
   const context: WizardContext = {
     ...data, draft, set, errorFor, photos, setPhotos, photoCount, evaluation, goTo, showMissing, runSave, step,
-    onPhotoUploaded: () => router.refresh(), hydrated, submit, submitting, submitError,
+    onPhotoUploaded: () => router.refresh(), hydrated, submit, submitting, submitError, detectados, aplicarLectura,
   };
   const current = PUBLISH_STEPS[step - 1];
   const score = evaluation.completeness.score;
@@ -274,6 +319,7 @@ export function PublishWizard({ data }: { data: WizardData }) {
   );
 
   return (
+    <DetectadosContext.Provider value={detectados}>
     <div data-asistente className="cromo-privado min-h-dvh bg-noche text-hueso">
       <header className="vidrio sticky top-0 z-40 border-b border-linea bg-[rgb(18_17_15/0.86)] pt-[env(safe-area-inset-top)] lg:top-19">
         <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 pt-2 lg:px-8">
@@ -363,6 +409,7 @@ export function PublishWizard({ data }: { data: WizardData }) {
 
       {data.canDelete ? <DeleteDraftDialog open={deleteOpen} onClose={() => setDeleteOpen(false)} listingId={listingId} /> : null}
     </div>
+    </DetectadosContext.Provider>
   );
 }
 

@@ -243,6 +243,19 @@ export async function reorderListingPhotosAction(input: unknown): Promise<Manage
   return { ok: true, message: "Orden de fotografías guardado." };
 }
 
+/**
+ * Orden, portada y tomas de toda la galería en un solo paso (contrato de BR-30: `set_listing_photo_layout`).
+ * TODO(BR-30): hoy usa `reorder_listing_photos` y `set_listing_photo_cover`; la toma no se guarda en el servidor
+ * hasta integrar backend/br-30, que la recibe en `photos[].shot`.
+ */
+export async function setListingPhotoLayoutAction(input: { listingId: string; photos: { id: string; shot: string | null }[]; coverId: string }): Promise<ManagePhotoResult> {
+  const order = await reorderListingPhotosAction({ listingId: input.listingId, mediaIds: input.photos.map((photo) => photo.id) });
+  if (!order.ok) return order;
+  if (!input.photos.some((photo) => photo.id === input.coverId)) return { ok: false, message: "La portada no es válida." };
+  const cover = await setListingPhotoCoverAction(input.coverId);
+  return cover.ok ? { ok: true, message: "Fotos guardadas." } : cover;
+}
+
 export async function deleteListingPhotoAction(mediaId: string): Promise<ManagePhotoResult> {
   const viewer = await requireUser();
   if (!mediaIdSchema.safeParse(mediaId).success) {

@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import { focusRing } from "@/components/ui/styles";
 import { cn } from "@/lib/utils";
+import { ChipDetectado, useDetectado } from "./detectado";
 
 /** Campos de 16 px (iOS no hace zoom) y objetivos de al menos 48 px. */
 export const control = cn(
@@ -29,16 +30,19 @@ export function FieldShell({ field, label, required, error, help, counter, child
   children: ReactNode; as?: "div" | "fieldset"; labelFor?: string;
 }) {
   const Tag = as;
+  const detectado = useDetectado(field);
   const heading = (
     <span className="flex items-baseline justify-between gap-3">
-      <span className="text-nota font-medium text-hueso">{label}</span>
+      <span className="flex min-w-0 items-center gap-2 text-nota font-medium text-hueso">{label}{detectado ? <ChipDetectado /> : null}</span>
       <RequirementTag required={required} />
     </span>
   );
   return (
-    <Tag id={`campo-${field}`} data-campo={field} data-error={error ? "true" : undefined} className="min-w-0 scroll-mt-28 scroll-mb-40">
+    <Tag id={`campo-${field}`} data-campo={field} data-error={error ? "true" : undefined} data-detectado={detectado ? "true" : undefined}
+      className={cn("min-w-0 scroll-mt-28 scroll-mb-40", detectado && "-mx-3 rounded-[0.875rem] border border-acento/30 px-3 py-3")}>
       {as === "fieldset" ? <legend className="mb-2 w-full">{heading}</legend> : labelFor ? <label htmlFor={labelFor} className="mb-2 block">{heading}</label> : <div className="mb-2">{heading}</div>}
       {children}
+      {detectado?.fragmento ? <p className="mt-1.5 text-meta text-tabaco">Leído de «{detectado.fragmento}». Cámbialo si no es así.</p> : null}
       {(error || help || counter) ? (
         <div className="mt-1.5 flex items-start justify-between gap-3">
           <div className="min-w-0">

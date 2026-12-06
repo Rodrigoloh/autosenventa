@@ -41,7 +41,11 @@ const draftSchema = z.object({
  * Guardado automático del asistente: datos básicos (con `last_step`, `brand_text`, `model_text`) y luego la ficha
  * con `save_listing_rich`. No redirige: el asistente muestra «Guardado hace N s» o el error.
  */
-export async function autosavePublishDraftAction(listingId: string, input: PublishDraft, lastStep: number): Promise<AutosaveResult> {
+/**
+ * `captureMeta`: JSON de `capture_meta` (BR-30). TODO(BR-30): el esquema de esta rama todavía no lo conoce y lo
+ * descarta; con backend/br-30 integrada se valida (máximo 8 KB) y se guarda en `listings.capture_meta`.
+ */
+export async function autosavePublishDraftAction(listingId: string, input: PublishDraft, lastStep: number, captureMeta?: string): Promise<AutosaveResult> {
   const viewer = await requireUser();
   if (!z.uuid().safeParse(listingId).success) return { ok: false, code: "invalid", message: "El anuncio no es válido." };
   const shape = draftSchema.safeParse(input);
@@ -49,7 +53,8 @@ export async function autosavePublishDraftAction(listingId: string, input: Publi
   const draft = shape.data as PublishDraft;
 
   const step = Number.isInteger(lastStep) && lastStep >= 1 && lastStep <= 7 ? lastStep : undefined;
-  const parsed = listingDraftSchema.safeParse({ ...listingFormValues(draft), last_step: step === undefined ? "" : String(step) });
+  const meta = typeof captureMeta === "string" && captureMeta.length <= 8192 ? { capture_meta: captureMeta } : {};
+  const parsed = listingDraftSchema.safeParse({ ...listingFormValues(draft), last_step: step === undefined ? "" : String(step), ...meta });
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
     for (const issue of parsed.error.issues) {

@@ -1,10 +1,12 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { PendingListingPhotoUpload } from "@/lib/listing-media";
+import type { ResultadoLectura } from "@/lib/captura/a-br28";
+import type { Detectados } from "./detectado";
 import type { evaluatePublishDraft, PublishDraft, WizardIssue, StepId } from "@/lib/br28-draft";
 
 export type TaxonomyItem = { id: number; name: string };
 export type ModelItem = TaxonomyItem & { brand_id: number };
-export type WizardPhoto = { id: string; url: string | null; width: number; height: number; isCover: boolean; deletionPending: boolean };
+export type WizardPhoto = { id: string; url: string | null; width: number; height: number; isCover: boolean; deletionPending: boolean; shot?: string | null };
 
 /** Lo que la página del servidor entrega al asistente. */
 export type WizardData = {
@@ -45,4 +47,8 @@ export type WizardContext = WizardData & {
   submit: () => void;
   submitting: boolean;
   submitError: { message: string; codes?: string[] } | null;
+  /** Campos llenados por «Leer» que el vendedor no ha editado. */
+  detectados: Detectados;
+  /** Vuelca una lectura en los campos vacíos y los marca como DETECTADO. */
+  aplicarLectura: (resultado: ResultadoLectura) => void;
 };

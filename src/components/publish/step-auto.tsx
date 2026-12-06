@@ -8,6 +8,7 @@ import { MEXICAN_STATES } from "@/lib/mexican-states";
 import { cn } from "@/lib/utils";
 import { BottomSheet, control, FieldShell, NumberField, Segmented, SegmentedField, SelectField, TextField } from "./fields";
 import type { TaxonomyItem, WizardContext } from "./types";
+import { PegaDescripcion } from "./pega-descripcion";
 
 const fold = (value: string) => value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 const asOptions = (values: readonly string[]) => values.map((value) => [value, value] as const);
@@ -91,6 +92,7 @@ export function StepAuto({ ctx }: { ctx: WizardContext }) {
 
   return (
     <div className="space-y-7">
+      <PegaDescripcion ctx={ctx} />
       <section className="space-y-5" aria-label="Identificación">
         <PickerButton field="brand" label="Marca" value={brand?.name ?? draft.customBrand} placeholder="Elige la marca" onOpen={() => setSheet("brand")} error={errorFor("brand")} />
         <PickerButton field="model" label="Modelo" value={model?.name ?? draft.customModel} placeholder={brand || draft.customBrand ? "Elige el modelo" : "Primero elige la marca"}
