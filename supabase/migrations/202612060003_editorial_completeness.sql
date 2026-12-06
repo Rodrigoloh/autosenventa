@@ -1,3 +1,5 @@
+begin;
+set local lock_timeout = '5s';
 create or replace view editorial_private.scores as
 select l.id,l.published_at,(q.value->>'score')::numeric as score from public.listings l
 cross join listing_quality_private.settings cfg
@@ -106,3 +108,4 @@ returns jsonb language sql stable security definer set search_path = '' as $$
   )
   from pagination cross join options
 $$;
+commit;

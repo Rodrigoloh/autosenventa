@@ -1,3 +1,5 @@
+begin;
+set local lock_timeout = '5s';
 create schema profile_private;
 revoke all on schema profile_private from public, anon, authenticated;
 
@@ -157,3 +159,4 @@ grant execute on function public.get_my_profile_details(),public.update_my_profi
   public.moderate_profile_field(text,text,boolean,text) to authenticated;
 grant execute on function public.get_visible_profile_media(text,text),public.get_profile_media_version(uuid,text),
   public.replace_profile_media_version(uuid,text,uuid,uuid),public.consume_profile_upload(uuid) to service_role;
+commit;

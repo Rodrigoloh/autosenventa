@@ -1,3 +1,5 @@
+begin;
+set local lock_timeout = '5s';
 -- Admin-only seller application queue and the staff projection of BR-25 fields.
 create or replace function public.list_seller_applications(target_status text default 'pending',target_offset integer default 0)
 returns jsonb language plpgsql stable security definer set search_path='' as $$
@@ -174,3 +176,4 @@ end $$;
 
 revoke all on function public.list_profile_moderation(text,integer),public.get_seller_invite_stats() from public,anon,authenticated;
 grant execute on function public.list_profile_moderation(text,integer),public.get_seller_invite_stats() to authenticated;
+commit;
