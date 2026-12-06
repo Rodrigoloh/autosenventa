@@ -1,0 +1,135 @@
+[
+  {
+    "texto": "VENDO VW GOLF GTI 2017 \n85,000 km, estándar 6 velocidades, motor 2.0 turbo\nColor blanco, interior de piel negra\nFactura original, único dueño, tenencias pagadas 2026, placas de Nuevo León\nServicios de agencia con facturas, último servicio en marzo 2026 a los 82 mil km\nRines BBS y escape Milltek, todo lo demás original\nDetalle en la defensa trasera (rayón)\n$385,000 a tratar\nUbicado en San Pedro\nInformes al 81 1234 5678",
+    "esperado": {
+      "km": 85000,
+      "unidad": "km",
+      "precio": 385000,
+      "marca": "Volkswagen",
+      "modelo": "Golf",
+      "version": "GTI",
+      "anio": 2017,
+      "transmision": "manual",
+      "velocidades": 6,
+      "litros": 2,
+      "aspiracion": "turbo",
+      "colorInt": "Negro, piel",
+      "colorExt": "Blanco",
+      "factura": "original",
+      "emplacado": "Nuevo León",
+      "tenencias": "si",
+      "ciudad": "San Pedro Garza García",
+      "estado": "Nuevo León"
+    },
+    "problemas": true,
+    "mods": true,
+    "servicios": 1
+  },
+  {
+    "texto": "Mazda Miata 1994 convertible\nMarca 120 mil millas\nAutomático\nColor rojo\nImportado legalizado, pedimento\nSin detalles, todo funciona\nPrecio 140 mil\nMonterrey NL",
+    "esperado": {
+      "km": 120000,
+      "unidad": "millas",
+      "precio": 140000,
+      "marca": "Mazda",
+      "modelo": "MX-5",
+      "anio": 1994,
+      "transmision": "automatica",
+      "carroceria": "Convertible",
+      "colorExt": "Rojo",
+      "origen": "importado_legalizado",
+      "ciudad": "Monterrey",
+      "estado": "Nuevo León"
+    },
+    "problemas": false,
+    "mods": null,
+    "servicios": 0
+  },
+  {
+    "texto": "🔥🔥 Remato BMW 325i 2008 🔥🔥\nKilometraje: 140,000\nAutomatica tiptronic, 6 cil en línea\nPiel beige, quemacocos\nCarta factura, placas del edomex\nDebe tenencias 2025 y 2026\nNecesita cambio de bujes y tiene un testigo de airbag\n350k\nZona Toluca/Metepec\nNo cambios, no curiosos",
+    "esperado": {
+      "km": 140000,
+      "unidad": "km",
+      "precio": 350000,
+      "marca": "BMW",
+      "modelo": "Serie 3",
+      "version": "325i",
+      "anio": 2008,
+      "transmision": "automatica",
+      "cilindros": 6,
+      "config": "L",
+      "colorInt": "Beige, piel",
+      "factura": "carta_factura",
+      "emplacado": "Estado de México",
+      "tenencias": "no",
+      "ciudad": "Toluca",
+      "estado": "Estado de México"
+    },
+    "problemas": true,
+    "mods": null,
+    "servicios": 0
+  },
+  {
+    "texto": "Porsche 911 Carrera 4S 2012 (991)\n32,000 km PDK\nGris grafito metalico, interior negro piel\nServicio de agencia en enero 2026 con comprobantes\nFrenos nuevos\n$1.65 millones\nCDMX",
+    "esperado": {
+      "km": 32000,
+      "unidad": "km",
+      "precio": 1650000,
+      "marca": "Porsche",
+      "modelo": "911",
+      "version": "Carrera 4S",
+      "anio": 2012,
+      "transmision": "automatica",
+      "colorInt": "Negro, piel",
+      "colorExt": "Gris grafito metálico",
+      "ciudad": "Ciudad de México",
+      "estado": "Ciudad de México"
+    },
+    "problemas": null,
+    "mods": null,
+    "servicios": 2
+  },
+  {
+    "texto": "Vendo vocho 1992 modelo sedan, motor 1600 ajustado, 4 velocidades, rines originales, color azul, nacional, al corriente en tenencias, Guadalajara, $95,000",
+    "esperado": {
+      "precio": 95000,
+      "marca": "Volkswagen",
+      "modelo": "Sedán",
+      "anio": 1992,
+      "velocidades": 4,
+      "litros": 1.6,
+      "colorExt": "Azul",
+      "origen": "nacional",
+      "tenencias": "si",
+      "ciudad": "Guadalajara",
+      "estado": "Jalisco"
+    },
+    "problemas": null,
+    "mods": null,
+    "servicios": 0
+  },
+  {
+    "texto": "Ford Mustang GT 2016 5.0 V8, 45k km, manual, coupe, negro, refacturado (factura de aseguradora), suspensión rebajada eibach y escape borla. Lo dejo en 520 mil. Saltillo, Coahuila. 8441234567",
+    "esperado": {
+      "km": 45000,
+      "unidad": "km",
+      "precio": 520000,
+      "marca": "Ford",
+      "modelo": "Mustang",
+      "version": "GT",
+      "anio": 2016,
+      "transmision": "manual",
+      "carroceria": "Coupé",
+      "cilindros": 8,
+      "config": "V",
+      "litros": 5,
+      "colorExt": "Negro",
+      "factura": "refactura",
+      "ciudad": "Saltillo",
+      "estado": "Coahuila"
+    },
+    "problemas": null,
+    "mods": true,
+    "servicios": 0
+  }
+]
