@@ -9,3 +9,6 @@
 - Reportes de menos de 15 líneas: qué hiciste, el hash, qué falló y qué sigue. Sin repetir el contrato completo.
 - Al terminar cualquier prueba, ejecutar siempre supabase stop sobre la pila local utilizada.
 - Supabase CLI fija: devDependency supabase@2.112.0. Usar npm run supabase -- <comando>. Evitar npx sin versión: 3.5.0 falla en la migración INEGI antigua.
+
+- Todos los comandos CLI del proyecto pasan por npm run supabase -- <comando> o npm run test:sql; scripts/supabase.mjs fija SUPABASE_PROFILE=supabase sin modificar ~/.supabase/profile (auto-traders-new).
+- Con Supabase CLI 2.112.0, 202612040005_inegi_municipality_centroids.sql requiere BEGIN/COMMIT explícitos por LOCK TABLE. Conservarlos también en el generador. No reaplicar en staging: ya está registrada.

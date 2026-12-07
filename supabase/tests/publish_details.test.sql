@@ -32,4 +32,19 @@ update public.listing_media set shot=case sort_order when 0 then 'trasera34'::pu
 select is((select (x->>'earned')::int from jsonb_array_elements(listing_quality_private.completeness('e2810000-0000-4000-8000-000000000001')->'breakdown') x where x->>'key'='extraShots'),2,'both extras earn two');
 update public.listing_media set shot=null where listing_id='e2810000-0000-4000-8000-000000000001' and shot='cajuela';
 select is((select (x->>'earned')::int from jsonb_array_elements(listing_quality_private.completeness('e2810000-0000-4000-8000-000000000001')->'breakdown') x where x->>'key'='extraShots'),0,'one extra earns zero');
+set constraints all deferred;
+set local role authenticated;
+create temporary table rich_payload as select jsonb_build_object(
+ 'listing_ownership_details','[]'::jsonb,'listing_documentation',(select jsonb_agg(to_jsonb(d)) from public.listing_documentation d where listing_id='e2810000-0000-4000-8000-000000000001'),
+ 'listing_equipment',jsonb_build_array(jsonb_build_object('name',repeat('L',60),'sort_order',0)),
+ 'listing_modifications','[]'::jsonb,'listing_flaws','[]'::jsonb,'listing_service_records','[]'::jsonb,
+ 'listing_included_items','[]'::jsonb,'listing_videos','[]'::jsonb,'insurance_coverage','amplia') payload;
+select lives_ok($$select public.save_listing_rich('e2810000-0000-4000-8000-000000000001',payload) from rich_payload$$,'old normalized equipment saves through rich RPC');
+select is((select insurance_coverage from public.listings where id='e2810000-0000-4000-8000-000000000001'),'amplia','rich RPC persists coverage');
+select public.save_listing_rich('e2810000-0000-4000-8000-000000000001',payload-'insurance_coverage') from rich_payload;
+select is((select insurance_coverage from public.listings where id='e2810000-0000-4000-8000-000000000001'),'amplia','omitted coverage preserved while insured');
+select public.save_listing_rich('e2810000-0000-4000-8000-000000000001',jsonb_set(payload-'insurance_coverage','{listing_documentation,0,insurance_current}','"no"')) from rich_payload;
+select is((select insurance_coverage from public.listings where id='e2810000-0000-4000-8000-000000000001'),null::text,'coverage cleared when insurance ends');
+select throws_ok($$select public.save_listing_rich('e2810000-0000-4000-8000-000000000001',jsonb_set(payload,'{listing_equipment}',jsonb_build_array(jsonb_build_object('name',repeat('N',61))))) from rich_payload$$,'P0001','Invalid equipment','new long equipment rejected by rich RPC');
+reset role;
 select * from finish();rollback;

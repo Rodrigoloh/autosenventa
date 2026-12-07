@@ -134,9 +134,10 @@ export async function saveListingAction(
     return { status: "error", message: "Revisa la categoría, marca y modelo.", fieldErrors };
   }
 
+  const { capture_meta, ...listingValues } = parsed.data;
   const { data: updated, error } = await supabase
     .from("listings")
-    .update(parsed.data)
+    .update(listingValues)
     .eq("id", listingId)
     .eq("owner_id", viewer.id)
     .in("status", [...EDITABLE_LISTING_STATUSES])
@@ -144,6 +145,12 @@ export async function saveListingAction(
 
   if (error || updated?.length !== 1) {
     return { status: "error", message: "No pudimos guardar. El anuncio pudo cambiar de estado; recarga e inténtalo de nuevo." };
+  }
+
+  if (capture_meta !== undefined) {
+    const { error: metaError } = await supabase.from("listing_capture_meta")
+      .upsert({ listing_id: listingId, capture_meta });
+    if (metaError) return { status: "error", message: "No pudimos guardar los metadatos de captura. Inténtalo de nuevo." };
   }
 
   revalidatePath("/cuenta");
