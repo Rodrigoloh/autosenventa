@@ -7,3 +7,5 @@
 - Fallas: si una prueba falla dos veces por la misma causa, detente y repórtalo en lugar de seguir intentando.
 - Una tarea por ronda: termina, haz push y reporta antes de empezar la siguiente.
 - Reportes de menos de 15 líneas: qué hiciste, el hash, qué falló y qué sigue. Sin repetir el contrato completo.
+- Al terminar cualquier prueba, ejecutar siempre supabase stop sobre la pila local utilizada.
+- Supabase CLI fija: devDependency supabase@2.112.0. Usar npm run supabase -- <comando>. Evitar npx sin versión: 3.5.0 falla en la migración INEGI antigua.
