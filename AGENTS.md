@@ -8,3 +8,4 @@
 - Una tarea por ronda: termina, haz push y reporta antes de empezar la siguiente.
 - Reportes de menos de 15 líneas: qué hiciste, el hash, qué falló y qué sigue. Sin repetir el contrato completo.
 - Al terminar cualquier prueba, ejecutar siempre supabase stop sobre la pila local utilizada.
+- Supabase CLI fija: devDependency supabase@2.112.0. Usar npm run supabase -- <comando> y npm run test:sql. Evitar npx sin versión: 3.5.0 cambia la ejecución transaccional y falla en la migración INEGI antigua.
