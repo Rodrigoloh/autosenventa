@@ -161,6 +161,10 @@ site_url = "http://127.0.0.1:3000"
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
 additional_redirect_urls = [
+  "http://localhost:3000/auth/callback",
+  "http://localhost:3000/auth/callback?next=/cuenta",
+  "http://localhost:3000/auth/callback?next=/actualizar-password",
+  "http://localhost:3000/auth/confirm?next=/cuenta/nueva-contrasena",
   "http://127.0.0.1:3000/auth/callback",
   "http://localhost:3217/auth/callback",
   "http://localhost:3217/auth/callback?next=/cuenta",

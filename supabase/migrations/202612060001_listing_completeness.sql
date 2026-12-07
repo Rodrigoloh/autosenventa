@@ -1,3 +1,5 @@
+begin;
+set local lock_timeout = '5s';
 -- BR-28: declared facts, one server score and private service receipts.
 create schema listing_quality_private;
 revoke all on schema listing_quality_private from public,anon,authenticated;
@@ -187,3 +189,4 @@ end $$;
 create trigger quality_lock_flaws before insert or update or delete on public.listing_flaws for each row execute function listing_quality_private.lock_parent();
 create trigger quality_lock_modifications before insert or update or delete on public.listing_modifications for each row execute function listing_quality_private.lock_parent();
 create trigger quality_lock_services before insert or update or delete on public.listing_service_records for each row execute function listing_quality_private.lock_parent();
+commit;

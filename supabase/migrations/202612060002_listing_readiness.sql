@@ -1,3 +1,5 @@
+begin;
+set local lock_timeout = '5s';
 create or replace function public.evaluate_listing_submission_readiness(
   target_listing_id uuid,
   attest_owner_authorized boolean,
@@ -99,3 +101,4 @@ begin
 end $$;
 revoke all on function public.save_listing_rich(uuid,jsonb) from public,anon;
 grant execute on function public.save_listing_rich(uuid,jsonb) to authenticated;
+commit;

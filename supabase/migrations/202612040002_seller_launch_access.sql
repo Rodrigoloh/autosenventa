@@ -1,3 +1,5 @@
+begin;
+set local lock_timeout = '5s';
 create extension if not exists pgcrypto with schema extensions;
 
 create schema seller_access_private;
@@ -398,3 +400,4 @@ grant execute on function public.get_founding_seller(text) to anon, authenticate
 
 revoke all on function public.get_weekly_queue(uuid[]) from public,anon,authenticated;
 grant execute on function public.get_weekly_queue(uuid[]) to authenticated;
+commit;

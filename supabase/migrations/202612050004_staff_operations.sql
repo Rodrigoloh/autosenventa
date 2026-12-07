@@ -1,3 +1,5 @@
+begin;
+set local lock_timeout = '5s';
 create schema staff_ops_private;
 revoke all on schema staff_ops_private from public, anon, authenticated;
 grant usage on schema staff_ops_private to authenticated;
@@ -219,3 +221,4 @@ revoke all on function public.get_staff_dashboard(),public.list_users_with_roles
 grant execute on function public.get_staff_dashboard(),public.list_users_with_roles(text,integer),
   public.set_user_role(uuid,public.app_role,text),public.get_seller_program_settings(),
   public.update_seller_program_settings(boolean,integer,integer,integer) to authenticated;
+commit;

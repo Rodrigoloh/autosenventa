@@ -1,3 +1,5 @@
+begin;
+set local lock_timeout = '5s';
 create function public.get_listing_readiness(target_listing_id uuid,target_attestations boolean default false) returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 declare l public.listings; codes text[]; items jsonb; extra jsonb; steps jsonb; photos integer; story_length integer;
@@ -59,3 +61,4 @@ language sql stable security definer set search_path='' as $$
 $$;
 revoke all on function public.get_listing_completeness_weights() from public;
 grant execute on function public.get_listing_completeness_weights() to authenticated;
+commit;
