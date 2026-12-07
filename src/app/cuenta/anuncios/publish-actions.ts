@@ -35,6 +35,8 @@ const draftSchema = z.object({
   originality: z.string().max(30), equipment: z.array(z.string().trim().min(1).max(EQUIPO_MAX_LARGO)).max(EQUIPO_MAX),
   videos: z.array(z.object({ id: z.string().max(64), type: z.string().max(30), url: z.string().max(500) })).max(3),
   documentType: z.string().max(40), origin: z.string().max(40), plates: z.string().max(60), taxes: z.string().max(20), keys: z.string().max(3), vin: z.string().max(30),
+  // Verificación, tarjeta de circulación y seguro: sin declararlos zod los descartaba y se guardaban como «unknown».
+  verification: z.string().max(10), circulationCard: z.string().max(10), insurance: z.string().max(10),
   attestations: z.record(z.string(), z.boolean()),
 });
 
