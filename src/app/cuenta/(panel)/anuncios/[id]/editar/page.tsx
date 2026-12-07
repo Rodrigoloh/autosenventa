@@ -17,7 +17,7 @@ import type { ListingStatus } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
-const listingFields = "id,brand_text,model_text,has_known_issues,has_modifications,category_id,brand_id,model_id,variant,year,city,state_region,price_mxn,mileage_km,exterior_color,interior_color,body_style,transmission,drivetrain,fuel_type,engine,owner_description,ownership_history,maintenance_history,modifications,known_issues,sale_reason,status";
+const listingFields = "id,seat_material,insurance_coverage,brand_text,model_text,has_known_issues,has_modifications,category_id,brand_id,model_id,variant,year,city,state_region,price_mxn,mileage_km,exterior_color,interior_color,body_style,transmission,drivetrain,fuel_type,engine,owner_description,ownership_history,maintenance_history,modifications,known_issues,sale_reason,status";
 
 export default async function EditListingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ rich?: string }> }) {
   const viewer = await requireUser();
