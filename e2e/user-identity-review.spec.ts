@@ -42,7 +42,8 @@ test("cuenta legacy completa identidad y expone un perfil público mínimo", asy
   try {
     await login(page, legacy.email, legacy.password, /\/cuenta$/);
     await expect(page.getByRole("link", { name: "Ingresar" })).toHaveCount(0);
-    await expect(page.locator("dd").getByText("Usuario sin username", { exact: true })).toBeVisible();
+    // Mi cuenta (7bb66c9): sin username se invita a elegirlo en lugar de mostrar «Usuario sin username».
+    await expect(page.getByText("Elige tu nombre de usuario para tener perfil público.", { exact: true })).toBeVisible();
     await expect(page.getByText(legacy.email, { exact: true })).toBeVisible();
     const menuButton = page.getByRole("button", { name: /Menú de usuario/ });
     await expect(menuButton).toHaveAttribute("aria-haspopup", "menu");
@@ -66,7 +67,8 @@ test("cuenta legacy completa identidad y expone un perfil público mínimo", asy
     await page.getByLabel("Username").blur();
     await expect(page.getByText("Username disponible.", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Establecer username" }).click();
-    await expect(page.locator("dd").getByText(`@${username}`, { exact: true })).toBeVisible();
+    // Con username, Mi cuenta muestra el perfil: el título es @username.
+    await expect(page.getByRole("heading", { level: 1, name: `@${username}` })).toBeVisible();
     expect((await admin.from("profiles").select("username").eq("id", legacy.id).single()).data?.username).toBe(username);
     await page.goto(`/u/${username}`);
     await expect(page.getByRole("heading", { name: `@${username}` })).toBeVisible();

@@ -53,11 +53,13 @@ test.describe("Auth real mediante navegador y Mailpit", () => {
     await context.addCookies(browserCookies);
     await page.goto(await mailpitLinkFor(email, { type: "signup" }));
     await expect(page).toHaveURL(`${e2eEnv.appUrl}/cuenta`);
-    await expect(page.getByRole("heading", { name: /^Hola/ })).toBeVisible();
+    // Mi cuenta (7bb66c9): con username el título es el perfil (@username); los datos privados siempre están.
+    await expect(page.getByRole("heading", { level: 1, name: /^@/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Datos privados" })).toBeVisible();
 
     const html = await page.content();
     expect(html).not.toContain(userId);
-    await expect(page.getByRole("main").locator("dd").getByText(`@${username}`, { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: `@${username}` })).toBeVisible();
 
     await page.goto("/auth/callback?next=https://evil.example/steal");
     await expect(page).toHaveURL(`${e2eEnv.appUrl}/cuenta`, { timeout: 60_000 });

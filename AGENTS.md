@@ -9,3 +9,4 @@
 - Reportes de menos de 15 líneas: qué hiciste, el hash, qué falló y qué sigue. Sin repetir el contrato completo.
 - Al terminar cualquier prueba, ejecutar siempre supabase stop sobre la pila local utilizada.
 - Supabase CLI fija: devDependency supabase@2.112.0. Usar npm run supabase -- <comando>. Evitar npx sin versión: 3.5.0 falla en la migración INEGI antigua.
+- E2E locales: arrancar la pila con SUPABASE_AUTH_SITE_URL=http://localhost:3217 (el puerto de E2E_APP_URL) para que los correos con {{ .SiteURL }} apunten a la app de pruebas; config.toml conserva 127.0.0.1:3000 para desarrollo. Si ~/.supabase/profile tiene un valor de otra versión de la CLI, usar SUPABASE_PROFILE=supabase.
