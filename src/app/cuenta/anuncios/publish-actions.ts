@@ -42,7 +42,7 @@ const draftSchema = z.object({
  * Guardado automático del asistente: datos básicos (con `last_step`, `brand_text`, `model_text`) y luego la ficha
  * con `save_listing_rich`. No redirige: el asistente muestra «Guardado hace N s» o el error.
  */
-/** `captureMeta`: JSON de `listings.capture_meta` (BR-30); el esquema lo valida (máximo 8 KB). Sin él se conserva el anterior. */
+/** `captureMeta`: JSON para `listing_capture_meta.capture_meta` (BR-30); el esquema lo valida (máximo 8 KB). Sin él se conserva el anterior. */
 export async function autosavePublishDraftAction(listingId: string, input: PublishDraft, lastStep: number, captureMeta?: string): Promise<AutosaveResult> {
   const viewer = await requireUser();
   if (!z.uuid().safeParse(listingId).success) return { ok: false, code: "invalid", message: "El anuncio no es válido." };
@@ -70,9 +70,10 @@ export async function autosavePublishDraftAction(listingId: string, input: Publi
   }
 
   // Sin respuesta Sí/No no se toca el texto legado: BR-28 no lo interpreta y no debe perderse.
-  // La cobertura exige seguro vigente al confirmar: se escribe después de save_listing_rich. Limpiarla va primero.
-  const { known_issues: knownIssues, modifications, insurance_coverage: coverage, ...rest } = parsed.data;
-  const values = { ...rest, ...(coverage ? {} : { insurance_coverage: null }), ...(draft.hasIssues === null ? {} : { known_issues: knownIssues }), ...(draft.hasMods === null ? {} : { modifications }) };
+  // La cobertura va en save_listing_rich, en la misma transacción que la documentación (BR-31).
+  // capture_meta vive en listing_capture_meta (BR-30), no en listings.
+  const { known_issues: knownIssues, modifications, insurance_coverage: coverage, capture_meta: captureMetaValue, ...rest } = parsed.data;
+  const values = { ...rest, ...(draft.hasIssues === null ? {} : { known_issues: knownIssues }), ...(draft.hasMods === null ? {} : { modifications }) };
   // Marca y modelo escritos a mano van en brand_text / model_text; los ids de catálogo deben estar relacionados.
   if (values.brand_id !== null) {
     const { data } = await supabase.from("brands").select("id").eq("id", values.brand_id).eq("active", true).maybeSingle();
@@ -101,11 +102,11 @@ export async function autosavePublishDraftAction(listingId: string, input: Publi
     includedItems: included.data ?? [],
     photoIds: new Set((media.data ?? []).map((row) => String(row.id))),
   });
-  const rich = await supabase.rpc("save_listing_rich", { target_listing_id: listingId, payload });
+  const rich = await supabase.rpc("save_listing_rich", { target_listing_id: listingId, payload: { ...payload, insurance_coverage: coverage ?? null } });
   if (rich.error) return { ok: false, code: "unknown", message: "Guardamos los datos del auto, pero no el resto de la ficha. Lo intentaremos de nuevo." };
-  if (coverage) {
-    const { error: coverageError } = await supabase.from("listings").update({ insurance_coverage: coverage }).eq("id", listingId).eq("owner_id", viewer.id);
-    if (coverageError) return { ok: false, code: "unknown", message: "No pudimos guardar la cobertura del seguro.", fieldErrors: { insuranceCoverage: "Revisa que el seguro esté vigente." } };
+  if (captureMetaValue !== undefined) {
+    const { error: metaError } = await supabase.from("listing_capture_meta").upsert({ listing_id: listingId, capture_meta: captureMetaValue });
+    if (metaError) return { ok: false, code: "unknown", message: "Guardamos tu anuncio, pero no los datos de captura. Lo intentaremos de nuevo." };
   }
 
   // Sin revalidar /editar: el asistente ya tiene el estado y recargarlo en cada guardado sería costoso.

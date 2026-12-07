@@ -12,7 +12,7 @@ export type ListingPhotoShot = Toma;
 export type PhotoLayoutEntry = { id: string; shot: ListingPhotoShot | null };
 export type PhotoLayoutInput = { listingId: string; photos: PhotoLayoutEntry[]; coverId: string };
 
-/** `listings.capture_meta`. El servidor exige exactamente estas cinco claves y un máximo de 8 KB. */
+/** `listing_capture_meta.capture_meta`. El servidor exige exactamente estas cinco claves y un máximo de 8 KB. */
 export type CaptureMeta = {
   lector_version: string;
   campos_detectados: Record<string, string | number | boolean>;
