@@ -35,7 +35,7 @@ function facts(listing: PublicListingSummary) {
  * Usar las flechas o las rayitas detiene el avance automático: ese es el mecanismo de pausa.
  * También se pausa fuera de pantalla y con la pestaña oculta.
  */
-export function HeroRotator({ weekly, premium }: { weekly: PublicListingSummary | null; premium: PublicListingSummary[] }) {
+export function HeroRotator({ weekly, premium, badge = "Destacado" }: { weekly: PublicListingSummary | null; premium: PublicListingSummary[]; /** Badge de los que no son Auto de la semana. */ badge?: "Destacado" | null }) {
   const slides = [...(weekly ? [{ listing: weekly, weekly: true }] : []), ...premium.map((listing) => ({ listing, weekly: false }))];
   const [active, setActive] = useState(0);
   const [stopped, setStopped] = useState(false);
@@ -105,7 +105,7 @@ export function HeroRotator({ weekly, premium }: { weekly: PublicListingSummary 
                 <div className={cn("pointer-events-none absolute bottom-[calc(4.75rem+1.75rem)] left-7", mosaic(listing) ? "max-w-[calc(66%-3.5rem)]" : "max-w-[calc(100%-3.5rem)]")}>
                   {isWeekly
                     ? <p className="badge [--punto:var(--color-acento)]">Auto de la semana</p>
-                    : <p className="badge">Destacado</p>}
+                    : badge ? <p className="badge">{badge}</p> : null}
                   {listing.brandName ? <p className="mt-3 text-guia text-acento">{listing.brandName}</p> : null}
                   <h2 className="titulo text-[clamp(3.5rem,5vw,4.5rem)] leading-[0.95] font-light tracking-[-0.05em] text-balance text-hueso">
                     {model}{listing.year ? <span className="acento-serif ml-3 text-[0.5em] tracking-normal text-arena">{listing.year}</span> : null}

@@ -53,7 +53,7 @@ export function StepReview({ ctx, missingByStep }: { ctx: WizardContext; missing
           })}
         </ol>
         {profileMissing.length ? (
-          <p className="mt-3 text-nota text-peligro">{profileMissing[0].message} <Link href="/cuenta/perfil" className="underline underline-offset-4">Ir a mi perfil</Link></p>
+          <p className="mt-3 text-nota text-peligro">{profileMissing[0].message} <Link href="/cuenta?editar=1" className="underline underline-offset-4">Ir a mi perfil</Link></p>
         ) : null}
       </section>
 

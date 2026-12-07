@@ -1,22 +1,6 @@
-import type { Metadata } from "next";
-import { ProfileEditor } from "@/components/profile/profile-editor";
-import { notFound } from "next/navigation";
-import { requireUser } from "@/lib/auth";
-import { siteConfig } from "@/lib/site-config";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Perfil público", robots: { index: false, follow: false } };
-
-export default async function ProfileEditPage() {
-  if (!siteConfig.features.profileEditing) notFound();
-  const viewer = await requireUser();
-  return (
-    <>
-      <p className="antetitulo text-acento">Cuenta</p>
-      <h1 className="mt-3 text-4xl titulo">Perfil público</h1>
-      <p className="mt-4 mb-8 text-arena">Lo que ven los compradores en tu página de vendedor.</p>
-      {viewer.username
-        ? <ProfileEditor username={viewer.username} />
-        : <p className="border-y py-6 text-arena">Primero elige tu nombre de usuario en Mi cuenta.</p>}
-    </>
-  );
+/** La edición del perfil (BR-25) vive en Mi cuenta, junto a la vista del perfil. */
+export default function ProfileEditPage() {
+  redirect("/cuenta?editar=1");
 }

@@ -72,7 +72,7 @@ export function toPublicProfile(base: BaseProfile, published: number, mock = fal
 
 /** Acciones del dueño (BR-25). La interfaz es la del contrato propuesto; hoy solo existe la versión simulada. */
 export type ProfileImageKind = "avatar" | "cover";
-export type ProfileActionError = "AUTH_REQUIRED" | "INVALID" | "TOO_LARGE" | "RATE_LIMITED" | "UNKNOWN";
+export type ProfileActionError = "AUTH_REQUIRED" | "FORBIDDEN" | "INVALID" | "NOT_FOUND" | "TOO_LARGE" | "IMAGE_TOO_SMALL" | "RATE_LIMITED" | "CONFLICT" | "UNKNOWN";
 export type ProfileActionResult = { ok: true } | { ok: false; error: ProfileActionError };
 export type ProfileFields = { bio: string; cityId: string | null; instagram: string };
 
