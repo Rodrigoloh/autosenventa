@@ -57,6 +57,8 @@ export type PartCard = { id: string; category: PartCategory; description: string
 export type VideoLink = { id: string; type: string; url: string };
 
 export type PublishDraft = {
+  seatMaterial?: string | null;
+  insuranceCoverage?: string | null;
   brandId: number | null;
   modelId: number | null;
   /** «Usar "X"»: marca o modelo que no está en el catálogo. Se revisa antes de publicar. */
@@ -236,7 +238,8 @@ export const DEFAULT_RECOMMENDED_WEIGHTS = {
   "engine": 5,
   "drivetrain": 3,
   "colors": 3,
-  "photos": 10,
+  "photos": 8,
+  "extraShots": 2,
   "video": 4,
   "defects": 3,
   "modifications": 3
@@ -280,6 +283,7 @@ export function draftCompleteness(draft: PublishDraft, context: EvaluationContex
     component("drivetrain", "Tracción", weights.drivetrain, Math.floor(weights.drivetrain * (filled(draft.drivetrain) ? 5 : 0) / 5), "Elige la tracción."),
     component("colors", "Colores", weights.colors, Math.floor(weights.colors * ((filled(draft.exteriorColor) ? 3 : 0) + (filled(draft.interiorColor) ? 2 : 0)) / 5), "Agrega los colores."),
     component("photos", "Tomas clave", weights.photos, ["frente","perfil","trasera","interior","tablero","motor"].every(k=>context.shots?.includes(k)) ? weights.photos : 0, "Etiqueta las seis tomas clave."),
+    component("extraShots", "Trasera ¾ y cajuela", weights.extraShots, ["trasera34","cajuela"].every(k=>context.shots?.includes(k)) ? weights.extraShots : 0, "Añade trasera ¾ y cajuela."),
     component("video", "Video", weights.video, (draft.videos.some(video => /^https:\/\/(www\.)?(youtube\.com|youtu\.be|vimeo\.com)\//i.test(video.url)) ? weights.video : 0), "Agrega un video."),
     component("defects", "Detalle de problemas", weights.defects, (draft.hasIssues && cardsComplete(draft.flaws) && (draft.flaws.length >= 2 || draft.flaws.some(flaw => flaw.photoId)) ? weights.defects : 0), "Responde y detalla los problemas conocidos."),
     component("modifications", "Detalle de modificaciones", weights.modifications, (draft.hasMods && cardsComplete(draft.mods) ? weights.modifications : 0), "Responde y detalla las modificaciones."),

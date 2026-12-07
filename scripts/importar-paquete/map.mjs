@@ -1,4 +1,4 @@
-const shots = ['frente','perfil','trasera','interior','tablero','motor','llantas','detalle','defecto','otra'];
+const shots = ['trasera34','cajuela','frente','perfil','trasera','interior','tablero','motor','llantas','detalle','defecto','otra'];
 const categories = {Motor:'engine','Suspensión':'suspension','Rines y llantas':'wheels',Frenos:'brakes',Escape:'exhaust','Carrocería':'body',Interior:'interior','Electrónica':'electronics','Tren motriz':'drivetrain',Otro:'other'};
 export function mapPackage(f) {
   if (f.version !== 'drvn-preparador-1' || f.consentimiento?.autorizado !== true) throw Error('Versión o consentimiento inválido.');

@@ -1,0 +1,11 @@
+# BR-31 · Datos del asistente
+
+El borrador acepta seat_material (tela, piel, vinipiel, alcantara, piel_alcantara, otro) e insurance_coverage (amplia, limitada, rc, clasico, plataforma) como campos opcionales de listings. Se leen seleccionando esas columnas y se guardan en el FormData de saveListingAction. Vacío limpia el valor y omitir conserva el anterior. Coverage requiere listing_documentation.insurance_current='yes'. Guardar primero la documentación vigente. Para quitarla, limpiar coverage antes o actualizar ambos en una transacción. La base comprueba la relación al commit.
+
+Se reutilizan listing_ownership_details.known_owner_count y owned_since_year (smallint). Guardar dentro de payload.listing_ownership_details de save_listing_rich. known_owner_count admite 1,2,3,4,nose y conserva 4+,unknown anteriores. owned_since_year acepta 1886 al año actual. No se duplican columnas en listings. Lectura mediante la tabla existente con RLS.
+
+Equipamiento ya está estructurado como listing_equipment(name,sort_order). Se conserva sin backfill ni truncamiento. get_listing_equipment(target_listing_id) devuelve string[]. set_listing_equipment(target_listing_id,items text[]) guarda la lista atómicamente. Ejemplo de RPC: {target_listing_id:id,items:['Aire acondicionado','ABS']}. Máximo 40 strings no vacíos de 60 caracteres. save_listing_rich aplica el mismo límite a listing_equipment:[{name:'ABS',sort_order:0}]. Los datos antiguos más largos se conservan hasta que se edite esa sección.
+
+Fotos añade trasera34 y cajuela a listing_photo_shot. Las RPC de BR-30 aceptan ambas etiquetas. Tomas clave sigue usando frente,perfil,trasera,interior,tablero,motor. Se asignan 8 puntos a las seis tomas y 2 a extraShots cuando ambas extras tienen objetos finalizados. El máximo sigue en 100 y los mínimos en 40. Los pesos se leen con getListingCompletenessWeights. Pasar shots al evaluador puro de BR-28. Los otros campos nuevos son opcionales y no añaden puntos ni bloquean el envío. El desglose mantiene sus componentes existentes.
+
+Migraciones locales en orden: 202612080001_photo_shots.sql y 202612080002_publish_details.sql. La primera confirma el enum antes de usar los valores nuevos en la segunda. Esta ronda depende de BR-30 y queda pendiente de aprobación para staging.

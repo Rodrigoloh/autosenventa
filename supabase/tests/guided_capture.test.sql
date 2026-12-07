@@ -24,6 +24,6 @@ select is(public.get_listing_capture_meta('e2810000-0000-4000-8000-000000000001'
 select set_config('request.jwt.claim.sub','e2800000-0000-4000-8000-000000000001',true);
 select is(public.get_listing_capture_meta('e2810000-0000-4000-8000-000000000001')->>'lector_version','Tst','owner can read');
 select public.set_listing_photo_layout('e2810000-0000-4000-8000-000000000001',jsonb_agg(jsonb_build_object('id',id,'shot',(array['frente','perfil','trasera','interior','tablero','motor'])[sort_order+1]) order by sort_order desc),(array_agg(id order by sort_order desc))[1]) from public.listing_media where listing_id='e2810000-0000-4000-8000-000000000001';
-select is((public.get_listing_completeness('e2810000-0000-4000-8000-000000000001')->>'score')::int,50,'six tagged views add gallery points');
+select is((public.get_listing_completeness('e2810000-0000-4000-8000-000000000001')->>'score')::int,48,'six tagged views add eight gallery points');
 select ok((select is_cover and shot='motor' from public.listing_media where listing_id='e2810000-0000-4000-8000-000000000001' and sort_order=0),'one batch changes order, cover and shot');
 select * from finish();rollback;

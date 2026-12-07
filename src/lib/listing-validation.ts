@@ -17,6 +17,8 @@ const optionalNumber = (schema: z.ZodNumber) => z.string().trim().refine(
 ).transform((value) => value === "" ? null : Number(value)).pipe(schema.nullable());
 
 export const listingDraftSchema = z.object({
+  seat_material: z.union([z.literal(''), z.enum(['tela','piel','vinipiel','alcantara','piel_alcantara','otro'])]).optional().transform(v=>v === '' ? null : v),
+  insurance_coverage: z.union([z.literal(''), z.enum(['amplia','limitada','rc','clasico','plataforma'])]).optional().transform(v=>v === '' ? null : v),
   capture_meta: z.string().optional().transform((value,ctx) => { if (!value) return undefined; try { if (new TextEncoder().encode(value).length <= 8192) return JSON.parse(value); } catch {} ctx.addIssue({code:"custom",message:"Metadatos inválidos (máximo 8 KB)."}); return z.NEVER; }),
   transmission_speeds: z.union([z.literal(""),z.coerce.number().int().min(3).max(10)]).optional().transform(v=>v===""?null:v),
   last_step: z.union([z.literal(""),z.coerce.number().int().min(1).max(7)]).transform(value => value === "" ? undefined : value).optional(),
@@ -62,7 +64,7 @@ export const initialListingActionState: ListingActionState = { status: "idle" };
 
 export function listingDraftFromFormData(formData: FormData) {
   return listingDraftSchema.safeParse(Object.fromEntries(
-    Object.keys(listingDraftSchema.shape).map((key) => [key, formData.get(key) ?? ""]),
+    Object.keys(listingDraftSchema.shape).map((key) => [key, formData.get(key) ?? (["seat_material","insurance_coverage"].includes(key) ? undefined : "")]),
   ));
 }
 
