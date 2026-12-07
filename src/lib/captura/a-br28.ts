@@ -13,7 +13,9 @@ type Taxonomy = { brands: { id: number; name: string }[]; models: { id: number; 
 export type CampoFicha =
   | "brand" | "model" | "variant" | "year" | "mileage" | "price" | "city" | "stateRegion" | "transmission" | "transmissionSpeeds" | "drivetrain"
   | "bodyStyle" | "engine" | "exteriorColor" | "interiorColor" | "documentType" | "origin" | "plates" | "taxes"
-  | "services" | "hasIssues" | "hasMods" | "story";
+  | "services" | "hasIssues" | "hasMods" | "story"
+  // publicar-v2: los llena `lecturaExtra` (src/lib/publicar/lectura-extra.ts).
+  | "knownOwners" | "originality" | "equipment" | "fuelType" | "asientos";
 
 export type Hallazgo = { campo: CampoFicha | null; etiqueta: string; valor: string; fragmento: string | null };
 export type ResultadoLectura = {
@@ -182,5 +184,5 @@ export const CAMPO_DE_PATCH: Partial<Record<keyof PublishDraft, CampoFicha>> = {
   brandId: "brand", customBrand: "brand", modelId: "model", customModel: "model", variant: "variant", year: "year", mileage: "mileage",
   priceMxn: "price", city: "city", stateRegion: "stateRegion", transmission: "transmission", transmissionSpeeds: "transmissionSpeeds", drivetrain: "drivetrain", bodyStyle: "bodyStyle",
   engine: "engine", exteriorColor: "exteriorColor", interiorColor: "interiorColor", documentType: "documentType", origin: "origin",
-  plates: "plates", taxes: "taxes", services: "services", hasIssues: "hasIssues", flaws: "hasIssues", hasMods: "hasMods", mods: "hasMods", story: "story",
+  plates: "plates", taxes: "taxes", services: "services", knownOwners: "knownOwners", originality: "originality", equipment: "equipment", fuelType: "fuelType", hasIssues: "hasIssues", flaws: "hasIssues", hasMods: "hasMods", mods: "hasMods", story: "story",
 };

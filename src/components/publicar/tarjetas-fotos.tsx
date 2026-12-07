@@ -1,0 +1,376 @@
+"use client";
+/* eslint-disable @next/next/no-img-element -- fotos firmadas del anuncio y vistas previas locales */
+
+import { Camera, Check, Image as ImageIcon } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { deleteListingPhotoAction, setListingPhotoLayoutAction } from "@/app/cuenta/anuncios/photo-actions";
+import type { WizardPhoto } from "@/components/publish/types";
+import { focusRing } from "@/components/ui/styles";
+import { AVISO_TEXTO, type AvisoCalidad } from "@/lib/captura/calidad";
+import { esTomaRecomendada, TOMAS_RECOMENDADAS, type TomaRecomendada } from "@/lib/captura/contrato-br31";
+import { esToma, type Toma } from "@/lib/captura/tomas";
+import { MAX_LISTING_PHOTOS } from "@/lib/listing-photo-validation";
+import { readPublishExtras, writePublishExtras } from "@/lib/publish-local";
+import { cn } from "@/lib/utils";
+import { botonPrimario, botonSecundario, botonTexto, Chip, Encabezado, Hoja } from "./piezas";
+import type { Asistente } from "./tipos";
+
+type Etiqueta = Toma | TomaRecomendada;
+const CLAVE = [["frente", "Frente ¾"], ["perfil", "Perfil"], ["trasera", "Trasera"], ["interior", "Interior"], ["tablero", "Tablero"], ["motor", "Motor"]] as const;
+const EXTRAS = [...TOMAS_RECOMENDADAS, ["llantas", "Llantas"], ["detalle", "Detalle"], ["defecto", "Defecto"], ["otra", "Otra"]] as const;
+const TODAS: readonly (readonly [Etiqueta, string])[] = [...CLAVE, ...EXTRAS];
+const NOMBRE = Object.fromEntries(TODAS) as Record<Etiqueta, string>;
+const GUIA: Record<string, string> = {
+  frente: "De frente y un poco de lado, a la altura de los faros.", perfil: "De lado completo, con todo el auto en cuadro.",
+  trasera: "Desde atrás, un poco de lado.", interior: "Desde la puerta del conductor, que se vea el volante y los asientos.",
+  tablero: "Con el auto encendido, que se lean los kilómetros.", motor: "Con el cofre abierto, de frente.",
+  trasera34: "Desde atrás y de lado, a 45°, que se vea el costado y la cola.", cajuela: "Con la cajuela abierta, que se vea el espacio.",
+};
+const ICONO: Record<string, ReactNode> = {
+  frente: <><path d="M5 15l1.5-5h11L19 15M4 15h16v3H4zM7 18v1.5M17 18v1.5" /><circle cx="7.5" cy="15.8" r=".8" /><circle cx="16.5" cy="15.8" r=".8" /></>,
+  perfil: <><path d="M3 15h18M4 15l2-4h7l3 4" /><circle cx="7" cy="16" r="1.8" /><circle cx="17" cy="16" r="1.8" /></>,
+  trasera: <><path d="M5 15l1.5-5h11L19 15M4 15h16v3H4z" /><path d="M8 12.5h8" /></>,
+  interior: <path d="M5 18v-6a2 2 0 012-2h2a2 2 0 012 2v6M13 18v-6a2 2 0 012-2h2a2 2 0 012 2v6M4 18h16" />,
+  tablero: <><path d="M3 15a9 9 0 0118 0" /><circle cx="12" cy="14" r="3" /><path d="M12 11V9" /></>,
+  motor: <path d="M5 10h12l2 3v4H5zM8 10V8h6v2M3 12v4" />,
+  trasera34: <><path d="M4 15l2-4h9l4 4M3 15h18v3H3z" /><path d="M14 13h4" /></>,
+  cajuela: <path d="M4 13l2-5h12l2 5M4 13h16v5H4zM8 8l1-3h6l1 3" />,
+};
+
+/** Toma de una foto: la del servidor (enum de BR-30) o, para Trasera ¾ y Cajuela, la local de BR-31. */
+export const tomaDe = (photo: WizardPhoto, br31: Asistente["br31"]): Etiqueta | null =>
+  esToma(photo.shot) ? photo.shot : (br31.tomas ?? {})[photo.id] ?? null;
+
+/** Guarda orden, portada y tomas de la galería en una llamada (BR-30 `set_listing_photo_layout`). */
+function useGaleria(ctx: Asistente) {
+  const { data, setPhotos, br31, setBr31, setToast } = ctx;
+  return useCallback(async (orden: WizardPhoto[], cambios: { tomas?: Record<string, Etiqueta | null>; portada?: string } = {}) => {
+    const anteriores = ctx.photos;
+    const tomas = { ...Object.fromEntries(orden.map((photo) => [photo.id, tomaDe(photo, br31)])), ...(cambios.tomas ?? {}) };
+    let portada = cambios.portada ?? orden.find((photo) => photo.isCover)?.id ?? null;
+    // La primera Frente ¾ se vuelve portada si la portada no es una Frente ¾ (como el prototipo).
+    const nuevaFrente = Object.entries(cambios.tomas ?? {}).find(([, toma]) => toma === "frente")?.[0];
+    if (!cambios.portada && nuevaFrente && !(portada && tomas[portada] === "frente")) portada = nuevaFrente;
+    portada ??= orden[0]?.id ?? null;
+    if (!portada) return;
+    setPhotos((current) => {
+      const porId = new Map(current.map((photo) => [photo.id, photo]));
+      const ordenadas = orden.map((photo) => porId.get(photo.id)).filter((photo): photo is WizardPhoto => Boolean(photo));
+      return [...ordenadas.map((photo) => ({ ...photo, isCover: photo.id === portada, shot: esToma(tomas[photo.id]) ? tomas[photo.id] as Toma : null })), ...current.filter((photo) => photo.deletionPending)];
+    });
+    const locales = Object.fromEntries(Object.entries(tomas).filter(([, toma]) => esTomaRecomendada(toma))) as Record<string, TomaRecomendada>;
+    setBr31({ tomas: locales });
+    const result = await setListingPhotoLayoutAction({
+      listingId: data.listingId,
+      // TODO(BR-31): Trasera ¾ y Cajuela todavía no existen en el enum: van como null y quedan locales.
+      photos: orden.map((photo) => ({ id: photo.id, shot: esToma(tomas[photo.id]) ? tomas[photo.id] as Toma : null })),
+      coverId: portada,
+    });
+    if (!result.ok) { setPhotos(anteriores); setToast(result.message); }
+  }, [ctx.photos, br31, data.listingId, setBr31, setPhotos, setToast]);
+}
+
+/** Inputs ocultos: galería (varias) y cámara del teléfono. `destino` asigna la toma si se sube una sola foto. */
+function useEntradas(ctx: Asistente) {
+  const galeria = useRef<HTMLInputElement>(null);
+  const camara = useRef<HTMLInputElement>(null);
+  const destino = useRef<Etiqueta | null>(null);
+  const restantes = Math.max(0, Math.min(ctx.data.availablePhotoSlots, MAX_LISTING_PHOTOS) - ctx.visibles.length - ctx.uploads.items.filter((item) => item.state !== "lista" && item.state !== "error").length);
+  const recibir = (lista: FileList | null) => {
+    const todas = Array.from(lista ?? []).filter((file) => file.type.startsWith("image/") || /\.(heic|heif)$/i.test(file.name));
+    if (!todas.length) return;
+    const archivos = todas.slice(0, restantes);
+    if (archivos.length < todas.length) ctx.setToast(`Solo caben ${restantes} fotos más; el máximo es ${MAX_LISTING_PHOTOS}.`);
+    const toma = archivos.length === 1 ? destino.current : null;
+    ctx.uploads.add(archivos, toma ?? undefined);
+    destino.current = null;
+  };
+  const pedir = (tipo: "galeria" | "camara", toma?: Etiqueta) => { destino.current = toma ?? null; (tipo === "camara" ? camara : galeria).current?.click(); };
+  const inputs = (
+    <>
+      <input ref={galeria} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(event) => { recibir(event.target.files); event.target.value = ""; }} />
+      <input ref={camara} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(event) => { recibir(event.target.files); event.target.value = ""; }} />
+    </>
+  );
+  return { pedir, inputs, restantes };
+}
+
+export function TarjetaFotos({ ctx }: { ctx: Asistente }) {
+  const { visibles, br31, uploads } = ctx;
+  const guardar = useGaleria(ctx);
+  const { pedir, inputs } = useEntradas(ctx);
+  const [hojaToma, setHojaToma] = useState<Etiqueta | null>(null);
+  const [hojaFoto, setHojaFoto] = useState<string | null>(null);
+  const subiendo = uploads.items.filter((item) => item.state !== "lista");
+  const hay = visibles.length > 0 || subiendo.length > 0;
+  const fotoCon = (toma: Etiqueta) => visibles.find((photo) => tomaDe(photo, br31) === toma);
+  const hechas = CLAVE.filter(([toma]) => fotoCon(toma)).length;
+
+  const boton = ([toma, nombre]: readonly [Etiqueta, string]) => {
+    const foto = fotoCon(toma);
+    return (
+      <button key={toma} type="button" onClick={() => (foto ? setHojaFoto(foto.id) : setHojaToma(toma))}
+        aria-label={foto ? `${nombre}: lista. Ver foto` : `${nombre}: falta. Agregar`}
+        className={cn("relative grid min-h-23 place-items-center gap-1.5 overflow-hidden rounded-[0.875rem] px-1.5 pt-3 pb-2.5 text-[0.8125rem]", focusRing,
+          foto ? "border border-linea bg-tarjeta bg-cover bg-center text-hueso" : "border border-dashed border-linea-fuerte bg-[#171512] text-arena")}
+        style={foto?.url ? { backgroundImage: `linear-gradient(rgb(18 17 15/.25),rgb(18 17 15/.25)),url(${foto.url})` } : undefined}>
+        {foto ? (
+          <>
+            <span aria-hidden="true" className="absolute top-1.5 right-2 grid size-5 place-items-center rounded-full bg-exito text-noche"><Check className="size-3" strokeWidth={3} /></span>
+            <span className="relative rounded-[0.3125rem] bg-noche/72 px-2 py-0.5 text-xs">{nombre}</span>
+          </>
+        ) : (
+          <>
+            <svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" className="opacity-80">{ICONO[toma]}</svg>
+            <span>{nombre}</span>
+          </>
+        )}
+      </button>
+    );
+  };
+
+  return (
+    <>
+      {inputs}
+      <Encabezado antetitulo="Paso 2 · Fotos" titulo={hay ? "Tus fotos" : "Ahora, las fotos"}>
+        {hay ? "Mantén presionada una foto para moverla. Tócala para cambiar su toma o hacerla portada." : "Sube todas de una vez. Después te preguntamos qué es cada una. Mínimo 6; lo ideal, 12 o más."}
+      </Encabezado>
+      <div className="grid grid-cols-2 gap-3">
+        <button type="button" onClick={() => pedir("galeria")} className={cn("grid min-h-32 place-items-center gap-2 rounded-[1.125rem] border border-hueso bg-hueso px-3.5 py-5.5 text-center text-[0.9375rem] text-noche", focusRing)}>
+          <ImageIcon className="size-6.5" strokeWidth={1.6} aria-hidden="true" />Elegir fotos<small className="etiqueta text-meta opacity-60">varias a la vez</small>
+        </button>
+        <button type="button" onClick={() => pedir("camara")} className={cn("grid min-h-32 place-items-center gap-2 rounded-[1.125rem] border border-linea bg-[#171512] px-3.5 py-5.5 text-center text-[0.9375rem]", focusRing)}>
+          <Camera className="size-6.5" strokeWidth={1.6} aria-hidden="true" />Tomar foto<small className="etiqueta text-meta opacity-60">con la cámara</small>
+        </button>
+      </div>
+      {uploads.progreso ? <p className="etiqueta mt-3 text-meta text-arena" role="status">Cargando {uploads.progreso.actual} de {uploads.progreso.total}</p> : null}
+
+      {hay ? (
+        <>
+          <Sub titulo="Tomas clave" dato={`${hechas} de 6`} />
+          <div className="grid grid-cols-3 gap-2">{CLAVE.map(boton)}</div>
+          <Sub titulo="Recomendadas" dato="suman puntos" chico />
+          <div className="grid grid-cols-3 gap-2">{TOMAS_RECOMENDADAS.map(boton)}</div>
+          <Sub titulo="Todas" dato={`${visibles.length} ${visibles.length === 1 ? "foto" : "fotos"}`} />
+          <Rejilla ctx={ctx} onFoto={setHojaFoto} guardar={guardar} />
+          {uploads.items.some((item) => item.state === "error") ? (
+            <ul className="mt-3 space-y-1.5">
+              {uploads.items.filter((item) => item.state === "error").map((item) => (
+                <li key={item.id} className="flex items-center justify-between gap-3 text-nota">
+                  <span className="min-w-0 truncate text-peligro">{item.message ?? "No se subió"}</span>
+                  <button type="button" onClick={() => uploads.retry(item.id)} className={cn("min-h-11 shrink-0 underline underline-offset-4", focusRing)}>Reintentar</button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </>
+      ) : null}
+
+      <HojaToma toma={hojaToma} onCerrar={() => setHojaToma(null)} pedir={pedir}
+        elegir={visibles.some((photo) => !tomaDe(photo, br31) || tomaDe(photo, br31) === "otra")
+          ? () => { const f = visibles.find((photo) => !tomaDe(photo, br31) || tomaDe(photo, br31) === "otra"); setHojaToma(null); ctx.abrirEtiquetador(f?.id); }
+          : undefined} />
+      <HojaFoto ctx={ctx} id={hojaFoto} onCerrar={() => setHojaFoto(null)} guardar={guardar} />
+    </>
+  );
+}
+
+function Sub({ titulo, dato, chico }: { titulo: string; dato: string; chico?: boolean }) {
+  return (
+    <div className={cn("mb-2.5 flex items-baseline justify-between", chico ? "mt-4.5" : "mt-6.5")}>
+      <h2 className={cn("font-normal tracking-[-0.01em]", chico ? "text-base" : "text-xl")}>{titulo}</h2>
+      <span className="etiqueta text-meta text-arena">{dato}</span>
+    </div>
+  );
+}
+
+/** Rejilla de 3 columnas. Mantener presionada una foto (220 ms) y arrastrar la cambia de lugar. */
+function Rejilla({ ctx, onFoto, guardar }: { ctx: Asistente; onFoto: (id: string) => void; guardar: ReturnType<typeof useGaleria> }) {
+  const { visibles, br31, uploads } = ctx;
+  const [orden, setOrden] = useState<string[] | null>(null);
+  const [arrastrando, setArrastrando] = useState<string | null>(null);
+  const toque = useRef<{ id: string; x: number; y: number; timer: ReturnType<typeof setTimeout>; activo: boolean } | null>(null);
+  const evitarClick = useRef(false);
+  const rejilla = useRef<HTMLOListElement>(null);
+  const ids = orden ?? visibles.map((photo) => photo.id);
+  const porId = new Map(visibles.map((photo) => [photo.id, photo]));
+
+  useEffect(() => {
+    const el = rejilla.current;
+    if (!el) return;
+    // Mientras se arrastra, el dedo no desplaza la página.
+    const mover = (event: TouchEvent) => { if (toque.current?.activo) event.preventDefault(); };
+    el.addEventListener("touchmove", mover, { passive: false });
+    return () => el.removeEventListener("touchmove", mover);
+  }, []);
+
+  const soltar = () => {
+    const t = toque.current;
+    toque.current = null;
+    if (t) clearTimeout(t.timer);
+    if (t?.activo && orden) {
+      const nuevo = orden.map((id) => porId.get(id)).filter((photo): photo is WizardPhoto => Boolean(photo));
+      if (nuevo.map((p) => p.id).join() !== visibles.map((p) => p.id).join()) void guardar(nuevo);
+    }
+    setArrastrando(null);
+    setOrden(null);
+  };
+
+  return (
+    <ol ref={rejilla} aria-label="Fotos del anuncio" className="grid grid-cols-3 gap-2">
+      {ids.map((id, index) => {
+        const photo = porId.get(id);
+        if (!photo) return null;
+        const toma = tomaDe(photo, br31);
+        return (
+          <li key={id} data-id={id} className={cn("relative aspect-square touch-manipulation overflow-hidden rounded-xl bg-tarjeta", arrastrando === id && "opacity-30")}>
+            <button type="button" aria-label={`Foto ${index + 1}${toma ? `, ${NOMBRE[toma]}` : ", sin toma"}${photo.isCover ? ", portada" : ""}. Cambiar toma o portada`}
+              className={cn("block size-full", focusRing, "focus-visible:-outline-offset-2")}
+              onClick={() => { if (evitarClick.current) { evitarClick.current = false; return; } onFoto(id); }}
+              onContextMenu={(event) => event.preventDefault()}
+              onPointerDown={(event) => {
+                const t = { id, x: event.clientX, y: event.clientY, activo: false, timer: setTimeout(() => {
+                  if (!toque.current) return;
+                  toque.current.activo = true;
+                  evitarClick.current = true;
+                  setArrastrando(id);
+                  setOrden(visibles.map((p) => p.id));
+                  navigator.vibrate?.(8);
+                }, 220) };
+                toque.current = t;
+                (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+              }}
+              onPointerMove={(event) => {
+                const t = toque.current;
+                if (!t) return;
+                if (!t.activo) { if (Math.hypot(event.clientX - t.x, event.clientY - t.y) > 8) { clearTimeout(t.timer); toque.current = null; } return; }
+                const destino = document.elementsFromPoint(event.clientX, event.clientY).map((el) => el.closest("li[data-id]")).find(Boolean) as HTMLElement | undefined;
+                const sobre = destino?.dataset.id;
+                if (!sobre || sobre === t.id) return;
+                setOrden((current) => {
+                  const lista = [...(current ?? ids)];
+                  const from = lista.indexOf(t.id), to = lista.indexOf(sobre);
+                  if (from < 0 || to < 0) return current;
+                  lista.splice(to, 0, lista.splice(from, 1)[0]);
+                  return lista;
+                });
+              }}
+              onPointerUp={soltar} onPointerCancel={soltar}>
+              {photo.url ? <img src={photo.url} alt="" draggable={false} className="pointer-events-none size-full object-cover" /> : null}
+            </button>
+            {photo.isCover ? <span className="etiqueta pointer-events-none absolute top-1.5 left-1.5 flex items-center gap-1.25 rounded-[0.3125rem] bg-noche/72 px-1.75 py-0.75 text-[0.625rem] tracking-[0.08em] backdrop-blur-sm"><i className="size-1.5 rounded-full bg-acento" />PORTADA</span> : null}
+            <span className={cn("etiqueta pointer-events-none absolute bottom-1.5 left-1.5 rounded-[0.3125rem] bg-noche/72 px-1.75 py-0.75 text-[0.625rem] tracking-[0.08em] uppercase backdrop-blur-sm", !toma && "text-acento")}>{toma ? NOMBRE[toma] : "¿Qué es?"}</span>
+          </li>
+        );
+      })}
+      {uploads.items.filter((item) => item.state !== "lista").map((item) => (
+        <li key={item.id} className={cn("relative aspect-square overflow-hidden rounded-xl bg-tarjeta", item.state !== "error" && "foto-cargando")}>
+          <img src={item.preview} alt="" className={cn("size-full object-cover", item.state === "error" ? "opacity-40" : "opacity-60")} />
+          <span className="sr-only">{item.state === "error" ? "No se subió" : "Subiendo"}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function HojaToma({ toma, onCerrar, pedir, elegir }: { toma: Etiqueta | null; onCerrar: () => void; pedir: (tipo: "galeria" | "camara", toma?: Etiqueta) => void; elegir?: () => void }) {
+  return (
+    <Hoja abierta={Boolean(toma)} onCerrar={onCerrar} titulo={toma ? `Falta: ${NOMBRE[toma]}` : ""}>
+      {toma ? <p className="mt-1 text-[0.9375rem] text-arena">{GUIA[toma]}</p> : null}
+      <div className="mt-4 grid gap-2">
+        <button type="button" className={botonPrimario} onClick={() => { const t = toma!; onCerrar(); pedir("camara", t); }}>Tomar ahora</button>
+        <button type="button" className={botonSecundario} onClick={() => { const t = toma!; onCerrar(); pedir("galeria", t); }}>Elegir de la galería</button>
+        {elegir ? <button type="button" className={botonTexto} onClick={elegir}>Ya la subí: elegirla de mis fotos</button> : null}
+      </div>
+    </Hoja>
+  );
+}
+
+function HojaFoto({ ctx, id, onCerrar, guardar }: { ctx: Asistente; id: string | null; onCerrar: () => void; guardar: ReturnType<typeof useGaleria> }) {
+  const { visibles, br31, setPhotos, setToast } = ctx;
+  const [confirmar, setConfirmar] = useState(false);
+  const index = visibles.findIndex((photo) => photo.id === id);
+  const foto = index >= 0 ? visibles[index] : null;
+  const toma = foto ? tomaDe(foto, br31) : null;
+  const avisos = (foto ? (readPublishExtras(ctx.data.listingId).calidad ?? {})[foto.id] ?? [] : []) as AvisoCalidad[];
+  const cerrar = () => { setConfirmar(false); onCerrar(); };
+  const mover = (hacia: -1 | 1) => {
+    if (!foto) return;
+    const lista = [...visibles];
+    const to = index + hacia;
+    if (to < 0 || to >= lista.length) return;
+    lista.splice(to, 0, lista.splice(index, 1)[0]);
+    void guardar(lista);
+  };
+  const quitar = async () => {
+    if (!foto) return;
+    cerrar();
+    setPhotos((current) => current.map((photo) => (photo.id === foto.id ? { ...photo, deletionPending: true } : photo)));
+    const result = await deleteListingPhotoAction(foto.id);
+    if (!result.ok) { setPhotos((current) => current.map((photo) => (photo.id === foto.id ? { ...photo, deletionPending: false } : photo))); setToast(result.message); }
+    else ctx.uploads.dismiss(foto.id);
+  };
+  return (
+    <Hoja abierta={Boolean(foto)} onCerrar={cerrar} titulo={toma ? NOMBRE[toma] : "¿Qué toma es?"}>
+      {foto ? (
+        <>
+          <div className="relative mt-2 aspect-[16/10] overflow-hidden rounded-[1.125rem] bg-black">
+            {foto.url ? <img src={foto.url} alt={`Foto ${index + 1}`} className="size-full object-contain" /> : null}
+          </div>
+          {avisos.length ? <p className="mt-2 text-nota text-acento">{avisos.map((aviso) => AVISO_TEXTO[aviso]).join(" · ")}. Puedes dejarla o tomar otra.</p> : null}
+          <p className="mt-3.5 mb-1.5 text-sm text-arena">¿Qué toma es?</p>
+          <div className="flex flex-wrap gap-2">
+            {TODAS.map(([key, label]) => <Chip key={key} activo={toma === key} onClick={() => void guardar(visibles, { tomas: { [foto.id]: key } })}>{label}</Chip>)}
+          </div>
+          <div className="mt-4 grid gap-2">
+            <button type="button" disabled={foto.isCover} onClick={() => { void guardar(visibles, { portada: foto.id }); cerrar(); }} className={foto.isCover ? botonSecundario : botonPrimario}>
+              {foto.isCover ? "Es la portada" : "Usar como portada"}
+            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" disabled={index === 0} onClick={() => mover(-1)} className={cn(botonTexto, "disabled:opacity-35")}>Mover antes</button>
+              <button type="button" disabled={index === visibles.length - 1} onClick={() => mover(1)} className={cn(botonTexto, "disabled:opacity-35")}>Mover después</button>
+            </div>
+            {confirmar
+              ? <button type="button" onClick={() => void quitar()} className={cn(botonTexto, "text-peligro")}>Sí, quitar esta foto</button>
+              : <button type="button" onClick={() => setConfirmar(true)} className={cn(botonTexto, "text-peligro")}>Quitar foto</button>}
+          </div>
+        </>
+      ) : null}
+    </Hoja>
+  );
+}
+
+/** «¿Qué foto es?»: una foto grande y las tomas; un toque etiqueta y pasa a la siguiente sin toma. */
+export function TarjetaEtiquetar({ ctx }: { ctx: Asistente }) {
+  const { visibles, br31, etiquetando } = ctx;
+  const guardar = useGaleria(ctx);
+  const index = visibles.findIndex((photo) => photo.id === etiquetando);
+  const foto = index >= 0 ? visibles[index] : null;
+  const quedan = visibles.filter((photo) => !tomaDe(photo, br31)).length;
+  const actual = foto ? tomaDe(foto, br31) : null;
+  const elegir = (toma: Etiqueta) => {
+    if (!foto) return;
+    const extras = readPublishExtras(ctx.data.listingId);
+    writePublishExtras(ctx.data.listingId, { captura: { tomasPorCamara: extras.captura?.tomasPorCamara ?? 0, tomasAMano: (extras.captura?.tomasAMano ?? 0) + 1 } });
+    void guardar(visibles, { tomas: { [foto.id]: toma } });
+    setTimeout(() => ctx.avanzarEtiquetador(foto.id), 180);
+  };
+  if (!foto) return <Encabezado antetitulo="Paso 2 · Fotos" titulo="¿Qué foto es?">No hay fotos por identificar.</Encabezado>;
+  return (
+    <>
+      <Encabezado antetitulo="Paso 2 · Fotos" titulo="¿Qué foto es?">
+        {quedan > 1 ? `Quedan ${quedan} por identificar.` : "Es la última."} Toca la toma y pasamos a la siguiente.
+      </Encabezado>
+      <div className="relative aspect-[4/3] overflow-hidden rounded-[1.125rem] bg-black">
+        {foto.url ? <img src={foto.url} alt={`Foto ${index + 1} de ${visibles.length}`} className="size-full object-contain" /> : null}
+        <span className="etiqueta absolute top-2.5 right-2.5 rounded-md bg-noche/72 px-2 py-1 text-meta">{index + 1} / {visibles.length}</span>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Tomas">
+        {TODAS.map(([key, label]) => {
+          const usada = key !== actual && CLAVE.some(([k]) => k === key) && visibles.some((photo) => tomaDe(photo, br31) === key);
+          return <Chip key={key} activo={actual === key} apagado={usada} onClick={() => elegir(key)}>{label}</Chip>;
+        })}
+      </div>
+    </>
+  );
+}

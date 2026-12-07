@@ -3,7 +3,7 @@ import Link from "next/link";
 import { EditorNoDisponible } from "./editor-no-disponible";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { PublishWizard } from "@/components/publish/publish-wizard";
+import { AsistentePublicar } from "@/components/publicar/asistente";
 import type { WizardPhoto } from "@/components/publish/types";
 import { StatusLabel } from "@/components/status-label";
 import { requireUser } from "@/lib/auth";
@@ -21,10 +21,11 @@ export const metadata: Metadata = { title: "Publicar mi auto", robots: { index: 
 
 const listingFields = "id,brand_text,model_text,has_known_issues,has_modifications,last_step,category_id,brand_id,model_id,variant,year,city,state_region,price_mxn,mileage_km,exterior_color,interior_color,body_style,transmission,transmission_speeds,drivetrain,fuel_type,engine,owner_description,ownership_history,maintenance_history,modifications,known_issues,sale_reason,status";
 
-export default async function EditListingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ paso?: string }> }) {
+export default async function EditListingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ paso?: string; tarjeta?: string }> }) {
   const viewer = await requireUser();
   const { id } = await params;
-  const requestedStep = Number((await searchParams).paso);
+  const query = await searchParams;
+  const requestedStep = Number(query.paso);
   if (!z.uuid().safeParse(id).success) notFound();
   const supabase = await createClient();
   const { data, error } = await supabase.from("listings").select(listingFields).eq("id", id).eq("owner_id", viewer.id).maybeSingle();
@@ -83,7 +84,7 @@ export default async function EditListingPage({ params, searchParams }: { params
   const initialStep = PUBLISH_STEPS.find((step) => step.id === requestedStep)?.id ?? PUBLISH_STEPS.find((step) => step.id === data.last_step)?.id;
 
   return (
-    <PublishWizard data={{
+    <AsistentePublicar tarjetaInicial={query.tarjeta} data={{
       listingId: id,
       draft,
       photos: wizardPhotos,
