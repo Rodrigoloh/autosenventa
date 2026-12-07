@@ -29,6 +29,7 @@ update public.listings set brand_text='Mazda',model_text='MX-5',year=2020,mileag
 update public.listing_service_records set document_available=true where listing_id in(select id from editor_fixture);
 update public.listing_documentation set legal_origin='national',registration_region='Jalisco',insurance_current='yes' where listing_id in(select id from editor_fixture);
 update public.listing_media set shot=(array['frente','perfil','trasera','interior','tablero','motor'])[sort_order]::public.listing_photo_shot where listing_id in(select id from editor_fixture) and sort_order between 1 and 6;
+update public.listing_media set shot=case sort_order when 7 then 'trasera34'::public.listing_photo_shot when 8 then 'cajuela'::public.listing_photo_shot end where listing_id in(select id from editor_fixture) and sort_order in (7,8);
 create temp table editor_results (label text primary key, data jsonb);
 grant select on editor_fixture to authenticated;
 grant all on editor_results to authenticated;
