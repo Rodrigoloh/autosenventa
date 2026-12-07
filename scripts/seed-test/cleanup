@@ -1,0 +1,92 @@
+#!/usr/bin/env node
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
+const { createClient } = require("@supabase/supabase-js");
+
+const REF = "xlgtiddwyncvffvvwnuv";
+const UUID = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
+
+async function checked(request, action) {
+  const { data, error } = await request;
+  if (error) throw new Error(action + ": " + (error.code || error.message));
+  return data;
+}
+
+async function cleanup() {
+  const manifest = JSON.parse(readFileSync(join(__dirname, "manifest.json"), "utf8"));
+  const owner = process.argv[2];
+  assert.ok(
+    process.argv.length === 4 && process.argv[3] === "--execute" && UUID.test(owner) && owner === manifest.userId,
+    "Uso: node scripts/seed-test/cleanup <userId del manifest> --execute",
+  );
+  assert.equal(manifest.stagingRef, REF);
+  assert.equal(new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin, "https://" + REF + ".supabase.co");
+  assert.ok(process.env.SUPABASE_SERVICE_ROLE_KEY, "Falta SUPABASE_SERVICE_ROLE_KEY de staging");
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const users = [
+    { userId: owner, username: manifest.username, listingIds: manifest.listings.map(({ id }) => id) },
+    ...(manifest.additionalUsers ?? []),
+  ];
+  assert.equal(new Set(users.map(({ userId }) => userId)).size, users.length);
+  for (const user of users) await verifyOwner(admin, user);
+  for (const listing of manifest.listings) {
+    const recorded = new Set(listing.photos.map(({ mediaId }) => {
+      assert.match(mediaId, UUID);
+      return mediaId;
+    }));
+    const current = await checked(admin.from("listing_media").select("id")
+      .eq("listing_id", listing.id).limit(recorded.size + 1), "Verificar fotos del manifiesto");
+    assert.ok(current.every(({ id }) => recorded.has(id)), "El anuncio tiene fotos ajenas al lote");
+  }
+  for (const user of users) await removeOwner(admin, user);
+  console.log("Lote eliminado. Las marcas y modelos compartidos se conservan.");
+}
+
+async function verifyOwner(admin, { userId: owner, username, listingIds }) {
+  assert.match(owner, UUID);
+  const account = await checked(admin.auth.admin.getUserById(owner), "Verificar cuenta");
+  assert.equal(account.user.id, owner);
+  const profile = await checked(admin.from("profiles").select("username,role").eq("id", owner).single(), "Verificar perfil");
+  assert.equal(profile.username, username);
+  assert.equal(profile.role, "user");
+  const ids = new Set(listingIds.map((id) => {
+    assert.match(id, UUID);
+    return id;
+  }));
+  const all = await checked(admin.from("listings").select("id").eq("owner_id", owner).limit(ids.size + 1), "Identificar anuncios del usuario");
+  assert.ok(all.every(({ id }) => ids.has(id)), "La cuenta tiene anuncios ajenos al lote. Se requiere revisión manual.");
+  const found = ids.size ? await checked(admin.from("listings").select("id,owner_id").in("id", [...ids]), "Verificar propiedad") : [];
+  assert.ok(found.every(({ owner_id }) => owner_id === owner), "Algún anuncio ya no pertenece al usuario");
+
+  return ids;
+}
+
+async function removeOwner(admin, user) {
+  const ids = await verifyOwner(admin, user);
+  const owner = user.userId;
+  const bucket = admin.storage.from("listing-media");
+  for (const id of ids) {
+    const paths = [];
+    for (let offset = 0; ; offset += 100) {
+      const objects = await checked(bucket.list(id, { limit: 100, offset }), "Enumerar fotos del lote");
+      for (const file of objects) {
+        assert.ok(file.id && file.name && !file.name.includes("/"), "Objeto inesperado en la carpeta");
+        paths.push(id + "/" + file.name);
+      }
+      if (objects.length < 100) break;
+    }
+    if (paths.length) {
+      await checked(bucket.remove(paths), "Eliminar fotos de un anuncio de prueba");
+      await checked(admin.from("listing_photo_source_cleanup").delete().in("storage_path", paths), "Limpiar referencias de origen");
+    }
+  }
+  if (ids.size) {
+    await checked(admin.from("listings").delete().eq("owner_id", owner).in("id", [...ids]), "Eliminar sólo los anuncios del lote");
+  }
+  await checked(admin.auth.admin.deleteUser(owner), "Eliminar cuenta de prueba");
+}
+
+cleanup().catch((error) => { console.error(error.message); process.exitCode = 1; });

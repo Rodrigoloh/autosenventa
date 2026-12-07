@@ -1,0 +1,1045 @@
+{
+  "stagingRef": "xlgtiddwyncvffvvwnuv",
+  "username": "devtester02",
+  "userId": "a6bcfa51-6ebf-4116-9173-e55ffab7dd86",
+  "taxonomyCreated": [
+    {
+      "table": "models",
+      "id": 6,
+      "slug": "944"
+    },
+    {
+      "table": "brands",
+      "id": 6,
+      "slug": "bmw"
+    },
+    {
+      "table": "models",
+      "id": 7,
+      "slug": "serie-3-e30"
+    },
+    {
+      "table": "brands",
+      "id": 7,
+      "slug": "datsun"
+    },
+    {
+      "table": "models",
+      "id": 8,
+      "slug": "240z"
+    },
+    {
+      "table": "models",
+      "id": 9,
+      "slug": "mx-5-na"
+    },
+    {
+      "table": "brands",
+      "id": 8,
+      "slug": "volkswagen"
+    },
+    {
+      "table": "models",
+      "id": 10,
+      "slug": "corrado"
+    },
+    {
+      "table": "models",
+      "id": 11,
+      "slug": "bronco-1"
+    },
+    {
+      "table": "models",
+      "id": 12,
+      "slug": "land-cruiser-fj40"
+    },
+    {
+      "table": "brands",
+      "id": 9,
+      "slug": "alfa-romeo"
+    },
+    {
+      "table": "models",
+      "id": 13,
+      "slug": "spider"
+    },
+    {
+      "table": "brands",
+      "id": 10,
+      "slug": "honda"
+    },
+    {
+      "table": "models",
+      "id": 14,
+      "slug": "nsx-na1"
+    },
+    {
+      "table": "brands",
+      "id": 11,
+      "slug": "volvo"
+    },
+    {
+      "table": "models",
+      "id": 15,
+      "slug": "240"
+    },
+    {
+      "table": "brands",
+      "id": 12,
+      "slug": "peugeot"
+    },
+    {
+      "table": "models",
+      "id": 16,
+      "slug": "205-gti"
+    },
+    {
+      "table": "brands",
+      "id": 13,
+      "slug": "chevrolet"
+    },
+    {
+      "table": "models",
+      "id": 17,
+      "slug": "corvette-c4"
+    },
+    {
+      "table": "models",
+      "id": 18,
+      "slug": "mr2-aw11"
+    }
+  ],
+  "listings": [
+    {
+      "id": "a5ffc1e6-2144-4794-83d1-6c31374c80d2",
+      "title": "1969 Mercedes-Benz 280 SL Tst",
+      "modelSlug": "280-sl",
+      "status": "published",
+      "featured": true,
+      "featuredOrder": 101,
+      "photos": [
+        {
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mercedes-Benz_W113_280SL.jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/6/61/Mercedes-Benz_W113_280SL.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "author": "S. Foskett",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+          "changes": "Redimensionada, reencodificada y variantes recortadas; metadatos EXIF eliminados.",
+          "mediaId": "f58f60af-9cf5-46ce-b49d-11e506ea03ef"
+        },
+        {
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mercedes-Benz_W113_280SL_rear.jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/3/3a/Mercedes-Benz_W113_280SL_rear.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "author": "S. Foskett",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+          "changes": "Redimensionada, reencodificada y variantes recortadas; metadatos EXIF eliminados.",
+          "mediaId": "b9fc8cf5-a77c-414b-862f-e5f9c349ff28"
+        },
+        {
+          "title": "File:Mercedes-Benz W113 280 SL 2014-09-07 12-45-34.jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mercedes-Benz_W113_280_SL_2014-09-07_12-45-34.jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/9/95/Mercedes-Benz_W113_280_SL_2014-09-07_12-45-34.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "author": "Berthold Werner",
+          "sourceWidth": 2712,
+          "sourceHeight": 2018,
+          "uploadWidth": 1920,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y metadatos EXIF eliminados.",
+          "mediaId": "b595ef12-7a7f-42a4-b8f0-b4dd2ab4ac7b",
+          "storedWidth": 1920
+        },
+        {
+          "title": "File:2013-05-04 (9603b) Mercedes-Benz 280 SL (W 113), Bj. 1969.JPG",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:2013-05-04_(9603b)_Mercedes-Benz_280_SL_(W_113),_Bj._1969.JPG",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/2/2c/2013-05-04_%289603b%29_Mercedes-Benz_280_SL_%28W_113%29%2C_Bj._1969.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "license": "CC BY-SA 2.0 de",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/de/deed.en",
+          "author": "Lothar Spurzem",
+          "sourceWidth": 3109,
+          "sourceHeight": 2073,
+          "uploadWidth": 1920,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y metadatos EXIF eliminados.",
+          "mediaId": "7c95f61b-a76f-4ca0-8d54-feadac218fd5",
+          "storedWidth": 1920
+        }
+      ],
+      "storageBytes": 2821066,
+      "url": "https://drvn.cobalto.blue/autos/a5ffc1e6-2144-4794-83d1-6c31374c80d2",
+      "heroCoverMediaId": "b595ef12-7a7f-42a4-b8f0-b4dd2ab4ac7b",
+      "heroCoverWidth": 1920
+    },
+    {
+      "id": "9ea71172-8c68-460c-bbf4-61403276b440",
+      "title": "1984 Porsche 944 Tst",
+      "modelSlug": "944",
+      "status": "published",
+      "featured": true,
+      "featuredOrder": 103,
+      "photos": [
+        {
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:1984_Porsche_944.jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b4/1984_Porsche_944.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "author": "Robapalooza at English Wikipedia",
+          "license": "CC BY 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+          "changes": "Redimensionada, reencodificada y variantes recortadas; metadatos EXIF eliminados.",
+          "mediaId": "a0047bfc-11c3-4fb7-bec3-bb0af28f215a"
+        },
+        {
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:1984_Porsche_944_(15484306831).jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/3/38/1984_Porsche_944_%2815484306831%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "author": "Niels de Wit from Lunteren, The Netherlands",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "changes": "Redimensionada, reencodificada y variantes recortadas; metadatos EXIF eliminados.",
+          "mediaId": "ab3a365c-ccea-43e6-8796-dad2ce5bdbef"
+        },
+        {
+          "title": "File:1984 Porsche 944 coupe (19037199084).jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:1984_Porsche_944_coupe_(19037199084).jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/7/77/1984_Porsche_944_coupe_%2819037199084%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Jeremy from Sydney, Australia",
+          "sourceWidth": 4752,
+          "sourceHeight": 3168,
+          "uploadWidth": 1920,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y metadatos EXIF eliminados.",
+          "mediaId": "1484515d-2935-4738-8ffe-7906b01cd38a",
+          "storedWidth": 1920
+        },
+        {
+          "title": "File:1984 Porsche 944 coupe (19471776858).jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:1984_Porsche_944_coupe_(19471776858).jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/a/ac/1984_Porsche_944_coupe_%2819471776858%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Jeremy from Sydney, Australia",
+          "sourceWidth": 4752,
+          "sourceHeight": 3168,
+          "uploadWidth": 1920,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y metadatos EXIF eliminados.",
+          "mediaId": "e2b48881-a33d-4177-b203-084a8d4c4e55",
+          "storedWidth": 1920
+        }
+      ],
+      "storageBytes": 2532450,
+      "url": "https://drvn.cobalto.blue/autos/9ea71172-8c68-460c-bbf4-61403276b440",
+      "heroCoverMediaId": "1484515d-2935-4738-8ffe-7906b01cd38a",
+      "heroCoverWidth": 1920
+    },
+    {
+      "id": "ae0f3796-5c0a-455d-aaa4-22ea6c594d75",
+      "title": "1988 BMW Serie 3 E30 Tst",
+      "modelSlug": "serie-3-e30",
+      "status": "published",
+      "featured": false,
+      "featuredOrder": null,
+      "photos": [
+        {
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:BMW_3-Series_(615584791).jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/6/6e/BMW_3-Series_%28615584791%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "author": "dave_7 from Lethbridge, Canada",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "changes": "Redimensionada, reencodificada y variantes recortadas; metadatos EXIF eliminados.",
+          "mediaId": "cd98fa4f-9387-4e53-92d1-2fedaad8a1ba"
+        },
+        {
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:BMW_3-Series_(615584761).jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/0/0c/BMW_3-Series_%28615584761%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "author": "dave_7 from Lethbridge, Canada",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+          "changes": "Redimensionada, reencodificada y variantes recortadas; metadatos EXIF eliminados.",
+          "mediaId": "5b29fce2-69b3-405f-88c8-1b3952f2c64c"
+        },
+        {
+          "title": "File:BMW E30-5 IMG 1250.jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:BMW_E30-5_IMG_1250.jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a1/BMW_E30-5_IMG_1250.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Alexander-93",
+          "sourceWidth": 4921,
+          "sourceHeight": 3276,
+          "uploadWidth": 1920,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y metadatos EXIF eliminados.",
+          "mediaId": "121b83e8-78d8-42c7-b532-0a500a07454f",
+          "storedWidth": 1920
+        },
+        {
+          "title": "File:BMW 3-Series E30.jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:BMW_3-Series_E30.jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d5/BMW_3-Series_E30.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "license": "CC0",
+          "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+          "author": "Steelkiller062005",
+          "sourceWidth": 4032,
+          "sourceHeight": 2268,
+          "uploadWidth": 1920,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y metadatos EXIF eliminados.",
+          "mediaId": "b27adc65-e49f-4f1b-93c7-ae5ef34442c9",
+          "storedWidth": 1920
+        }
+      ],
+      "storageBytes": 2472936,
+      "url": "https://drvn.cobalto.blue/autos/ae0f3796-5c0a-455d-aaa4-22ea6c594d75",
+      "heroCoverMediaId": "121b83e8-78d8-42c7-b532-0a500a07454f",
+      "heroCoverWidth": 1920
+    },
+    {
+      "id": "811ec236-f5d5-4e4c-8bd6-9415568fcf7b",
+      "title": "1971 Datsun 240Z Tst",
+      "modelSlug": "240z",
+      "status": "published",
+      "featured": true,
+      "featuredOrder": 104,
+      "photos": [
+        {
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Datsun_240_Z.jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/0/08/Datsun_240_Z.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "author": "Joost J. Bakker from IJmuiden",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "changes": "Redimensionada, reencodificada y variantes recortadas; metadatos EXIF eliminados.",
+          "mediaId": "3374ef88-27b0-4209-88e3-df0b6dab4eed"
+        },
+        {
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mint_Condition_Datsun_240Z.jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/3/3c/Mint_Condition_Datsun_240Z.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "author": "Bill McMannis",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "changes": "Redimensionada, reencodificada y variantes recortadas; metadatos EXIF eliminados.",
+          "mediaId": "fa22054c-3e4a-4926-be0e-3828a8912032"
+        },
+        {
+          "title": "File:1971 Datsun 240Z 2.jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:1971_Datsun_240Z_2.jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/a/ac/1971_Datsun_240Z_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Calreyn88",
+          "sourceWidth": 3298,
+          "sourceHeight": 1966,
+          "uploadWidth": 1920,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y metadatos EXIF eliminados.",
+          "mediaId": "6e37d7dd-ae41-46a6-aa4e-e1faa6cee319",
+          "storedWidth": 1920
+        },
+        {
+          "title": "File:1971 Datsun 240Z 6.jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:1971_Datsun_240Z_6.jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/6/6b/1971_Datsun_240Z_6.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Calreyn88",
+          "sourceWidth": 3388,
+          "sourceHeight": 1980,
+          "uploadWidth": 1920,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y metadatos EXIF eliminados.",
+          "mediaId": "f232680e-5449-4699-b02b-c66101c73309",
+          "storedWidth": 1920
+        }
+      ],
+      "storageBytes": 2799708,
+      "url": "https://drvn.cobalto.blue/autos/811ec236-f5d5-4e4c-8bd6-9415568fcf7b",
+      "heroCoverMediaId": "6e37d7dd-ae41-46a6-aa4e-e1faa6cee319",
+      "heroCoverWidth": 1920
+    },
+    {
+      "id": "f303437b-1375-4e0c-bc5e-37ec892426b6",
+      "title": "1990 Mazda MX-5 Miata NA Tst",
+      "modelSlug": "mx-5-na",
+      "status": "published",
+      "featured": false,
+      "featuredOrder": null,
+      "photos": [
+        {
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:1990_Mazda_MX-5_Miata,_Front_Left,_10-09-2021.jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/6/64/1990_Mazda_MX-5_Miata%2C_Front_Left%2C_10-09-2021.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "author": "Elise240SX",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "changes": "Redimensionada, reencodificada y variantes recortadas; metadatos EXIF eliminados.",
+          "mediaId": "121554e7-d92c-4892-a71f-6ce5f707b2c0"
+        },
+        {
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:1990_Mazda_MX-5_Miata,_Rear_Right,_10-09-2021.jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/6/64/1990_Mazda_MX-5_Miata%2C_Rear_Right%2C_10-09-2021.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "author": "Elise240SX",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "changes": "Redimensionada, reencodificada y variantes recortadas; metadatos EXIF eliminados.",
+          "mediaId": "287870d6-f7b9-457d-845f-83a88b57852e"
+        },
+        {
+          "title": "File:1990 Mazda MX-5 Miata, front left, 06-08-2024.jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:1990_Mazda_MX-5_Miata,_front_left,_06-08-2024.jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/0/03/1990_Mazda_MX-5_Miata%2C_front_left%2C_06-08-2024.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "MercurySable99",
+          "sourceWidth": 4321,
+          "sourceHeight": 3075,
+          "uploadWidth": 1920,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y metadatos EXIF eliminados.",
+          "mediaId": "f3b8072a-3a12-4cde-afbd-019738e5d163",
+          "storedWidth": 1920
+        },
+        {
+          "title": "File:1990 Mazda MX-5 Miata, rear left, 06-08-2024.jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:1990_Mazda_MX-5_Miata,_rear_left,_06-08-2024.jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/f/f4/1990_Mazda_MX-5_Miata%2C_rear_left%2C_06-08-2024.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "MercurySable99",
+          "sourceWidth": 4719,
+          "sourceHeight": 2966,
+          "uploadWidth": 1920,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y metadatos EXIF eliminados.",
+          "mediaId": "aef25df1-7c91-4c80-b87a-03ba03d82b9a",
+          "storedWidth": 1920
+        }
+      ],
+      "storageBytes": 2622344,
+      "url": "https://drvn.cobalto.blue/autos/f303437b-1375-4e0c-bc5e-37ec892426b6",
+      "heroCoverMediaId": "f3b8072a-3a12-4cde-afbd-019738e5d163",
+      "heroCoverWidth": 1920
+    },
+    {
+      "id": "a3f80572-1d61-4c50-9330-5b68e5c7c16d",
+      "title": "1994 Volkswagen Corrado Tst",
+      "modelSlug": "corrado",
+      "status": "published",
+      "featured": true,
+      "featuredOrder": 105,
+      "photos": [
+        {
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:VW_Corrado_(41578443220).jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c1/VW_Corrado_%2841578443220%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "author": "Guillaume Vachey from Chalon sur Saone, France",
+          "license": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+          "changes": "Redimensionada, reencodificada y variantes recortadas; metadatos EXIF eliminados.",
+          "mediaId": "f592e807-c6e3-4544-8857-e3e8d02d5dd5"
+        },
+        {
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:VW_Corrado_(43386521201).jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/5/54/VW_Corrado_%2843386521201%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "author": "Guillaume Vachey from Chalon sur Saone, France",
+          "license": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+          "changes": "Redimensionada, reencodificada y variantes recortadas; metadatos EXIF eliminados.",
+          "mediaId": "22ee28dd-dcf5-40b0-9775-cba05885e529"
+        },
+        {
+          "title": "File:1994 Volkswagen Corrado (54372).jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:1994_Volkswagen_Corrado_(54372).jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c2/1994_Volkswagen_Corrado_%2854372%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "width": 3260,
+          "height": 1858,
+          "length": 1149138,
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Calreyn88",
+          "uploadWidth": 1800,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y EXIF eliminado.",
+          "mediaId": "4d0c2deb-cd80-4c87-a41f-46f5adca137c",
+          "storedWidth": 1800
+        },
+        {
+          "title": "File:1993 Volkswagen Corrado VR6.jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:1993_Volkswagen_Corrado_VR6.jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5a/1993_Volkswagen_Corrado_VR6.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "width": 3712,
+          "height": 2154,
+          "length": 2730763,
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Calreyn88",
+          "uploadWidth": 1100,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y EXIF eliminado.",
+          "mediaId": "9ef747e2-1187-40e2-9fa1-234d64b2c0e9",
+          "storedWidth": 1100
+        }
+      ],
+      "storageBytes": 1916304,
+      "url": "https://drvn.cobalto.blue/autos/a3f80572-1d61-4c50-9330-5b68e5c7c16d",
+      "heroCoverMediaId": "4d0c2deb-cd80-4c87-a41f-46f5adca137c",
+      "heroCoverWidth": 1800
+    },
+    {
+      "id": "4519a6b3-7dc3-4819-b87f-bd9763cdf988",
+      "title": "1971 Ford Bronco 1ª generación Tst",
+      "modelSlug": "bronco-1",
+      "status": "published",
+      "featured": false,
+      "featuredOrder": null,
+      "photos": [
+        {
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:1971_Ford_Bronco_(28096997720).jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/5/56/1971_Ford_Bronco_%2828096997720%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "author": "Greg Gjerdingen from Willmar, USA",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "changes": "Redimensionada, reencodificada y variantes recortadas; metadatos EXIF eliminados.",
+          "mediaId": "291c8403-df55-4a94-85d5-33134e243299"
+        },
+        {
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:1971_Ford_Bronco_(28097007730).jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d6/1971_Ford_Bronco_%2828097007730%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "author": "Greg Gjerdingen from Willmar, USA",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "changes": "Redimensionada, reencodificada y variantes recortadas; metadatos EXIF eliminados.",
+          "mediaId": "74aaabaa-34b5-4001-8144-2dba1f418fb5"
+        },
+        {
+          "title": "File:1966 Ford Bronco Sports Utility, rear right, 09-07-2024.jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:1966_Ford_Bronco_Sports_Utility,_rear_right,_09-07-2024.jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7f/1966_Ford_Bronco_Sports_Utility%2C_rear_right%2C_09-07-2024.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "width": 4044,
+          "height": 3280,
+          "length": 6676745,
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "MercurySable99",
+          "uploadWidth": 1800,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y EXIF eliminado.",
+          "mediaId": "e798971f-43e7-44f5-8aa6-3480cf7aad12",
+          "storedWidth": 1800
+        },
+        {
+          "title": "File:1971 Ford Bronco (28346013006).jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:1971_Ford_Bronco_(28346013006).jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c9/1971_Ford_Bronco_%2828346013006%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "width": 6000,
+          "height": 4000,
+          "length": 8454144,
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Greg Gjerdingen from Willmar, USA",
+          "uploadWidth": 1100,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y EXIF eliminado.",
+          "mediaId": "ed95b1dd-de97-4ed1-b784-b97689357fa8",
+          "storedWidth": 1100
+        }
+      ],
+      "storageBytes": 2198324,
+      "url": "https://drvn.cobalto.blue/autos/4519a6b3-7dc3-4819-b87f-bd9763cdf988",
+      "heroCoverMediaId": "e798971f-43e7-44f5-8aa6-3480cf7aad12",
+      "heroCoverWidth": 1800
+    },
+    {
+      "id": "68fd1379-060b-4417-8f8d-986586b29279",
+      "title": "1976 Toyota Land Cruiser FJ40 Tst",
+      "modelSlug": "land-cruiser-fj40",
+      "status": "published",
+      "featured": false,
+      "featuredOrder": null,
+      "photos": [
+        {
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:TOYOTA_LAND-CRUISER_FJ40.jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/c/cb/TOYOTA_LAND-CRUISER_FJ40.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "author": "Accord14",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "changes": "Redimensionada, reencodificada y variantes recortadas; metadatos EXIF eliminados.",
+          "mediaId": "ccb35aaf-ce2d-439b-a9d7-cb8cc070bf69"
+        },
+        {
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:1976_Toyota_Land_Cruiser_FJ40.jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e2/1976_Toyota_Land_Cruiser_FJ40.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "author": "Ed Wessel Lied",
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+          "changes": "Redimensionada, reencodificada y variantes recortadas; metadatos EXIF eliminados.",
+          "mediaId": "3fd6f862-4aea-47c3-a907-8bfbb6c9f5f4"
+        },
+        {
+          "title": "File:1970 toyota land cruiser fj40 (observe).jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:1970_toyota_land_cruiser_fj40_(observe).jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/e/ea/1970_toyota_land_cruiser_fj40_%28observe%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "width": 3072,
+          "height": 2304,
+          "length": 1784859,
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Rjluna2",
+          "uploadWidth": 1800,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y EXIF eliminado.",
+          "mediaId": "0bac8b5c-d738-4b5d-b27c-a393bc8ba01e",
+          "storedWidth": 1800
+        },
+        {
+          "title": "File:1970 toyota land cruiser fj40 (reverse).jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:1970_toyota_land_cruiser_fj40_(reverse).jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b2/1970_toyota_land_cruiser_fj40_%28reverse%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "width": 3072,
+          "height": 2304,
+          "length": 1837427,
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Rjluna2",
+          "uploadWidth": 1100,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y EXIF eliminado.",
+          "mediaId": "0667bbf3-7aa5-4c77-953c-3e0ba39de1c9",
+          "storedWidth": 1100
+        }
+      ],
+      "storageBytes": 2216818,
+      "url": "https://drvn.cobalto.blue/autos/68fd1379-060b-4417-8f8d-986586b29279",
+      "heroCoverMediaId": "0bac8b5c-d738-4b5d-b27c-a393bc8ba01e",
+      "heroCoverWidth": 1800
+    },
+    {
+      "id": "d385d5f9-483d-4883-a835-d033777d53e5",
+      "title": "1977 Alfa Romeo Spider Tst",
+      "modelSlug": "spider",
+      "status": "published",
+      "featured": false,
+      "featuredOrder": null,
+      "photos": [
+        {
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Alfa_Romeo_Spider_(1977)_(8856842759).jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a6/Alfa_Romeo_Spider_%281977%29_%288856842759%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "author": "Steve Glover from Bolton, Lancs., England",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "changes": "Redimensionada, reencodificada y variantes recortadas; metadatos EXIF eliminados.",
+          "mediaId": "eb67b223-e26c-41c1-b4fd-4ee470688bf2"
+        },
+        {
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Alfa_Romeo_Spider_(1977)_(8857453922).jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/5/59/Alfa_Romeo_Spider_%281977%29_%288857453922%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "author": "Steve Glover from Bolton, Lancs., England",
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "changes": "Redimensionada, reencodificada y variantes recortadas; metadatos EXIF eliminados.",
+          "mediaId": "1293c901-a060-472c-b493-1ca7dcc37dd5"
+        },
+        {
+          "title": "File:Detmold - 2016-08-27 - Alfa Romeo Spider 115 BJ 1976 (02).jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Detmold_-_2016-08-27_-_Alfa_Romeo_Spider_115_BJ_1976_(02).jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/e/ee/Detmold_-_2016-08-27_-_Alfa_Romeo_Spider_115_BJ_1976_%2802%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "width": 4500,
+          "height": 3132,
+          "length": 9732937,
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Tsungam",
+          "uploadWidth": 1800,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y EXIF eliminado.",
+          "mediaId": "10da0ac2-66f7-4c79-8da4-12a1fc2a0c3e",
+          "storedWidth": 1800
+        },
+        {
+          "title": "File:Detmold - 2016-08-27 - Alfa Romeo Spider 115 BJ 1976 (04).jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Detmold_-_2016-08-27_-_Alfa_Romeo_Spider_115_BJ_1976_(04).jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e0/Detmold_-_2016-08-27_-_Alfa_Romeo_Spider_115_BJ_1976_%2804%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "width": 4500,
+          "height": 3011,
+          "length": 9413001,
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Tsungam",
+          "uploadWidth": 1100,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y EXIF eliminado.",
+          "mediaId": "ef6c6489-1e8b-4eca-b0c6-8f6d9ee99391",
+          "storedWidth": 1100
+        }
+      ],
+      "storageBytes": 3025784,
+      "url": "https://drvn.cobalto.blue/autos/d385d5f9-483d-4883-a835-d033777d53e5",
+      "heroCoverMediaId": "10da0ac2-66f7-4c79-8da4-12a1fc2a0c3e",
+      "heroCoverWidth": 1800
+    },
+    {
+      "id": "bcd644af-8c1e-4f7a-8a43-66892f95ee9b",
+      "title": "1991 Honda NSX NA1 Tst",
+      "modelSlug": "nsx-na1",
+      "status": "published",
+      "featured": true,
+      "featuredOrder": 102,
+      "photos": [
+        {
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Honda_NSX_(NA1)_front.JPG",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b2/Honda_NSX_%28NA1%29_front.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "author": "Tokumeigakarinoaoshima",
+          "license": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+          "changes": "Redimensionada, reencodificada y variantes recortadas; metadatos EXIF eliminados.",
+          "mediaId": "f044e93a-5293-4bda-ba90-318606097af0"
+        },
+        {
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Honda_NSX_(NA1)_rear.JPG",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b4/Honda_NSX_%28NA1%29_rear.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "author": "Tokumeigakarinoaoshima",
+          "license": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+          "changes": "Redimensionada, reencodificada y variantes recortadas; metadatos EXIF eliminados.",
+          "mediaId": "095a34df-5bea-423a-b28b-c0ebcdc38af0"
+        },
+        {
+          "title": "File:1991 Honda NSX (NA1) Coupe.jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:1991_Honda_NSX_(NA1)_Coupe.jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/1991_Honda_NSX_%28NA1%29_Coupe.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "width": 6016,
+          "height": 4016,
+          "length": 1904216,
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+          "author": "Coolalabright",
+          "uploadWidth": 1800,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y EXIF eliminado.",
+          "mediaId": "068299ff-0226-4511-8124-b9478cb4827e",
+          "storedWidth": 1800
+        },
+        {
+          "title": "File:Honda NSX (NA1) (52783945603).jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Honda_NSX_(NA1)_(52783945603).jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/1/11/Honda_NSX_%28NA1%29_%2852783945603%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "width": 2560,
+          "height": 1440,
+          "length": 1625413,
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "More Cars",
+          "uploadWidth": 1100,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y EXIF eliminado.",
+          "mediaId": "e410dbf4-9f82-4d05-870d-7250a0ae4ff8",
+          "storedWidth": 1100
+        }
+      ],
+      "storageBytes": 2162560,
+      "url": "https://drvn.cobalto.blue/autos/bcd644af-8c1e-4f7a-8a43-66892f95ee9b",
+      "heroCoverMediaId": "068299ff-0226-4511-8124-b9478cb4827e",
+      "heroCoverWidth": 1800
+    },
+    {
+      "id": "804e2da5-3c40-4bc9-b1a4-dc5bf0bfcf01",
+      "title": "1989 Volvo 240 Tst",
+      "modelSlug": "240",
+      "status": "published",
+      "featured": false,
+      "featuredOrder": null,
+      "photos": [
+        {
+          "title": "File:1989 Volvo 240 GL sedan (22281135001).jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:1989_Volvo_240_GL_sedan_(22281135001).jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/1/1b/1989_Volvo_240_GL_sedan_%2822281135001%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "width": 4752,
+          "height": 3168,
+          "length": 8725483,
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Jeremy from Sydney, Australia",
+          "uploadWidth": 1800,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y EXIF eliminado.",
+          "mediaId": "5170c498-ad93-4d4e-829b-3e6fa2e8349d",
+          "storedWidth": 1800
+        },
+        {
+          "title": "File:1989 Volvo 240 GL sedan (22082918668).jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:1989_Volvo_240_GL_sedan_(22082918668).jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/b/bd/1989_Volvo_240_GL_sedan_%2822082918668%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "width": 4752,
+          "height": 3168,
+          "length": 7619626,
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Jeremy from Sydney, Australia",
+          "uploadWidth": 1100,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y EXIF eliminado.",
+          "mediaId": "89f49abb-d8bf-4270-a4f7-0b495fcd95be",
+          "storedWidth": 1100
+        },
+        {
+          "title": "File:1989 Volvo 240 GL sedan (22083776519).jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:1989_Volvo_240_GL_sedan_(22083776519).jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/3/3a/1989_Volvo_240_GL_sedan_%2822083776519%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "width": 4752,
+          "height": 3168,
+          "length": 7779043,
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Jeremy from Sydney, Australia",
+          "uploadWidth": 1100,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y EXIF eliminado.",
+          "mediaId": "dbc6e70e-85cd-4d3f-b49c-a0633b1d5e32",
+          "storedWidth": 1100
+        },
+        {
+          "title": "File:1988 Volvo 240 DL sedan, front right, 05-02-2022.jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:1988_Volvo_240_DL_sedan,_front_right,_05-02-2022.jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/5/53/1988_Volvo_240_DL_sedan%2C_front_right%2C_05-02-2022.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "width": 4545,
+          "height": 2796,
+          "length": 3059155,
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "MercurySable99",
+          "uploadWidth": 1100,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y EXIF eliminado.",
+          "mediaId": "75db8fc4-9022-4c86-9207-e324f449d49a",
+          "storedWidth": 1100
+        }
+      ],
+      "storageBytes": 2114446,
+      "heroCoverMediaId": "5170c498-ad93-4d4e-829b-3e6fa2e8349d",
+      "heroCoverWidth": 1800,
+      "url": "https://drvn.cobalto.blue/autos/804e2da5-3c40-4bc9-b1a4-dc5bf0bfcf01"
+    },
+    {
+      "id": "fe56e496-f5e5-4948-b38a-915678ede75f",
+      "title": "1990 Peugeot 205 GTI Tst",
+      "modelSlug": "205-gti",
+      "status": "published",
+      "featured": false,
+      "featuredOrder": null,
+      "photos": [
+        {
+          "title": "File:1990 Peugeot 205 GTi 1.6 Front.jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:1990_Peugeot_205_GTi_1.6_Front.jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/b/ba/1990_Peugeot_205_GTi_1.6_Front.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "width": 5026,
+          "height": 3003,
+          "length": 6531432,
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Vauxford",
+          "uploadWidth": 1800,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y EXIF eliminado.",
+          "mediaId": "95fb3432-ae58-4043-96c6-43e7eb2cd3c9",
+          "storedWidth": 1800
+        },
+        {
+          "title": "File:1990 Peugeot 205 GTI 1.6.jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:1990_Peugeot_205_GTI_1.6.jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/8/8a/1990_Peugeot_205_GTI_1.6.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "width": 3603,
+          "height": 2293,
+          "length": 6023862,
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "DieselFordMondeo",
+          "uploadWidth": 1100,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y EXIF eliminado.",
+          "mediaId": "460f862d-7e70-4a1e-bec8-163ea63ecd5e",
+          "storedWidth": 1100
+        },
+        {
+          "title": "File:Peugeot 205 GTI interior.jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Peugeot_205_GTI_interior.jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/5/58/Peugeot_205_GTI_interior.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "width": 4032,
+          "height": 3024,
+          "length": 2815629,
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+          "author": "TKOIII",
+          "uploadWidth": 1100,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y EXIF eliminado.",
+          "mediaId": "11d5afb9-7f9b-4deb-ac2a-0499b30e6746",
+          "storedWidth": 1100
+        },
+        {
+          "title": "File:Peugeot 205 GTI rear.jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Peugeot_205_GTI_rear.jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/0/05/Peugeot_205_GTI_rear.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "width": 3647,
+          "height": 2478,
+          "length": 1920613,
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+          "author": "TKOIII",
+          "uploadWidth": 1100,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y EXIF eliminado.",
+          "mediaId": "1709a9e5-d0e8-4fba-8abe-21ee4063b7bf",
+          "storedWidth": 1100
+        }
+      ],
+      "storageBytes": 2079118,
+      "heroCoverMediaId": "95fb3432-ae58-4043-96c6-43e7eb2cd3c9",
+      "heroCoverWidth": 1800,
+      "url": "https://drvn.cobalto.blue/autos/fe56e496-f5e5-4948-b38a-915678ede75f"
+    },
+    {
+      "id": "3440adf9-3ff2-4703-9307-23618fe1f478",
+      "title": "1992 Chevrolet Corvette C4 Tst",
+      "modelSlug": "corvette-c4",
+      "status": "published",
+      "featured": false,
+      "featuredOrder": null,
+      "photos": [
+        {
+          "title": "File:Chevrolet Corvette C4 Kulmbach 17RM0343.jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chevrolet_Corvette_C4_Kulmbach_17RM0343.jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/0/00/Chevrolet_Corvette_C4_Kulmbach_17RM0343.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "width": 5183,
+          "height": 3096,
+          "length": 7718579,
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Ermell",
+          "uploadWidth": 1800,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y EXIF eliminado.",
+          "mediaId": "3fd8151b-9022-492e-9be5-7748647f5317",
+          "storedWidth": 1800
+        },
+        {
+          "title": "File:1992 Chevrolet Corvette C4 ZR-1.jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:1992_Chevrolet_Corvette_C4_ZR-1.jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/5/57/1992_Chevrolet_Corvette_C4_ZR-1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "width": 3976,
+          "height": 2814,
+          "length": 2435962,
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Calreyn88",
+          "uploadWidth": 1100,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y EXIF eliminado.",
+          "mediaId": "424ecd6d-f869-485e-89ed-46a3d4e38432",
+          "storedWidth": 1100
+        },
+        {
+          "title": "File:Chevrolet Corvette C4 (16010346345).jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chevrolet_Corvette_C4_(16010346345).jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/8/86/Chevrolet_Corvette_C4_%2816010346345%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "width": 2592,
+          "height": 1944,
+          "length": 1317605,
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Jeremy from Sydney, Australia",
+          "uploadWidth": 1100,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y EXIF eliminado.",
+          "mediaId": "64dd11b6-c366-47d9-86cc-9718173520f6",
+          "storedWidth": 1100
+        },
+        {
+          "title": "File:Corvette C4 Oldtimertreffen Ebern 2019 P6200160.jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Corvette_C4_Oldtimertreffen_Ebern_2019_P6200160.jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a2/Corvette_C4_Oldtimertreffen_Ebern_2019_P6200160.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "width": 4291,
+          "height": 1974,
+          "length": 3764946,
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "author": "Ermell",
+          "uploadWidth": 1100,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y EXIF eliminado.",
+          "mediaId": "9c81838d-c856-4df3-bc4e-8896254466ed",
+          "storedWidth": 1100
+        }
+      ],
+      "storageBytes": 1957250,
+      "heroCoverMediaId": "3fd8151b-9022-492e-9be5-7748647f5317",
+      "heroCoverWidth": 1800,
+      "url": "https://drvn.cobalto.blue/autos/3440adf9-3ff2-4703-9307-23618fe1f478"
+    },
+    {
+      "id": "07a436b6-3c6d-4d53-ac32-79c53a8215c4",
+      "title": "1987 Toyota MR2 AW11 Tst",
+      "modelSlug": "mr2-aw11",
+      "status": "published",
+      "featured": false,
+      "featuredOrder": null,
+      "photos": [
+        {
+          "title": "File:Toyota MR2 Model AW11, 1984 (7573746766).jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Toyota_MR2_Model_AW11,_1984_(7573746766).jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/0/0b/Toyota_MR2_Model_AW11%2C_1984_%287573746766%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "width": 3264,
+          "height": 2448,
+          "length": 2001389,
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Iwao from Tokyo, Japan",
+          "uploadWidth": 1800,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y EXIF eliminado.",
+          "mediaId": "27f659a0-2ea7-4a1c-a2c8-46cc229e6626",
+          "storedWidth": 1800
+        },
+        {
+          "title": "File:Toyota MR2 Model AW11, 1984 (7573750768).jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Toyota_MR2_Model_AW11,_1984_(7573750768).jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/d/dc/Toyota_MR2_Model_AW11%2C_1984_%287573750768%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "width": 3264,
+          "height": 2448,
+          "length": 2370832,
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Iwao from Tokyo, Japan",
+          "uploadWidth": 1100,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y EXIF eliminado.",
+          "mediaId": "b9f25401-857c-4ae5-914a-90d2fbc94075",
+          "storedWidth": 1100
+        },
+        {
+          "title": "File:Toyota MR2 Model AW11, 1984 (7573749548).jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Toyota_MR2_Model_AW11,_1984_(7573749548).jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c3/Toyota_MR2_Model_AW11%2C_1984_%287573749548%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "width": 3264,
+          "height": 2448,
+          "length": 2317519,
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Iwao from Tokyo, Japan",
+          "uploadWidth": 1100,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y EXIF eliminado.",
+          "mediaId": "98738e9b-af64-40bc-9f09-2a95f5e4d079",
+          "storedWidth": 1100
+        },
+        {
+          "title": "File:Toyota MR2 Model AW11, 1984 (7573748240).jpg",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Toyota_MR2_Model_AW11,_1984_(7573748240).jpg",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/3/35/Toyota_MR2_Model_AW11%2C_1984_%287573748240%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "width": 3264,
+          "height": 2448,
+          "length": 2909639,
+          "license": "CC BY 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+          "author": "Iwao from Tokyo, Japan",
+          "uploadWidth": 1100,
+          "changes": "Redimensionada y reencodificada; variantes recortadas y EXIF eliminado.",
+          "mediaId": "c2dcca2d-7751-44c6-a7b2-ec89d506c0c4",
+          "storedWidth": 1100
+        }
+      ],
+      "storageBytes": 1593238,
+      "heroCoverMediaId": "27f659a0-2ea7-4a1c-a2c8-46cc229e6626",
+      "heroCoverWidth": 1800,
+      "url": "https://drvn.cobalto.blue/autos/07a436b6-3c6d-4d53-ac32-79c53a8215c4"
+    }
+  ],
+  "storageBytes": 32512346,
+  "rejectedLicenses": [
+    {
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:1982-85_Porsche_944.jpg",
+      "license": "Public domain",
+      "reason": "Se exigió una licencia CC0 explícita, CC BY o CC BY-SA."
+    },
+    {
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tuned_Volkswagen_Corrado.jpg",
+      "license": "Public domain",
+      "reason": "No figura una licencia solicitada."
+    },
+    {
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:VWCorradoBMW.jpg",
+      "license": "Public domain",
+      "reason": "No figura una licencia solicitada."
+    }
+  ],
+  "additionalUsers": [
+    {
+      "username": "devtester03",
+      "userId": "8db89974-cf9c-4bc7-8ec6-5b7b1bee0e06",
+      "listingIds": []
+    }
+  ]
+}
