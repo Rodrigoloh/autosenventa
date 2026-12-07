@@ -9,7 +9,7 @@ alter table public.listing_ownership_details drop constraint listing_ownership_d
 create function listing_quality_private.check_insurance() returns trigger language plpgsql security definer set search_path='' as $$
 declare target uuid;
 begin
- target:=case when tg_table_name='listings' then new.id when tg_op='DELETE' then old.listing_id else new.listing_id end;
+ if tg_table_name='listings' then target:=new.id; elsif tg_op='DELETE' then target:=old.listing_id; else target:=new.listing_id; end if;
  perform 1 from public.listings where id=target for update;
  if exists(select 1 from public.listings l where l.id=target and l.insurance_coverage is not null and not exists(select 1 from public.listing_documentation d where d.listing_id=l.id and d.insurance_current='yes')) then raise exception 'Insurance coverage requires current insurance'; end if;
  return null;
