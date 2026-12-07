@@ -14,6 +14,7 @@ export type PrivateListingPhoto = {
   signedUrl: string | null;
   width: number;
   height: number;
+  shot?: string | null;
   sortOrder: number;
   isCover: boolean;
   deletionPending: boolean;
@@ -38,7 +39,7 @@ export async function getPrivateListingPhotos(listingId: string, viewerId: strin
   if (!listing) return null;
 
   const { data: media, error } = await supabase.from("listing_media")
-    .select("id,storage_path,width,height,sort_order,is_cover,deletion_started_at")
+    .select("id,storage_path,width,height,shot,sort_order,is_cover,deletion_started_at")
     .eq("listing_id", listingId)
     .order("sort_order", { ascending: true });
   if (error) throw new Error("No pudimos consultar las fotografías privadas.");
@@ -58,7 +59,7 @@ export async function getPrivateListingPhotos(listingId: string, viewerId: strin
         signedUrl: null,
         width: item.width,
         height: item.height,
-        sortOrder: item.sort_order,
+        shot: item.shot, sortOrder: item.sort_order,
         isCover: item.is_cover,
         deletionPending: true,
       } satisfies PrivateListingPhoto;
@@ -69,7 +70,7 @@ export async function getPrivateListingPhotos(listingId: string, viewerId: strin
       signedUrl: urls.get(item.storage_path) ?? null,
       width: item.width,
       height: item.height,
-      sortOrder: item.sort_order,
+      shot: item.shot, sortOrder: item.sort_order,
       isCover: item.is_cover,
       deletionPending: false,
     } satisfies PrivateListingPhoto;
@@ -121,7 +122,7 @@ export async function getPendingListingPhotoUploads(listingId: string, viewerId:
 export async function getStaffListingPhotos(listingId: string) {
   const supabase = await createClient();
   const { data: media, error } = await supabase.from("listing_media")
-    .select("id,storage_path,width,height,sort_order,is_cover,deletion_started_at")
+    .select("id,storage_path,width,height,shot,sort_order,is_cover,deletion_started_at")
     .eq("listing_id", listingId).order("sort_order", { ascending: true });
   if (error) throw new Error("No pudimos consultar las fotografías para revisión.");
   return Promise.all((media ?? []).map(async (item) => {
@@ -130,7 +131,7 @@ export async function getStaffListingPhotos(listingId: string) {
     return {
       id: item.id,
       signedUrl: signed && !signed.error ? signed.data.signedUrl : null,
-      width: item.width, height: item.height, sortOrder: item.sort_order,
+      width: item.width, height: item.height, shot: item.shot, sortOrder: item.sort_order,
       isCover: item.is_cover, deletionPending: Boolean(item.deletion_started_at),
     } satisfies PrivateListingPhoto;
   }));
@@ -142,7 +143,7 @@ export async function getPublicListingPhotos(listingId: string) {
     .eq("id", listingId).eq("status", "published").is("deletion_started_at", null).maybeSingle();
   if (!(await isPublished()).data) return null;
   const { data: media, error } = await admin.from("listing_media")
-    .select("id,storage_path,width,height,sort_order,is_cover,variants")
+    .select("id,storage_path,width,height,shot,sort_order,is_cover,variants")
     .eq("listing_id", listingId).is("deletion_started_at", null).order("sort_order");
   if (error) throw new Error("No pudimos consultar las fotograf?as p?blicas.");
   const photos = await Promise.all((media ?? []).map(async (item) => {
@@ -159,7 +160,7 @@ export async function getPublicListingPhotos(listingId: string) {
     if (sources.thumbnail) sources.thumb = sources.thumbnail;
     return {
       id: item.id, signedUrl: urls.get(item.storage_path) ?? null, sources,
-      width: item.width, height: item.height, sortOrder: item.sort_order,
+      width: item.width, height: item.height, shot: item.shot, sortOrder: item.sort_order,
       isCover: item.is_cover, deletionPending: false,
     } satisfies PrivateListingPhoto;
   }));

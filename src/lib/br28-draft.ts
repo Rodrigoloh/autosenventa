@@ -71,6 +71,8 @@ export type PublishDraft = {
   city: string;
   stateRegion: string;
   transmission: string;
+  /** Velocidades de la caja (BR-30 `transmission_speeds`, 3–10). Opcional: no cuenta para envío ni puntaje. */
+  transmissionSpeeds: number | null;
   bodyStyle: string;
   drivetrain: string;
   fuelType: string;
@@ -159,7 +161,7 @@ export const SCORE_TARGETS: Record<string, { step: StepId; field: string; phrase
   engine: { step: 1, field: "engine", phrase: "describes el motor" },
   drivetrain: { step: 1, field: "drivetrain", phrase: "eliges la tracción" },
   colors: { step: 1, field: "exteriorColor", phrase: "agregas los colores" },
-  photos: { step: 2, field: "photos", phrase: "llegas a 12 fotos" },
+  photos: { step: 2, field: "photos", phrase: "etiquetas las seis tomas clave" },
   video: { step: 5, field: "videos", phrase: "agregas un video" },
   defects: { step: 5, field: "hasIssues", phrase: "detallas los problemas conocidos" },
   modifications: { step: 5, field: "hasMods", phrase: "detallas las modificaciones" },
@@ -186,6 +188,7 @@ export function wizardSuggestions(completeness: ListingCompleteness): WizardSugg
 export type EvaluationContext = {
   /** Fotos finalizadas, sin las que están en proceso de eliminarse. */
   photoCount: number;
+  shots?: readonly (string|null)[];
   /** Sin username público el servidor no acepta el envío. */
   hasPublicUsername?: boolean;
   /** Hoy, para descartar servicios con fecha futura. */
@@ -276,7 +279,7 @@ export function draftCompleteness(draft: PublishDraft, context: EvaluationContex
     component("engine", "Motor", weights.engine, Math.floor(weights.engine * (filled(draft.engine) ? 10 : 0) / 10), "Describe el motor."),
     component("drivetrain", "Tracción", weights.drivetrain, Math.floor(weights.drivetrain * (filled(draft.drivetrain) ? 5 : 0) / 5), "Elige la tracción."),
     component("colors", "Colores", weights.colors, Math.floor(weights.colors * ((filled(draft.exteriorColor) ? 3 : 0) + (filled(draft.interiorColor) ? 2 : 0)) / 5), "Agrega los colores."),
-    component("photos", "Galería de 12 fotos", weights.photos, Math.floor(weights.photos * (context.photoCount >= 12 ? 15 : 0) / 15), "Sube 12 fotos o más."),
+    component("photos", "Tomas clave", weights.photos, ["frente","perfil","trasera","interior","tablero","motor"].every(k=>context.shots?.includes(k)) ? weights.photos : 0, "Etiqueta las seis tomas clave."),
     component("video", "Video", weights.video, (draft.videos.some(video => /^https:\/\/(www\.)?(youtube\.com|youtu\.be|vimeo\.com)\//i.test(video.url)) ? weights.video : 0), "Agrega un video."),
     component("defects", "Detalle de problemas", weights.defects, (draft.hasIssues && cardsComplete(draft.flaws) && (draft.flaws.length >= 2 || draft.flaws.some(flaw => flaw.photoId)) ? weights.defects : 0), "Responde y detalla los problemas conocidos."),
     component("modifications", "Detalle de modificaciones", weights.modifications, (draft.hasMods && cardsComplete(draft.mods) ? weights.modifications : 0), "Responde y detalla las modificaciones."),
@@ -299,7 +302,7 @@ export function emptyPublishDraft(): PublishDraft {
   return {
     brandId: null, modelId: null, customBrand: "", customModel: "", categoryId: null, variant: "",
     year: null, mileage: null, mileageUnit: "km", priceMxn: null, city: "", stateRegion: "",
-    transmission: "", bodyStyle: "", drivetrain: "", fuelType: "", engine: "", exteriorColor: "", interiorColor: "",
+    transmission: "", transmissionSpeeds: null, bodyStyle: "", drivetrain: "", fuelType: "", engine: "", exteriorColor: "", interiorColor: "",
     story: "", ownedSince: "", knownOwners: "unknown", ownershipHistory: "", saleReason: "",
     services: [], maintenanceNotes: "", serviceHistoryLevel: "unknown",
     hasIssues: null, flaws: [], hasMods: null, mods: [], originality: "unknown", equipment: [], videos: [],

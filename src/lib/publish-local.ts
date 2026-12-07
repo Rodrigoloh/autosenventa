@@ -1,15 +1,32 @@
+import type { ExtrasBr31 } from "@/lib/captura/contrato-br31";
 import type { AttestationKey, MileageUnit, PublishDraft } from "@/lib/br28-draft";
 
 /**
  * Lo que BR-28 deja en el navegador: la unidad en que se escribió el kilometraje (hasta BR-26), las declaraciones
- * marcadas antes de enviar (se registran con su versión al enviar) y la guía de tomas.
+ * marcadas antes de enviar (se registran con su versión al enviar) y lo de la captura guiada que BR-30 todavía no guarda.
  */
 export type PublishLocalExtras = {
   mileage?: { unit: MileageUnit; value: number | null };
   services?: Array<{ id: string; unit: MileageUnit; mileage: number | null }>;
   attestations?: Partial<Record<AttestationKey, boolean>>;
-  /** Toma de la guía → id de la foto que la cubre. */
-  shots?: Record<string, string>;
+  /** Id de la foto → toma, solo mientras la foto recién subida llega del servidor; la toma vive en `listing_media.shot`. */
+  tomas?: Record<string, string>;
+  /** Id de la foto → avisos de la revisión local de calidad. */
+  calidad?: Record<string, string[]>;
+  /** Portada elegida a mano; sin ella, la portada por omisión es Frente ¾. */
+  portadaElegida?: string;
+  /** Contadores para `capture_meta`. */
+  captura?: { tomasPorCamara: number; tomasAMano: number };
+  /** Campos llenados por «Leer», con su valor y fragmento, mientras el vendedor no los edite. */
+  detectados?: Record<string, { valor: string; fragmento: string | null }>;
+  /** Campos que el vendedor corrigió después de «Leer» (para `capture_meta`). */
+  corregidos?: string[];
+  /** Valores detectados originalmente (para `capture_meta.campos_detectados`). */
+  leidos?: Record<string, string>;
+  /** TODO(BR-31): asientos, cobertura y tomas recomendadas sin columna todavía. */
+  br31?: ExtrasBr31;
+  /** Última tarjeta de publicar-v2, para volver ahí. */
+  tarjeta?: string;
 };
 
 const key = (listingId: string) => `drvn:publicar:${listingId}`;

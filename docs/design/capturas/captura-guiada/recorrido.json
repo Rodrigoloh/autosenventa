@@ -1,0 +1,137 @@
+[
+  {
+    "name": "390: «Lo que leí» aparece",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "390: no menciona IA",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "390: campos con DETECTADO",
+    "ok": true,
+    "detail": "11 campos"
+  },
+  {
+    "name": "390: editar quita DETECTADO",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "390: la cámara abre en Frente ¾",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "390: tras disparar pasa a Perfil",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "390: saltar lleva a Trasera",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "390: la foto de cámara queda como Frente ¾",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "390: lote con contador «Cargando N de 9»",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "390: hasta 3 en paralelo",
+    "ok": true,
+    "detail": "3 activos al inicio"
+  },
+  {
+    "name": "390: el etiquetador abre solo tras el lote",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "390: un toque etiqueta y avanza",
+    "ok": true,
+    "detail": "FOTO 2 DE 10 → FOTO 3 DE 10"
+  },
+  {
+    "name": "390: aviso de foto movida",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "390: aviso de foto oscura",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "390: aviso de resolución baja",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "1440: «Lo que leí» aparece",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "1440: no menciona IA",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "1440: campos con DETECTADO",
+    "ok": true,
+    "detail": "11 campos"
+  },
+  {
+    "name": "1440: editar quita DETECTADO",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "1440: lote con contador «Cargando N de 9»",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "1440: hasta 3 en paralelo",
+    "ok": true,
+    "detail": "3 activos al inicio"
+  },
+  {
+    "name": "1440: el etiquetador abre solo tras el lote",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "1440: un toque etiqueta y avanza",
+    "ok": true,
+    "detail": "FOTO 1 DE 9 → FOTO 2 DE 9"
+  },
+  {
+    "name": "1440: ← regresa a la foto anterior",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "1440: aviso de foto movida",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "1440: aviso de foto oscura",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "1440: aviso de resolución baja",
+    "ok": true,
+    "detail": ""
+  }
+]

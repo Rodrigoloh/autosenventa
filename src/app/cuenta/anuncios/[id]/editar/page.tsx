@@ -1,8 +1,10 @@
+import { TARJETA_DE_PASO } from "@/lib/publicar/tarjetas";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { EditorNoDisponible } from "./editor-no-disponible";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { PublishWizard } from "@/components/publish/publish-wizard";
+import { AsistentePublicar } from "@/components/publicar/asistente";
 import type { WizardPhoto } from "@/components/publish/types";
 import { StatusLabel } from "@/components/status-label";
 import { requireUser } from "@/lib/auth";
@@ -18,15 +20,21 @@ export const dynamic = "force-dynamic";
 /** Fuera del panel de Mi cuenta: el asistente ocupa toda la pantalla en el celular. */
 export const metadata: Metadata = { title: "Publicar mi auto", robots: { index: false, follow: false } };
 
-const listingFields = "id,brand_text,model_text,has_known_issues,has_modifications,last_step,category_id,brand_id,model_id,variant,year,city,state_region,price_mxn,mileage_km,exterior_color,interior_color,body_style,transmission,drivetrain,fuel_type,engine,owner_description,ownership_history,maintenance_history,modifications,known_issues,sale_reason,status";
+const listingFields = "id,brand_text,model_text,has_known_issues,has_modifications,last_step,category_id,brand_id,model_id,variant,year,city,state_region,price_mxn,mileage_km,exterior_color,interior_color,body_style,transmission,transmission_speeds,drivetrain,fuel_type,engine,owner_description,ownership_history,maintenance_history,modifications,known_issues,sale_reason,status";
 
-export default async function EditListingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ paso?: string }> }) {
+export default async function EditListingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ paso?: string; tarjeta?: string }> }) {
   const viewer = await requireUser();
   const { id } = await params;
-  const requestedStep = Number((await searchParams).paso);
+  const query = await searchParams;
+  const requestedStep = Number(query.paso);
   if (!z.uuid().safeParse(id).success) notFound();
   const supabase = await createClient();
-  const { data } = await supabase.from("listings").select(listingFields).eq("id", id).eq("owner_id", viewer.id).maybeSingle();
+  const { data, error } = await supabase.from("listings").select(listingFields).eq("id", id).eq("owner_id", viewer.id).maybeSingle();
+  // Un error de la base (p. ej. una columna que falta por una migración sin aplicar) no es un 404: se registra y se ofrece reintentar.
+  if (error) {
+    console.error("[editar] no se pudo leer el anuncio", { listingId: id, code: error.code, message: error.message, details: error.details, hint: error.hint });
+    return <EditorNoDisponible />;
+  }
   if (!data) notFound();
 
   const status = data.status as ListingStatus;
@@ -71,13 +79,15 @@ export default async function EditListingPage({ params, searchParams }: { params
     receipts: (receipts.data ?? []).map((row) => String(row.service_id)),
   });
   const wizardPhotos: WizardPhoto[] = (photos ?? []).map((photo) => ({
-    id: photo.id, url: photo.signedUrl, width: photo.width, height: photo.height, isCover: photo.isCover, deletionPending: photo.deletionPending,
+    id: photo.id, url: photo.signedUrl, width: photo.width, height: photo.height, isCover: photo.isCover, deletionPending: photo.deletionPending, shot: photo.shot ?? null,
   }));
+  // Un ?paso= explícito también gana a la última tarjeta guardada en este navegador.
+  const pasoPedido = PUBLISH_STEPS.find((step) => step.id === requestedStep)?.id;
   // ?paso= manda; si no, el paso guardado (`last_step`); un borrador anterior al asistente empieza en el 1.
   const initialStep = PUBLISH_STEPS.find((step) => step.id === requestedStep)?.id ?? PUBLISH_STEPS.find((step) => step.id === data.last_step)?.id;
 
   return (
-    <PublishWizard data={{
+    <AsistentePublicar tarjetaInicial={query.tarjeta ?? (pasoPedido ? TARJETA_DE_PASO[pasoPedido] : undefined)} data={{
       listingId: id,
       draft,
       photos: wizardPhotos,

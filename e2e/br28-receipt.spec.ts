@@ -28,9 +28,9 @@ test("el comprobante privado se sube desde el servicio y permanece al editarlo",
     await expect(services).toContainText("Servicio inicial");
     await services.getByRole("button", { name: "Editar" }).click();
     const sheet = page.getByRole("dialog", { name: "Editar servicio" });
-    await sheet.getByRole("radio", { name: "Sí" }).click();
+    await sheet.getByRole("radio", { name: "Sí, lo subo" }).click();
     await sheet.locator('input[type="file"]').setInputFiles({ name: "comprobante.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") });
-    await sheet.getByRole("button", { name: "Guardar servicio" }).click();
+    await sheet.getByRole("button", { name: "Guardar", exact: true }).click();
     await expect(sheet).toHaveCount(0, { timeout: 60_000 });
     await expect(services.getByRole("link", { name: "Comprobante adjunto" })).toHaveAttribute("href", href);
     await expect.poll(async () => (await page.request.get(href)).status(), { timeout: 30_000 }).toBe(200);
@@ -39,8 +39,8 @@ test("el comprobante privado se sube desde el servicio y permanece al editarlo",
 
     // Editar el servicio conserva su id y el comprobante.
     await services.getByRole("button", { name: "Editar" }).click();
-    await page.getByRole("dialog", { name: "Editar servicio" }).getByLabel(/^Qué se le hizo/).fill("Servicio actualizado");
-    await page.getByRole("dialog", { name: "Editar servicio" }).getByRole("button", { name: "Guardar servicio" }).click();
+    await page.getByRole("dialog", { name: "Editar servicio" }).getByLabel("Detalle").fill("Servicio actualizado");
+    await page.getByRole("dialog", { name: "Editar servicio" }).getByRole("button", { name: "Guardar", exact: true }).click();
     await expect.poll(async () => (await admin.from("listing_service_records").select("description").eq("id", serviceId!).maybeSingle()).data?.description, { timeout: 30_000 }).toBe("Servicio actualizado");
     expect((await page.request.get(href)).status()).toBe(200);
     await page.reload();
@@ -48,7 +48,7 @@ test("el comprobante privado se sube desde el servicio y permanece al editarlo",
 
     // Quitar el servicio borra también el comprobante.
     await services.getByRole("button", { name: "Quitar" }).click();
-    await expect(services).toHaveCount(0);
+    await expect(services.getByRole("listitem")).toHaveCount(0);
     await expect.poll(async () => (await page.request.get(href)).status(), { timeout: 30_000 }).toBe(404);
   } finally {
     if (serviceId) {

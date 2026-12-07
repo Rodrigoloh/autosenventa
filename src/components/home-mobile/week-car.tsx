@@ -16,7 +16,7 @@ import { useAutoAdvance } from "./use-auto-advance";
  * Cada foto abre el anuncio.
  * La cita del dueño espera a BR-14; mientras tanto, la línea final lleva al anuncio.
  */
-export function WeekCar({ listing }: { listing: PublicListingSummary }) {
+export function WeekCar({ listing, badge = "Auto de la semana" }: { listing: PublicListingSummary; badge?: "Auto de la semana" | "Destacado" | null }) {
   const photos = listing.photos.filter((photo) => photo.url);
   const track = useRef<HTMLUListElement>(null);
   const [active, setActive] = useState(0);
@@ -50,7 +50,7 @@ export function WeekCar({ listing }: { listing: PublicListingSummary }) {
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-linear-to-b from-noche/55 to-transparent" />
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-30 bg-linear-to-t from-[var(--section-bg)] to-transparent" />
         <div className="pointer-events-none absolute inset-x-5 bottom-5.5 flex items-baseline justify-between gap-4">
-          <p className="badge [--punto:var(--color-acento)]">Auto de la semana</p>
+          {badge ? <p className={cn("badge", badge === "Auto de la semana" && "[--punto:var(--color-acento)]")}>{badge}</p> : <span />}
           {photos.length > 1 ? (
             <p className="etiqueta text-[0.625rem] text-hueso tabular-nums" aria-live="polite">
               <span className="sr-only">Foto </span>{active + 1} <span className="text-tabaco">/ {photos.length}</span>
