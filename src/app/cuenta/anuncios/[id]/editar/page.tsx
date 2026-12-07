@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { EditorNoDisponible } from "./editor-no-disponible";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { PublishWizard } from "@/components/publish/publish-wizard";
@@ -26,7 +27,12 @@ export default async function EditListingPage({ params, searchParams }: { params
   const requestedStep = Number((await searchParams).paso);
   if (!z.uuid().safeParse(id).success) notFound();
   const supabase = await createClient();
-  const { data } = await supabase.from("listings").select(listingFields).eq("id", id).eq("owner_id", viewer.id).maybeSingle();
+  const { data, error } = await supabase.from("listings").select(listingFields).eq("id", id).eq("owner_id", viewer.id).maybeSingle();
+  // Un error de la base (p. ej. una columna que falta por una migración sin aplicar) no es un 404: se registra y se ofrece reintentar.
+  if (error) {
+    console.error("[editar] no se pudo leer el anuncio", { listingId: id, code: error.code, message: error.message, details: error.details, hint: error.hint });
+    return <EditorNoDisponible />;
+  }
   if (!data) notFound();
 
   const status = data.status as ListingStatus;

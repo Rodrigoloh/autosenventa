@@ -98,7 +98,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
                 <AtSign className="size-4 text-acento" aria-hidden="true" />{profile.instagram}<span className="sr-only"> en Instagram (abre en otra pestaña)</span>
               </a>
             ) : null}
-            {isOwner ? <Link href="/cuenta/perfil" className={cn("w-fit text-nota text-arena underline underline-offset-4 hover:text-hueso", focusRing)}>Editar mi perfil</Link> : null}
+            {isOwner ? <Link href="/cuenta?editar=1" className={cn("w-fit text-nota text-arena underline underline-offset-4 hover:text-hueso", focusRing)}>Editar mi perfil</Link> : null}
           </div>
         ) : null}
 

@@ -1,5 +1,9 @@
 import Link from "next/link";
+import { getMyProfile, getPublicProfile } from "@/app/public-profile/actions";
 import { CompleteProfileForm } from "@/components/complete-profile-form";
+import { DatosPrivados, PerfilCuenta } from "@/components/profile/perfil-cuenta";
+import { getPublishedListings } from "@/lib/public-marketplace";
+import { coverFallback, toPublicProfile, type PublicProfile } from "@/lib/public-profile";
 import { requireUser } from "@/lib/auth";
 import { formatDate } from "@/lib/listing-display";
 import { createClient } from "@/lib/supabase/server";
@@ -24,9 +28,11 @@ type PostPublicationEvent = {
   created_at: string;
 };
 
-export default async function AccountPage() {
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ editar?: string }> }) {
   const viewer = await requireUser();
   const supabase = await createClient();
+  const editar = (await searchParams).editar === "1";
+  const perfil = viewer.username ? await loadPerfil(viewer.username, viewer.display_name, supabase) : null;
   const [{ data: updatesData }, { data: eventsData }] = await Promise.all([
     supabase.from("listings").select("id,title,status").eq("owner_id", viewer.id)
       .in("status", ["changes_requested", "in_review", "published", "paused", "rejected"])
@@ -52,11 +58,15 @@ export default async function AccountPage() {
   }
 
   return <>
-    <p className="antetitulo text-acento">Cuenta</p>
-    <h1 className="mt-3 text-4xl titulo">Hola{viewer.display_name ? `, ${viewer.display_name}` : ""}</h1>
-    <p className="mt-4 text-arena">Administra tus borradores y revisa cómo se verá la información que proporcionaste.</p>
-    <dl className="mt-6 grid max-w-xl gap-3 border-y py-5 text-sm"><div><dt className="font-bold">Username</dt><dd>{viewer.username ? `@${viewer.username}` : "Usuario sin username"}</dd></div><div><dt className="font-bold">Correo privado</dt><dd>{viewer.email ?? "No disponible"}</dd></div><div><dt className="font-bold">Rol</dt><dd>{viewer.role === "user" ? "Usuario" : viewer.role === "staff" ? "Staff" : "Admin"}</dd></div></dl>
-    {!viewer.username ? <CompleteProfileForm /> : null}
+    {perfil ? <PerfilCuenta {...perfil} startEditing={editar} /> : (
+      <>
+        <p className="antetitulo text-acento">Cuenta</p>
+        <h1 className="mt-3 text-4xl titulo">Hola{viewer.display_name ? `, ${viewer.display_name}` : ""}</h1>
+        <p className="mt-4 text-arena">Elige tu nombre de usuario para tener perfil público.</p>
+        <CompleteProfileForm />
+      </>
+    )}
+    <DatosPrivados email={viewer.email ?? null} role={viewer.role} />
     <section className="mt-10 border-t pt-8" aria-labelledby="listing-updates-heading">
       <h2 id="listing-updates-heading" className="text-2xl titulo">Actualizaciones de tus anuncios</h2>
       {updates.length ? (
@@ -91,4 +101,29 @@ export default async function AccountPage() {
       <Link href="/cuenta/anuncios" className="bg-hueso px-5 py-3 text-sm font-bold text-noche hover:bg-hueso/90 rounded-full">Mis anuncios</Link>
     </div>
   </>;
+}
+
+/**
+ * Perfil para Mi cuenta: lo mismo que ve el público (BR-25) y los valores actuales para el modo edición.
+ * Si la parte de BR-25 falla, la cuenta no se cae: muestra el perfil básico (nombre y @username).
+ */
+async function loadPerfil(username: string, displayName: string | null, supabase: Awaited<ReturnType<typeof createClient>>) {
+  const [publico, propio, ids] = await Promise.all([
+    getPublicProfile(username).catch(() => null),
+    getMyProfile().catch(() => null),
+    supabase.rpc("get_public_profile_listings", { target_username: username }).then(({ data }) => ((data ?? []) as { id: string }[]).map((row) => row.id), () => []),
+  ]);
+  const listings = ids.length ? await getPublishedListings(ids).catch(() => []) : [];
+  const profile: PublicProfile = publico ?? toPublicProfile({ username, display_name: displayName, joined_at: new Date().toISOString() }, listings.length);
+  return {
+    profile,
+    cover: profile.cover?.[2400] ?? coverFallback(listings),
+    editInitial: {
+      avatar: profile.avatar?.[192] ?? null,
+      cover: profile.cover?.[1200] ?? null,
+      bio: propio?.bio ?? profile.bio ?? "",
+      instagram: propio?.instagram ?? profile.instagram ?? "",
+      city: profile.city,
+    },
+  };
 }

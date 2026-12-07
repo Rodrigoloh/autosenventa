@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createMockHomePicks, loadHomePicks } from "../src/lib/home-picks";
+import { createMockHomePicks, heroFallback, loadHomePicks } from "../src/lib/home-picks";
 import type { PublicListingSummary } from "../src/lib/public-marketplace";
 
 const car = (n: number, featured: number | null = null): PublicListingSummary => ({
@@ -28,4 +28,15 @@ test("con pocos anuncios muestra los que hay", async () => {
   assert.deepEqual(ids(picks.hero), ["id-2", "id-1"]);
   assert.deepEqual(picks.featured, []);
   assert.equal((await loadHomePicks(createMockHomePicks([]))).weekly, null);
+});
+
+test("sin Auto de la semana el hero no queda vacío: destacado → mejor puntaje → más reciente", () => {
+  const score = (listing: PublicListingSummary, completenessScore: number) => ({ ...listing, completenessScore });
+  const sinSeleccion = { premium: [], featured: [] };
+  assert.deepEqual(heroFallback({ premium: [car(9)], featured: [] }, [car(1)]), { listing: car(9), badge: "Destacado" });
+  const destacado = heroFallback(sinSeleccion, [score(car(1), 90), score(car(2, 1), 40), score(car(3, 2), 60)]);
+  assert.deepEqual([destacado?.listing.id, destacado?.badge], ["id-3", "Destacado"]);
+  const comun = heroFallback(sinSeleccion, [score(car(1), 70), score(car(2), 70), score(car(3), 50)]);
+  assert.deepEqual([comun?.listing.id, comun?.badge], ["id-2", null]);
+  assert.equal(heroFallback(sinSeleccion, []), null);
 });
