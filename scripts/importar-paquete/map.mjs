@@ -22,8 +22,7 @@ export function mapPackage(f) {
   const unit=auto.unidad?.v ?? auto.unidad;
   if(listing.mileage_km!=null && unit) {if(['mi','millas'].includes(unit)) listing.mileage_km=Math.round(listing.mileage_km*1.609344); else if(unit!=='km') throw Error('Unidad desconocida.');}
   if(f.historia!=null) listing.owner_description=f.historia;
-  if(f.capture_meta!=null) listing.capture_meta=f.capture_meta;
-  const children={listing_documentation:Object.keys(documentation).length?[documentation]:[],listing_service_records:[],listing_flaws:[],listing_modifications:[]};
+  const children={listing_capture_meta:f.capture_meta==null?[]:[{capture_meta:f.capture_meta}],listing_documentation:Object.keys(documentation).length?[documentation]:[],listing_service_records:[],listing_flaws:[],listing_modifications:[]};
   for (const [i,s] of (f.servicios??[]).entries()) {
     extra(s,['fecha','odometro','descripcion','comprobante'],'servicios.'+i+'.');
     if(!s.descripcion?.trim()) throw Error('Servicio sin descripción.');

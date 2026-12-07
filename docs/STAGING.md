@@ -5,12 +5,12 @@
 Al 2 de diciembre de 2026, `xlgtiddwyncvffvvwnuv` es el ?nico proyecto Supabase alojado de DRVN y se usa para staging. Todav?a no existe un proyecto de producci?n. Antes de cualquier comando compara el ref visible en el Dashboard con `E2E_STAGING_PROJECT_REF`. Deja `E2E_PRODUCTION_PROJECT_REF` vac?o mientras no exista producci?n. En cuanto se cree el proyecto de producci?n, registra su ref y sus URLs como guardas antes de volver a ejecutar E2E remotas. Una coincidencia bloquea la ejecuci?n.
 
 ```bash
-npx supabase login
-npx supabase link --project-ref <STAGING_PROJECT_REF>
-npx supabase db push
+npm run supabase -- login
+npm run supabase -- link --project-ref <STAGING_PROJECT_REF>
+npm run supabase -- db push
 ```
 
-`db push` aplica sólo migraciones pendientes. El seed versionado contiene taxonomía idempotente y puede aplicarse cuando staging necesite esos datos con `npx supabase db push --include-seed`; no contiene usuarios ni claves. Revisa antes `supabase/.temp/project-ref` y ejecuta `npx supabase projects list`: si coincide con producción, detente.
+`db push` aplica sólo migraciones pendientes. El seed versionado contiene taxonomía idempotente y puede aplicarse cuando staging necesite esos datos con `npm run supabase -- db push --include-seed`; no contiene usuarios ni claves. Revisa antes `supabase/.temp/project-ref` y ejecuta `npm run supabase -- projects list`: si coincide con producción, detente.
 
 ## Primer admin
 

@@ -10,9 +10,9 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/**/*.test.ts",
     "test:e2e": "playwright test",
-    "test:sql": "supabase test db",
+    "test:sql": "node scripts/supabase.mjs test db",
     "importar-paquete": "node scripts/importar-paquete/index.mjs",
-    "supabase": "supabase"
+    "supabase": "node scripts/supabase.mjs"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
