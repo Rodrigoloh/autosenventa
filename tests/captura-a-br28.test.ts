@@ -42,3 +42,13 @@ test("sin datos reconocibles no hay cambios", () => {
   assert.deepEqual(result.patch, {});
   assert.deepEqual(result.hallazgos, []);
 });
+
+test("las velocidades van a transmission_speeds (3–10) y no pisan lo escrito", () => {
+  const { patch, detectados } = lecturaABorrador(leer(casos[0].texto), emptyPublishDraft(), taxonomy);
+  assert.equal(patch.transmissionSpeeds, 6);
+  assert.equal(detectados.transmissionSpeeds?.valor, "6 velocidades");
+  const escrito = lecturaABorrador(leer(casos[0].texto), { ...emptyPublishDraft(), transmissionSpeeds: 5 }, taxonomy);
+  assert.equal(escrito.patch.transmissionSpeeds, undefined);
+  const vocho = lecturaABorrador(leer("Vocho 1992, 4 velocidades"), emptyPublishDraft(), taxonomy);
+  assert.equal(vocho.patch.transmissionSpeeds, 4);
+});

@@ -1,5 +1,7 @@
 "use client";
 
+import { esToma } from "@/lib/captura/tomas";
+
 import { useCallback, useRef, useState } from "react";
 import { cancelPhotoUploadAction, finalizePhotoUploadAction, reservePhotoUploadAction } from "@/app/cuenta/anuncios/photo-actions";
 import { analizarFoto } from "@/lib/captura/analizar";
@@ -142,8 +144,8 @@ export function usePhotoUploads({ listingId, onUploaded }: { listingId: string; 
       return;
     }
     update(id, { state: "validando", progress: 100 });
-    // TODO(BR-30): finalizePhotoUploadAction(reservationId, shot) guarda la toma en el servidor.
-    const finalized = await finalizePhotoUploadAction(reservation.reservationId).catch(() => null);
+    // La toma de la cámara guiada se guarda con la foto (BR-30: `listing_media.shot`).
+    const finalized = await finalizePhotoUploadAction(reservation.reservationId, esToma(shot) ? shot : null).catch(() => null);
     if (!finalized?.ok) {
       await cancelPhotoUploadAction(reservation.reservationId).catch(() => null);
       update(id, { state: "error", message: finalized?.message ?? "No pudimos validarla. Toca para reintentar." });

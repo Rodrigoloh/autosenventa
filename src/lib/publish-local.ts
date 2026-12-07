@@ -8,7 +8,7 @@ export type PublishLocalExtras = {
   mileage?: { unit: MileageUnit; value: number | null };
   services?: Array<{ id: string; unit: MileageUnit; mileage: number | null }>;
   attestations?: Partial<Record<AttestationKey, boolean>>;
-  /** Id de la foto → toma. TODO(BR-30): la toma se guarda en `listing_media.shot`; aquí queda hasta integrar. */
+  /** Id de la foto → toma, solo mientras la foto recién subida llega del servidor; la toma vive en `listing_media.shot`. */
   tomas?: Record<string, string>;
   /** Id de la foto → avisos de la revisión local de calidad. */
   calidad?: Record<string, string[]>;

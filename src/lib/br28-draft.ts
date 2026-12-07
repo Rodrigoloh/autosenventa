@@ -71,6 +71,8 @@ export type PublishDraft = {
   city: string;
   stateRegion: string;
   transmission: string;
+  /** Velocidades de la caja (BR-30 `transmission_speeds`, 3–10). Opcional: no cuenta para envío ni puntaje. */
+  transmissionSpeeds: number | null;
   bodyStyle: string;
   drivetrain: string;
   fuelType: string;
@@ -300,7 +302,7 @@ export function emptyPublishDraft(): PublishDraft {
   return {
     brandId: null, modelId: null, customBrand: "", customModel: "", categoryId: null, variant: "",
     year: null, mileage: null, mileageUnit: "km", priceMxn: null, city: "", stateRegion: "",
-    transmission: "", bodyStyle: "", drivetrain: "", fuelType: "", engine: "", exteriorColor: "", interiorColor: "",
+    transmission: "", transmissionSpeeds: null, bodyStyle: "", drivetrain: "", fuelType: "", engine: "", exteriorColor: "", interiorColor: "",
     story: "", ownedSince: "", knownOwners: "unknown", ownershipHistory: "", saleReason: "",
     services: [], maintenanceNotes: "", serviceHistoryLevel: "unknown",
     hasIssues: null, flaws: [], hasMods: null, mods: [], originality: "unknown", equipment: [], videos: [],

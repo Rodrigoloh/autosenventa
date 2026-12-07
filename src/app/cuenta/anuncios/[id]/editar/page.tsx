@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 /** Fuera del panel de Mi cuenta: el asistente ocupa toda la pantalla en el celular. */
 export const metadata: Metadata = { title: "Publicar mi auto", robots: { index: false, follow: false } };
 
-const listingFields = "id,brand_text,model_text,has_known_issues,has_modifications,last_step,category_id,brand_id,model_id,variant,year,city,state_region,price_mxn,mileage_km,exterior_color,interior_color,body_style,transmission,drivetrain,fuel_type,engine,owner_description,ownership_history,maintenance_history,modifications,known_issues,sale_reason,status";
+const listingFields = "id,brand_text,model_text,has_known_issues,has_modifications,last_step,category_id,brand_id,model_id,variant,year,city,state_region,price_mxn,mileage_km,exterior_color,interior_color,body_style,transmission,transmission_speeds,drivetrain,fuel_type,engine,owner_description,ownership_history,maintenance_history,modifications,known_issues,sale_reason,status";
 
 export default async function EditListingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ paso?: string }> }) {
   const viewer = await requireUser();
@@ -71,7 +71,7 @@ export default async function EditListingPage({ params, searchParams }: { params
     receipts: (receipts.data ?? []).map((row) => String(row.service_id)),
   });
   const wizardPhotos: WizardPhoto[] = (photos ?? []).map((photo) => ({
-    id: photo.id, url: photo.signedUrl, width: photo.width, height: photo.height, isCover: photo.isCover, deletionPending: photo.deletionPending,
+    id: photo.id, url: photo.signedUrl, width: photo.width, height: photo.height, isCover: photo.isCover, deletionPending: photo.deletionPending, shot: photo.shot ?? null,
   }));
   // ?paso= manda; si no, el paso guardado (`last_step`); un borrador anterior al asistente empieza en el 1.
   const initialStep = PUBLISH_STEPS.find((step) => step.id === requestedStep)?.id ?? PUBLISH_STEPS.find((step) => step.id === data.last_step)?.id;

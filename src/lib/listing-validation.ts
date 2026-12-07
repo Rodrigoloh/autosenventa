@@ -18,7 +18,7 @@ const optionalNumber = (schema: z.ZodNumber) => z.string().trim().refine(
 
 export const listingDraftSchema = z.object({
   capture_meta: z.string().optional().transform((value,ctx) => { if (!value) return undefined; try { if (new TextEncoder().encode(value).length <= 8192) return JSON.parse(value); } catch {} ctx.addIssue({code:"custom",message:"Metadatos inválidos (máximo 8 KB)."}); return z.NEVER; }),
-  transmission_speeds: z.union([z.literal(""),z.coerce.number().int().min(3).max(10)]).optional().transform(v=>v===""?undefined:v),
+  transmission_speeds: z.union([z.literal(""),z.coerce.number().int().min(3).max(10)]).optional().transform(v=>v===""?null:v),
   last_step: z.union([z.literal(""),z.coerce.number().int().min(1).max(7)]).transform(value => value === "" ? undefined : value).optional(),
   brand_text: optionalText(100).optional(),
   model_text: optionalText(100).optional(),

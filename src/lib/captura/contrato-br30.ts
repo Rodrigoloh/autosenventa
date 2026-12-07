@@ -1,12 +1,7 @@
 /**
- * Contrato de BR-30 (rama backend/br-30, `9ef120f`) tal como lo usa la captura guiada.
+ * Contrato de BR-30 (backend/br-30) tal como lo usa la captura guiada.
  * Mismos nombres que el backend: `shot` (enum listing_photo_shot), `set_listing_photo_layout` y `capture_meta`.
- *
- * TODO(BR-30): mientras backend/br-30 no esté integrada en esta rama:
- *  - `finalizePhotoUploadAction(reservationId, shot)` todavía no recibe la toma: la toma vive en el navegador.
- *  - `setListingPhotoLayoutAction` guarda orden y portada con las RPC actuales; la toma no llega al servidor.
- *  - `capture_meta` se envía en el guardado automático, pero el esquema actual lo descarta.
- * Al integrar: pasar `shot` a finalize, llamar `set_listing_photo_layout` y leer `shot` de `getPrivateListingPhotos`.
+ * Contrato: docs/BR30_CONTRATO_CC.md.
  */
 import type { Toma } from "./tomas";
 

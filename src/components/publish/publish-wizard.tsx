@@ -90,6 +90,9 @@ export function PublishWizard({ data }: { data: WizardData }) {
   }
 
   const photoCount = photos.filter((photo) => !photo.deletionPending).length;
+  // «Tomas clave» del puntaje: las tomas guardadas en `listing_media.shot`.
+  const shotKey = photos.filter((photo) => !photo.deletionPending).map((photo) => photo.shot ?? "").join(",");
+  const shots = useMemo(() => shotKey.split(",").filter(Boolean), [shotKey]);
   // Validez de marca y modelo según las taxonomías cargadas: texto libre, o ids de catálogo relacionados.
   const taxonomy = useMemo(() => {
     const customBrand = draft.customBrand.trim().length > 0;
@@ -98,10 +101,10 @@ export function PublishWizard({ data }: { data: WizardData }) {
     return { brand, model };
   }, [draft.customBrand, draft.customModel, draft.brandId, draft.modelId, data.brands, data.models]);
   const evaluation = useMemo(() => {
-    const result = evaluatePublishDraft(draft, { photoCount, hasPublicUsername: data.hasPublicUsername, weights: data.weights, taxonomy });
+    const result = evaluatePublishDraft(draft, { photoCount, shots, hasPublicUsername: data.hasPublicUsername, weights: data.weights, taxonomy });
     // Los obligatorios también suman (40 de 100), pero ya aparecen como faltantes: las sugerencias son solo lo recomendado.
     return { ...result, suggestions: result.suggestions.filter((item) => item.key in SCORE_TARGETS) };
-  }, [draft, photoCount, data.hasPublicUsername, data.weights, taxonomy]);
+  }, [draft, photoCount, shots, data.hasPublicUsername, data.weights, taxonomy]);
   const missingByStep = useMemo(() => {
     const map = new Map<StepId, WizardIssue[]>();
     for (const item of evaluation.issues) map.set(item.step, [...(map.get(item.step) ?? []), item]);

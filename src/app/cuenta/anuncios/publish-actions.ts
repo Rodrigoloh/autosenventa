@@ -15,7 +15,7 @@ export type AutosaveResult =
 /** Claves de `listings` → campo del asistente, para marcar el error en el lugar correcto. */
 const FIELD_FOR_COLUMN: Record<string, string> = {
   brand_id: "brand", model_id: "model", brand_text: "brand", model_text: "model", category_id: "category", year: "year", mileage_km: "mileage", price_mxn: "price",
-  city: "location", state_region: "location", transmission: "transmission", owner_description: "story",
+  city: "location", state_region: "location", transmission: "transmission", transmission_speeds: "transmissionSpeeds", owner_description: "story",
 };
 
 const card = z.object({ id: z.string().max(64), category: z.string().max(20), description: z.string().max(2000), photoId: z.string().max(64).nullable() });
@@ -25,7 +25,7 @@ const draftSchema = z.object({
   customBrand: z.string().max(80), customModel: z.string().max(80),
   variant: z.string(), year: z.number().nullable(), mileage: z.number().nullable(), mileageUnit: z.enum(["km", "mi"]),
   priceMxn: z.number().nullable(), city: z.string(), stateRegion: z.string(),
-  transmission: z.string(), bodyStyle: z.string(), drivetrain: z.string(), fuelType: z.string(), engine: z.string(),
+  transmission: z.string(), transmissionSpeeds: z.number().int().min(3).max(10).nullable().catch(null), bodyStyle: z.string(), drivetrain: z.string(), fuelType: z.string(), engine: z.string(),
   exteriorColor: z.string(), interiorColor: z.string(),
   story: z.string(), ownedSince: z.string().max(7), knownOwners: z.string().max(10), ownershipHistory: z.string(), saleReason: z.string(),
   services: z.array(z.object({ id: z.string().max(64), date: z.string().max(10), mileage: z.number().nullable(), unit: z.enum(["km", "mi"]), description: z.string().max(200), hasProof: z.boolean(), proofName: z.string().max(200).nullable() })).max(60),
@@ -41,10 +41,7 @@ const draftSchema = z.object({
  * Guardado automático del asistente: datos básicos (con `last_step`, `brand_text`, `model_text`) y luego la ficha
  * con `save_listing_rich`. No redirige: el asistente muestra «Guardado hace N s» o el error.
  */
-/**
- * `captureMeta`: JSON de `capture_meta` (BR-30). TODO(BR-30): el esquema de esta rama todavía no lo conoce y lo
- * descarta; con backend/br-30 integrada se valida (máximo 8 KB) y se guarda en `listings.capture_meta`.
- */
+/** `captureMeta`: JSON de `listings.capture_meta` (BR-30); el esquema lo valida (máximo 8 KB). Sin él se conserva el anterior. */
 export async function autosavePublishDraftAction(listingId: string, input: PublishDraft, lastStep: number, captureMeta?: string): Promise<AutosaveResult> {
   const viewer = await requireUser();
   if (!z.uuid().safeParse(listingId).success) return { ok: false, code: "invalid", message: "El anuncio no es válido." };

@@ -11,7 +11,7 @@ type Taxonomy = { brands: { id: number; name: string }[]; models: { id: number; 
 
 /** Campos del asistente que el lector puede llenar. Son las claves del chip DETECTADO. */
 export type CampoFicha =
-  | "brand" | "model" | "variant" | "year" | "mileage" | "price" | "city" | "stateRegion" | "transmission" | "drivetrain"
+  | "brand" | "model" | "variant" | "year" | "mileage" | "price" | "city" | "stateRegion" | "transmission" | "transmissionSpeeds" | "drivetrain"
   | "bodyStyle" | "engine" | "exteriorColor" | "interiorColor" | "documentType" | "origin" | "plates" | "taxes"
   | "services" | "hasIssues" | "hasMods" | "story";
 
@@ -119,6 +119,11 @@ export function lecturaABorrador(lectura: LecturaAnuncio, draft: PublishDraft, t
     poner(campo, [clave], { [clave]: valor } as Pick<PublishDraft, typeof clave>, mostrar ? mostrar(valor) : valor, leido, etiqueta);
   };
   enumerado("transmission", "transmission", "transmision", TRANSMISION, "Transmisión");
+  const velocidades = leer("velocidades");
+  if (velocidades && Number.isInteger(Number(velocidades.v)) && Number(velocidades.v) >= 3 && Number(velocidades.v) <= 10) {
+    const n = Number(velocidades.v);
+    poner("transmissionSpeeds", ["transmissionSpeeds"], { transmissionSpeeds: n }, `${n} velocidades`, velocidades, "Velocidades");
+  } else if (velocidades) hallazgos.push({ campo: null, etiqueta: "Velocidades", valor: String(velocidades.v), fragmento: velocidades.s });
   enumerado("drivetrain", "drivetrain", "traccion", TRACCION, "Tracción");
   enumerado("bodyStyle", "bodyStyle", "carroceria", CARROCERIA, "Carrocería");
 
@@ -141,7 +146,7 @@ export function lecturaABorrador(lectura: LecturaAnuncio, draft: PublishDraft, t
     if (libre) { patch.taxes = valor; detectados.taxes = { valor: valor === "yes" ? "Al corriente" : "Con adeudo", fragmento: tenLeida.s }; }
   }
 
-  // Lo demás que el lector reconoce pero no tiene campo propio (velocidades, volante…).
+  // Lo demás que el lector reconoce pero no tiene campo propio (volante…).
   for (const [k, leido] of Object.entries(c) as [CampoLeido, Detectado][]) {
     if (usados.has(k) || k === "unidad") continue;
     hallazgos.push({ campo: null, etiqueta: ETIQUETA[k], valor: String(leido.v), fragmento: leido.s });
@@ -175,7 +180,7 @@ export function lecturaABorrador(lectura: LecturaAnuncio, draft: PublishDraft, t
 /** Qué campo del asistente corresponde a cada `field` de los componentes, para quitar DETECTADO al editar. */
 export const CAMPO_DE_PATCH: Partial<Record<keyof PublishDraft, CampoFicha>> = {
   brandId: "brand", customBrand: "brand", modelId: "model", customModel: "model", variant: "variant", year: "year", mileage: "mileage",
-  priceMxn: "price", city: "city", stateRegion: "stateRegion", transmission: "transmission", drivetrain: "drivetrain", bodyStyle: "bodyStyle",
+  priceMxn: "price", city: "city", stateRegion: "stateRegion", transmission: "transmission", transmissionSpeeds: "transmissionSpeeds", drivetrain: "drivetrain", bodyStyle: "bodyStyle",
   engine: "engine", exteriorColor: "exteriorColor", interiorColor: "interiorColor", documentType: "documentType", origin: "origin",
   plates: "plates", taxes: "taxes", services: "services", hasIssues: "hasIssues", flaws: "hasIssues", hasMods: "hasMods", mods: "hasMods", story: "story",
 };

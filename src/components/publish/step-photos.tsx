@@ -45,7 +45,7 @@ const leerLocal = (listingId: string): Local => {
 export function StepPhotos({ ctx }: { ctx: WizardContext }) {
   const { listingId, photos, setPhotos, errorFor } = ctx;
   const gallery = useRef<HTMLInputElement>(null);
-  // Tomas, avisos y portada elegida viven en este navegador hasta BR-30. Se leen después de hidratar.
+  // Avisos de calidad, portada elegida y contadores de captura viven en este navegador. Se leen después de hidratar.
   const stored = useSyncExternalStore(subscribeNothing, () => window.localStorage.getItem(`drvn:publicar:${listingId}`) ?? "", () => null);
   const [changed, setLocal] = useState<Local | null>(null);
   const local: Local = changed ?? (stored !== null ? leerLocal(listingId) : VACIO);
@@ -71,7 +71,8 @@ export function StepPhotos({ ctx }: { ctx: WizardContext }) {
   const visible = photos.filter((photo) => !photo.deletionPending);
   const fotos: FotoEtiquetable[] = visible.map((photo) => ({
     id: photo.id, url: photo.url, isCover: photo.isCover, avisos: local.calidad[photo.id] ?? [],
-    toma: local.tomas[photo.id] ?? (esToma(photo.shot) ? photo.shot : null),
+    // La toma vive en `listing_media.shot`; la copia local solo cubre la espera entre subir y recargar.
+    toma: esToma(photo.shot) ? photo.shot : local.tomas[photo.id] ?? null,
   }));
   const hechas = TOMAS_GUIADAS.filter(([toma]) => fotos.some((foto) => foto.toma === toma)).map(([toma]) => toma);
 
@@ -81,7 +82,8 @@ export function StepPhotos({ ctx }: { ctx: WizardContext }) {
     setPhotos((current) => {
       const byId = new Map(current.map((photo) => [photo.id, photo]));
       const ordered = lista.map((foto) => byId.get(foto.id)).filter((photo): photo is (typeof current)[number] => Boolean(photo));
-      return [...ordered.map((photo) => ({ ...photo, isCover: photo.id === coverId })), ...current.filter((photo) => photo.deletionPending)];
+      const shotDe = new Map(lista.map((foto) => [foto.id, foto.toma]));
+      return [...ordered.map((photo) => ({ ...photo, isCover: photo.id === coverId, shot: shotDe.get(photo.id) ?? null })), ...current.filter((photo) => photo.deletionPending)];
     });
     const result = await setListingPhotoLayoutAction({ listingId, photos: lista.map((foto) => ({ id: foto.id, shot: foto.toma })), coverId });
     if (!result.ok) setPhotos(previas);
@@ -112,7 +114,7 @@ export function StepPhotos({ ctx }: { ctx: WizardContext }) {
 
   // Al terminar un lote de galería con fotos sin toma, el etiquetador abre solo con la primera que llegó.
   const enLote = Boolean(uploads.progreso);
-  const primeraSinToma = enLote || camara ? undefined : loteSinToma.find((id) => visible.some((photo) => photo.id === id) && !local.tomas[id]);
+  const primeraSinToma = enLote || camara ? undefined : loteSinToma.find((id) => visible.some((photo) => photo.id === id) && !fotos.find((foto) => foto.id === id)?.toma);
   useEffect(() => {
     if (!primeraSinToma) return;
     const timeout = setTimeout(() => { setLoteSinToma([]); setEtiquetar(primeraSinToma); }, 300);

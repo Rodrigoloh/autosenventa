@@ -120,6 +120,8 @@ export function StepAuto({ ctx }: { ctx: WizardContext }) {
         </FieldShell>
         <SegmentedField field="transmission" label="Transmisión" required value={draft.transmission} onChange={(transmission) => set({ transmission })}
           options={asOptions(TRANSMISSIONS)} error={errorFor("transmission")} />
+        <NumberField field="transmissionSpeeds" label="Velocidades" value={draft.transmissionSpeeds} onChange={(transmissionSpeeds) => set({ transmissionSpeeds })}
+          grouping={false} maxDigits={2} placeholder="Ej. 6" help="Opcional. De 3 a 10." error={errorFor("transmissionSpeeds")} />
       </section>
 
       <section className="space-y-5 border-t border-linea pt-7" aria-labelledby="ficha-tecnica">
