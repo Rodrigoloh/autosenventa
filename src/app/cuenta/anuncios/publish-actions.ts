@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import type { PublishDraft } from "@/lib/br28-draft";
 import { EDITABLE_LISTING_STATUSES, listingDraftSchema } from "@/lib/listing-validation";
+import { EQUIPO_MAX, EQUIPO_MAX_LARGO } from "@/lib/captura/contrato-br31";
 import { listingFormValues, richPayload } from "@/lib/publish-draft-mapping";
 import { createClient } from "@/lib/supabase/server";
 
@@ -26,12 +27,12 @@ const draftSchema = z.object({
   variant: z.string(), year: z.number().nullable(), mileage: z.number().nullable(), mileageUnit: z.enum(["km", "mi"]),
   priceMxn: z.number().nullable(), city: z.string(), stateRegion: z.string(),
   transmission: z.string(), transmissionSpeeds: z.number().int().min(3).max(10).nullable().catch(null), bodyStyle: z.string(), drivetrain: z.string(), fuelType: z.string(), engine: z.string(),
-  exteriorColor: z.string(), interiorColor: z.string(),
+  exteriorColor: z.string(), interiorColor: z.string(), seatMaterial: z.string().max(20), insuranceCoverage: z.string().max(20),
   story: z.string(), ownedSince: z.string().max(7), knownOwners: z.string().max(10), ownershipHistory: z.string(), saleReason: z.string(),
   services: z.array(z.object({ id: z.string().max(64), date: z.string().max(10), mileage: z.number().nullable(), unit: z.enum(["km", "mi"]), description: z.string().max(200), hasProof: z.boolean(), proofName: z.string().max(200).nullable() })).max(60),
   maintenanceNotes: z.string(), serviceHistoryLevel: z.string().max(20),
   hasIssues: z.boolean().nullable(), flaws: z.array(card).max(30), hasMods: z.boolean().nullable(), mods: z.array(card).max(30),
-  originality: z.string().max(30), equipment: z.array(z.string().max(120)).max(60),
+  originality: z.string().max(30), equipment: z.array(z.string().trim().min(1).max(EQUIPO_MAX_LARGO)).max(EQUIPO_MAX),
   videos: z.array(z.object({ id: z.string().max(64), type: z.string().max(30), url: z.string().max(500) })).max(3),
   documentType: z.string().max(40), origin: z.string().max(40), plates: z.string().max(60), taxes: z.string().max(20), keys: z.string().max(3), vin: z.string().max(30),
   attestations: z.record(z.string(), z.boolean()),
@@ -69,8 +70,9 @@ export async function autosavePublishDraftAction(listingId: string, input: Publi
   }
 
   // Sin respuesta Sí/No no se toca el texto legado: BR-28 no lo interpreta y no debe perderse.
-  const { known_issues: knownIssues, modifications, ...rest } = parsed.data;
-  const values = { ...rest, ...(draft.hasIssues === null ? {} : { known_issues: knownIssues }), ...(draft.hasMods === null ? {} : { modifications }) };
+  // La cobertura exige seguro vigente al confirmar: se escribe después de save_listing_rich. Limpiarla va primero.
+  const { known_issues: knownIssues, modifications, insurance_coverage: coverage, ...rest } = parsed.data;
+  const values = { ...rest, ...(coverage ? {} : { insurance_coverage: null }), ...(draft.hasIssues === null ? {} : { known_issues: knownIssues }), ...(draft.hasMods === null ? {} : { modifications }) };
   // Marca y modelo escritos a mano van en brand_text / model_text; los ids de catálogo deben estar relacionados.
   if (values.brand_id !== null) {
     const { data } = await supabase.from("brands").select("id").eq("id", values.brand_id).eq("active", true).maybeSingle();
@@ -101,6 +103,10 @@ export async function autosavePublishDraftAction(listingId: string, input: Publi
   });
   const rich = await supabase.rpc("save_listing_rich", { target_listing_id: listingId, payload });
   if (rich.error) return { ok: false, code: "unknown", message: "Guardamos los datos del auto, pero no el resto de la ficha. Lo intentaremos de nuevo." };
+  if (coverage) {
+    const { error: coverageError } = await supabase.from("listings").update({ insurance_coverage: coverage }).eq("id", listingId).eq("owner_id", viewer.id);
+    if (coverageError) return { ok: false, code: "unknown", message: "No pudimos guardar la cobertura del seguro.", fieldErrors: { insuranceCoverage: "Revisa que el seguro esté vigente." } };
+  }
 
   // Sin revalidar /editar: el asistente ya tiene el estado y recargarlo en cada guardado sería costoso.
   revalidatePath("/cuenta/anuncios");

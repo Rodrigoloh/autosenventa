@@ -7,7 +7,7 @@ import { useRef, useState, useTransition } from "react";
 import { deleteDraftAction } from "@/app/cuenta/anuncios/actions";
 import { focusRing } from "@/components/ui/styles";
 import { ATTESTATIONS, type PartCard, type ServiceCard } from "@/lib/br28-draft";
-import { COBERTURAS } from "@/lib/captura/contrato-br31";
+import { COBERTURAS, EQUIPO_MAX, EQUIPO_MAX_LARGO } from "@/lib/captura/contrato-br31";
 import { DOCUMENT_TYPE_LABELS } from "@/lib/listing-labels";
 import { MEXICAN_STATES } from "@/lib/mexican-states";
 import { ADJUNTO, enviarComprobante, prepararComprobante } from "@/lib/publicar/comprobante";
@@ -22,7 +22,7 @@ import { botonPrimario, botonSecundario, Campo, Chip, Encabezado, entrada, FilaS
 import type { Asistente } from "./tipos";
 
 const ANIO = new Date().getFullYear();
-const DUENOS = [["1", "1 · solo yo"], ["2", "2"], ["3", "3"], ["4+", "4 o más"], ["unknown", "No sé"]] as const;
+const DUENOS = [["1", "1 · solo yo"], ["2", "2"], ["3", "3"], ["4", "4 o más"], ["nose", "No sé"]] as const;
 const DESDE = Array.from({ length: 40 }, (_, i) => String(ANIO - i)).map((y) => [y, y] as const);
 
 export function TarjetaHistoria({ ctx }: { ctx: Asistente }) {
@@ -80,7 +80,7 @@ export function TarjetaHistoria({ ctx }: { ctx: Asistente }) {
       <div className="mt-5">
         <Par>
           <Campo etiqueta="¿Cuántos dueños?" detectado={Boolean(detectados.knownOwners)} htmlFor="h-duenos">
-            <Selector id="h-duenos" valor={draft.knownOwners === "unknown" && !detectados.knownOwners ? "" : draft.knownOwners} onCambio={(knownOwners) => set({ knownOwners: knownOwners || "unknown" })} opciones={DUENOS} detectado={Boolean(detectados.knownOwners)} />
+            <Selector id="h-duenos" valor={draft.knownOwners === "unknown" ? "" : draft.knownOwners === "4+" ? "4" : draft.knownOwners} onCambio={(knownOwners) => set({ knownOwners: knownOwners || "unknown" })} opciones={DUENOS} detectado={Boolean(detectados.knownOwners)} />
           </Campo>
           <Campo etiqueta="¿Tuyo desde?" htmlFor="h-desde">
             <Selector id="h-desde" valor={draft.ownedSince.slice(0, 4)} opciones={DESDE}
@@ -154,12 +154,13 @@ export function TarjetaEquipo({ ctx }: { ctx: Asistente }) {
   const { draft, set } = ctx;
   const [otro, setOtro] = useState("");
   const tiene = new Set(draft.equipment);
-  const cambiar = (x: string) => set({ equipment: tiene.has(x) ? draft.equipment.filter((y) => y !== x) : [...draft.equipment, x] });
+  const lleno = draft.equipment.length >= EQUIPO_MAX;
+  const cambiar = (x: string) => set({ equipment: tiene.has(x) ? draft.equipment.filter((y) => y !== x) : lleno ? draft.equipment : [...draft.equipment, x] });
   const propios = draft.equipment.filter((x) => !EQUIPO_CATALOGO.includes(x));
-  const agregarOtro = () => { const v = otro.trim(); if (!v) return; const x = v.charAt(0).toUpperCase() + v.slice(1); if (!tiene.has(x)) set({ equipment: [...draft.equipment, x] }); setOtro(""); };
+  const agregarOtro = () => { const v = otro.trim().slice(0, EQUIPO_MAX_LARGO); if (!v || lleno) return; const x = v.charAt(0).toUpperCase() + v.slice(1); if (!tiene.has(x)) set({ equipment: [...draft.equipment, x] }); setOtro(""); };
   return (
     <>
-      <Encabezado antetitulo="Paso 7 · Equipamiento" titulo="¿Qué trae?">Toca todo lo que tenga.{draft.equipment.length ? ` Llevas ${draft.equipment.length}.` : ""}</Encabezado>
+      <Encabezado antetitulo="Paso 7 · Equipamiento" titulo="¿Qué trae?">Toca todo lo que tenga.{draft.equipment.length ? ` Llevas ${draft.equipment.length} de ${EQUIPO_MAX}.` : ""}</Encabezado>
       {Object.entries(EQUIPO).map(([categoria, lista]) => (
         <section key={categoria} className="mt-4.5">
           <h2 className="etiqueta mb-2 text-meta tracking-[0.1em] text-arena uppercase">{categoria}</h2>
@@ -312,7 +313,7 @@ const etiquetaDe = (opciones: readonly (readonly [string, string])[], valor: str
 const LLAVES = [["1", "1"], ["2", "2"], ["3+", "3 o más"]] as const;
 
 export function TarjetaPapeles({ ctx }: { ctx: Asistente }) {
-  const { draft, set, detectados, br31, setBr31 } = ctx;
+  const { draft, set, detectados } = ctx;
   const facturas = Object.entries(DOCUMENT_TYPE_LABELS);
   const placas = [["sin-placas", "Sin placas"] as const, ...MEXICAN_STATES.map((s) => [s, s] as const)];
   const filas: [string, string, string, readonly (readonly [string, string])[], (v: string) => void, boolean][] = [
@@ -323,7 +324,7 @@ export function TarjetaPapeles({ ctx }: { ctx: Asistente }) {
     ["p-verif", "Verificación", draft.verification, VERIF, (verification) => set({ verification }), false],
     ["p-tarjeta", "Tarjeta de circulación", draft.circulationCard, TARJETA, (circulationCard) => set({ circulationCard }), false],
     ["p-llaves", "Llaves", draft.keys, LLAVES, (keys) => set({ keys }), false],
-    ["p-seguro", "Seguro", draft.insurance, SEGURO, (insurance) => { set({ insurance }); if (insurance !== "yes") setBr31({ cobertura: "" }); }, false],
+    ["p-seguro", "Seguro", draft.insurance, SEGURO, (insurance) => set(insurance === "yes" ? { insurance } : { insurance, insuranceCoverage: "" }), false],
   ];
   return (
     <>
@@ -332,10 +333,9 @@ export function TarjetaPapeles({ ctx }: { ctx: Asistente }) {
         {filas.map(([id, etiqueta, valor, opciones, onCambio, detectado]) => (
           <FilaSelector key={id} id={id} etiqueta={etiqueta} valor={valor} mostrar={etiquetaDe(opciones, valor)} opciones={opciones} onCambio={onCambio} detectado={detectado} />
         ))}
-        {/* TODO(BR-31): la cobertura del seguro no tiene columna todavía; vive en este navegador. */}
         {draft.insurance === "yes" ? (
-          <FilaSelector id="p-cobertura" etiqueta="Cobertura" valor={br31.cobertura ?? ""} mostrar={etiquetaDe(COBERTURAS, br31.cobertura ?? "")} opciones={COBERTURAS}
-            onCambio={(v) => setBr31({ cobertura: v as typeof br31.cobertura })} />
+          <FilaSelector id="p-cobertura" etiqueta="Cobertura" valor={draft.insuranceCoverage} mostrar={etiquetaDe(COBERTURAS, draft.insuranceCoverage)} opciones={COBERTURAS}
+            onCambio={(insuranceCoverage) => set({ insuranceCoverage })} />
         ) : null}
       </Lista>
       <Campo etiqueta="Número de serie (NIV)" htmlFor="p-niv" className="mt-4">

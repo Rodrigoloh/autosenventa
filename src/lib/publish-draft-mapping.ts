@@ -89,6 +89,8 @@ export function draftFromRows(listing: ListingRow, rich: RichRows): PublishDraft
     engine: text(listing.engine),
     exteriorColor: text(listing.exterior_color),
     interiorColor: text(listing.interior_color),
+    seatMaterial: text(listing.seat_material),
+    insuranceCoverage: text(listing.insurance_coverage),
     story: text(listing.owner_description),
     ownershipHistory: text(listing.ownership_history),
     saleReason: text(listing.sale_reason),
@@ -142,6 +144,9 @@ export function listingFormValues(draft: PublishDraft): Record<string, string> {
     mileage_km: s(toKm(draft.mileage, draft.mileageUnit)),
     exterior_color: draft.exteriorColor,
     interior_color: draft.interiorColor,
+    seat_material: draft.seatMaterial,
+    // Sin seguro vigente la cobertura se limpia; con seguro, el guardado la escribe después de la documentación.
+    insurance_coverage: draft.insurance === "yes" ? draft.insuranceCoverage : "",
     body_style: draft.bodyStyle,
     transmission: draft.transmission,
     transmission_speeds: s(draft.transmissionSpeeds),
@@ -188,7 +193,7 @@ export function richPayload(listingId: string, draft: PublishDraft, keep: { docu
       owners_manual: text(previousDocs.owners_manual) || "unknown",
       service_history_level: draft.serviceHistoryLevel || "unknown",
     }],
-    listing_equipment: draft.equipment.map((name, sort_order) => ({ listing_id: listingId, name: name.slice(0, 120), sort_order })),
+    listing_equipment: draft.equipment.map((name, sort_order) => ({ listing_id: listingId, name: name.trim(), sort_order })),
     listing_included_items: keep.includedItems.map((row, sort_order) => ({ listing_id: listingId, name: text(row.name), description: text(row.description) || null, sort_order })),
     listing_modifications: (draft.hasMods ? draft.mods : []).filter((card) => card.description.trim()).map((card, sort_order) => ({
       listing_id: listingId, category: card.category, name: PART_LABEL[card.category], description: card.description.trim(), sort_order,

@@ -1,4 +1,3 @@
-import type { ExtrasBr31 } from "@/lib/captura/contrato-br31";
 import type { AttestationKey, MileageUnit, PublishDraft } from "@/lib/br28-draft";
 
 /**
@@ -23,8 +22,6 @@ export type PublishLocalExtras = {
   corregidos?: string[];
   /** Valores detectados originalmente (para `capture_meta.campos_detectados`). */
   leidos?: Record<string, string>;
-  /** TODO(BR-31): asientos, cobertura y tomas recomendadas sin columna todavía. */
-  br31?: ExtrasBr31;
   /** Última tarjeta de publicar-v2, para volver ahí. */
   tarjeta?: string;
 };

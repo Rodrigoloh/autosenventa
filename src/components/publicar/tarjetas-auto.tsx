@@ -174,7 +174,7 @@ export function TarjetaBasico({ ctx }: { ctx: Asistente }) {
 const VELOCIDADES = [3, 4, 5, 6, 7, 8, 9, 10].map((n) => [String(n), `${n} velocidades`] as const);
 
 export function TarjetaTecnica({ ctx }: { ctx: Asistente }) {
-  const { draft, set, detectados, br31, setBr31 } = ctx;
+  const { draft, set, detectados } = ctx;
   const d = (campo: CampoFicha) => Boolean(detectados[campo]);
   return (
     <>
@@ -217,9 +217,8 @@ export function TarjetaTecnica({ ctx }: { ctx: Asistente }) {
           <Campo etiqueta="Color interior" detectado={d("interiorColor")} htmlFor="t-cint">
             <Texto id="t-cint" valor={draft.interiorColor} onCambio={(interiorColor) => set({ interiorColor })} placeholder="Negro" detectado={d("interiorColor")} />
           </Campo>
-          {/* TODO(BR-31): material de los asientos, sin columna todavía; vive en este navegador. */}
           <Campo etiqueta="Asientos" detectado={d("asientos")} htmlFor="t-asientos">
-            <Selector id="t-asientos" valor={br31.asientos ?? ""} onCambio={(v) => setBr31({ asientos: v as typeof br31.asientos })} opciones={ASIENTOS} detectado={d("asientos")} />
+            <Selector id="t-asientos" valor={draft.seatMaterial} onCambio={(seatMaterial) => set({ seatMaterial })} opciones={ASIENTOS} detectado={d("asientos")} />
           </Campo>
         </Par>
       </div>

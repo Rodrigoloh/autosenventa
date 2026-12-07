@@ -57,8 +57,6 @@ export type PartCard = { id: string; category: PartCategory; description: string
 export type VideoLink = { id: string; type: string; url: string };
 
 export type PublishDraft = {
-  seatMaterial?: string | null;
-  insuranceCoverage?: string | null;
   brandId: number | null;
   modelId: number | null;
   /** «Usar "X"»: marca o modelo que no está en el catálogo. Se revisa antes de publicar. */
@@ -81,6 +79,10 @@ export type PublishDraft = {
   engine: string;
   exteriorColor: string;
   interiorColor: string;
+  /** BR-31 `listings.seat_material`; vacío = sin dato. */
+  seatMaterial: string;
+  /** BR-31 `listings.insurance_coverage`; solo con seguro vigente («yes»). */
+  insuranceCoverage: string;
 
   story: string;
   ownedSince: string;
@@ -164,6 +166,7 @@ export const SCORE_TARGETS: Record<string, { step: StepId; field: string; phrase
   drivetrain: { step: 1, field: "drivetrain", phrase: "eliges la tracción" },
   colors: { step: 1, field: "exteriorColor", phrase: "agregas los colores" },
   photos: { step: 2, field: "photos", phrase: "etiquetas las seis tomas clave" },
+  extraShots: { step: 2, field: "photos", phrase: "agregas trasera ¾ y cajuela" },
   video: { step: 5, field: "videos", phrase: "agregas un video" },
   defects: { step: 5, field: "hasIssues", phrase: "detallas los problemas conocidos" },
   modifications: { step: 5, field: "hasMods", phrase: "detallas las modificaciones" },
@@ -307,6 +310,7 @@ export function emptyPublishDraft(): PublishDraft {
     brandId: null, modelId: null, customBrand: "", customModel: "", categoryId: null, variant: "",
     year: null, mileage: null, mileageUnit: "km", priceMxn: null, city: "", stateRegion: "",
     transmission: "", transmissionSpeeds: null, bodyStyle: "", drivetrain: "", fuelType: "", engine: "", exteriorColor: "", interiorColor: "",
+    seatMaterial: "", insuranceCoverage: "",
     story: "", ownedSince: "", knownOwners: "unknown", ownershipHistory: "", saleReason: "",
     services: [], maintenanceNotes: "", serviceHistoryLevel: "unknown",
     hasIssues: null, flaws: [], hasMods: null, mods: [], originality: "unknown", equipment: [], videos: [],

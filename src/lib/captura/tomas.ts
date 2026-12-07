@@ -8,6 +8,8 @@ export const TOMAS_GUIADAS = [
   ["motor", "Motor"],
 ] as const;
 export const TOMAS_EXTRA = [
+  ["trasera34", "Trasera ¾"],
+  ["cajuela", "Cajuela"],
   ["llantas", "Llantas"],
   ["detalle", "Detalle"],
   ["defecto", "Defecto"],

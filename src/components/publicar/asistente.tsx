@@ -8,14 +8,12 @@ import { autosavePublishDraftAction } from "@/app/cuenta/anuncios/publish-action
 import type { Detectados } from "@/components/publish/detectado";
 import { usePhotoUploads } from "@/components/publish/use-photo-uploads";
 import type { AvisoCalidad } from "@/lib/captura/calidad";
-import { esTomaRecomendada } from "@/lib/captura/contrato-br31";
 import { esToma } from "@/lib/captura/tomas";
 import type { WizardData, WizardPhoto } from "@/components/publish/types";
 import { focusRing } from "@/components/ui/styles";
 import { ATTESTATIONS, evaluatePublishDraft, type PublishDraft } from "@/lib/br28-draft";
 import { CAMPO_DE_PATCH, lecturaABorrador, type CampoFicha } from "@/lib/captura/a-br28";
 import { captureMetaField } from "@/lib/captura/contrato-br30";
-import type { ExtrasBr31 } from "@/lib/captura/contrato-br31";
 import { leer, LECTOR_VERSION } from "@/lib/captura/lector";
 import { lecturaExtra } from "@/lib/publicar/lectura-extra";
 import { esTarjeta, PASO_DE, SECCIONES, siguiente, tarjeta, TARJETA_DE_PASO, type Condiciones, type TarjetaId } from "@/lib/publicar/tarjetas";
@@ -43,7 +41,6 @@ export function AsistentePublicar({ data, tarjetaInicial }: { data: WizardData; 
   const [draft, setDraft] = useState<PublishDraft>(data.draft);
   const [photos, setPhotos] = useState<WizardPhoto[]>(data.photos);
   const [detectados, setDetectados] = useState<Detectados>({});
-  const [br31, setBr31State] = useState<ExtrasBr31>({});
   const [texto, setTexto] = useState("");
   const [leido, setLeido] = useState(false);
   const [notas, setNotas] = useState<string[]>([]);
@@ -79,7 +76,6 @@ export function AsistentePublicar({ data, tarjetaInicial }: { data: WizardData; 
     const extras = readPublishExtras(listingId);
     setDraft((current) => mergeExtras(current, extras));
     setDetectados((extras.detectados ?? {}) as Detectados);
-    setBr31State(extras.br31 ?? {});
     if (!tarjetaInicial && esTarjeta(extras.tarjeta) && extras.tarjeta !== "etiquetar") setActual(extras.tarjeta);
   }
 
@@ -160,22 +156,13 @@ export function AsistentePublicar({ data, tarjetaInicial }: { data: WizardData; 
     apply(patch);
   }, [apply, listingId]);
 
-  const setBr31 = useCallback((patch: ExtrasBr31) => {
-    setBr31State((current) => {
-      const next = { ...current, ...patch };
-      writePublishExtras(listingId, { br31: next });
-      return next;
-    });
-    if ("asientos" in patch) setDetectados((current) => { if (!current.asientos) return current; const next = { ...current }; delete next.asientos; writePublishExtras(listingId, { detectados: next }); return next; });
-  }, [listingId]);
-
   /** «Cuéntanos de tu auto»: el lector llena solo lo vacío y marca lo que llenó. El texto no se guarda. */
   const leerTexto = useCallback(() => {
     if (texto.trim().length <= 15) return;
     const lectura = leer(texto);
     const base = lecturaABorrador(lectura, latest.current, { brands: data.brands, models: data.models });
-    const extra = lecturaExtra(lectura, texto, latest.current, base, br31.asientos ?? "");
-    const patch = { ...base.patch, ...extra.patch };
+    const extra = lecturaExtra(lectura, texto, latest.current, base, latest.current.seatMaterial);
+    const patch = { ...base.patch, ...extra.patch, ...(extra.asientos ? { seatMaterial: extra.asientos } : {}) };
     const nuevos = { ...base.detectados, ...extra.detectados } as Detectados;
     if (extra.patch.interiorColor === "") delete nuevos.interiorColor;
     setDetectados((current) => {
@@ -185,12 +172,11 @@ export function AsistentePublicar({ data, tarjetaInicial }: { data: WizardData; 
       writePublishExtras(listingId, { detectados: next, leidos: { ...(extras.leidos ?? {}), ...leidos } });
       return next;
     });
-    if (extra.asientos) setBr31State((current) => { const next = { ...current, asientos: extra.asientos! }; writePublishExtras(listingId, { br31: next }); return next; });
     if (Object.keys(patch).length) apply(patch);
     setNotas(base.notas.filter((nota) => !/^Dueños/.test(nota)));
     setLeido(true);
     return Object.keys(nuevos).length;
-  }, [apply, br31.asientos, data.brands, data.models, listingId, texto]);
+  }, [apply, data.brands, data.models, listingId, texto]);
 
   // ---------- navegación ----------
   const faltaBasico = evaluation.issues.some((item) => BASICO.has(item.field) || item.key === "brand" || item.key === "model");
@@ -218,7 +204,7 @@ export function AsistentePublicar({ data, tarjetaInicial }: { data: WizardData; 
     mover(destino);
   }, [mover]);
 
-  const sinToma = visibles.filter((photo) => photo.url && !photo.shot && !(br31.tomas ?? {})[photo.id]);
+  const sinToma = visibles.filter((photo) => photo.url && !photo.shot);
   const abrirEtiquetador = useCallback((id?: string) => {
     const primera = id ?? sinToma[0]?.id ?? visibles[0]?.id;
     if (!primera) return;
@@ -234,8 +220,7 @@ export function AsistentePublicar({ data, tarjetaInicial }: { data: WizardData; 
       calidad: avisos.length ? { ...(extras.calidad ?? {}), [mediaId]: avisos } : extras.calidad,
       captura: shot ? { tomasPorCamara: (extras.captura?.tomasPorCamara ?? 0) + 1, tomasAMano: extras.captura?.tomasAMano ?? 0 } : extras.captura,
     });
-    if (esTomaRecomendada(shot)) setBr31State((current) => { const next = { ...current, tomas: { ...(current.tomas ?? {}), [mediaId]: shot } }; writePublishExtras(listingId, { br31: next }); return next; });
-    if (!esToma(shot) && !esTomaRecomendada(shot)) setLoteSinToma((list) => [...list, mediaId]);
+    if (!esToma(shot)) setLoteSinToma((list) => [...list, mediaId]);
     router.refresh();
   }, [listingId, router]);
   const uploads = usePhotoUploads({ listingId, onUploaded });
@@ -286,7 +271,7 @@ export function AsistentePublicar({ data, tarjetaInicial }: { data: WizardData; 
 
   /** Etiquetador: la siguiente foto sin toma; si ya no hay, de vuelta a Fotos. */
   function avanzarEtiquetador(recienEtiquetada?: string) {
-    const pendientes = visibles.filter((photo) => photo.url && photo.id !== recienEtiquetada && photo.id !== etiquetando && !photo.shot && !(br31.tomas ?? {})[photo.id]);
+    const pendientes = visibles.filter((photo) => photo.url && photo.id !== recienEtiquetada && photo.id !== etiquetando && !photo.shot);
     if (!pendientes.length) { mover("fotos"); return; }
     setEtiquetando(pendientes[0].id);
   }
@@ -305,7 +290,7 @@ export function AsistentePublicar({ data, tarjetaInicial }: { data: WizardData; 
   }, []);
 
   const ctx: Asistente = {
-    data, draft, set, detectados, br31, setBr31, texto, setTexto, notas, leido,
+    data, draft, set, detectados, texto, setTexto, notas, leido,
     photos, visibles, setPhotos, uploads, runSave, evaluation, serverErrors,
     ir, abrirEtiquetador, etiquetando, setEtiquetando, avanzarEtiquetador, actual, hydrated,
     enviando, errorEnvio, setToast,

@@ -8,7 +8,7 @@ import type { WizardPhoto } from "@/components/publish/types";
 import { PendingPhotoUploads } from "@/components/pending-photo-uploads";
 import { focusRing } from "@/components/ui/styles";
 import { AVISO_TEXTO, type AvisoCalidad } from "@/lib/captura/calidad";
-import { esTomaRecomendada, TOMAS_RECOMENDADAS, type TomaRecomendada } from "@/lib/captura/contrato-br31";
+import { TOMAS_RECOMENDADAS } from "@/lib/captura/contrato-br31";
 import { esToma, type Toma } from "@/lib/captura/tomas";
 import { VIDEO_TYPE_LABELS } from "@/lib/listing-labels";
 import { MAX_LISTING_PHOTOS } from "@/lib/listing-photo-validation";
@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { botonPrimario, botonSecundario, botonTexto, Chip, Encabezado, entrada, Hoja } from "./piezas";
 import type { Asistente } from "./tipos";
 
-type Etiqueta = Toma | TomaRecomendada;
+type Etiqueta = Toma;
 const CLAVE = [["frente", "Frente ¾"], ["perfil", "Perfil"], ["trasera", "Trasera"], ["interior", "Interior"], ["tablero", "Tablero"], ["motor", "Motor"]] as const;
 const EXTRAS = [...TOMAS_RECOMENDADAS, ["llantas", "Llantas"], ["detalle", "Detalle"], ["defecto", "Defecto"], ["otra", "Otra"]] as const;
 const TODAS: readonly (readonly [Etiqueta, string])[] = [...CLAVE, ...EXTRAS];
@@ -39,16 +39,15 @@ const ICONO: Record<string, ReactNode> = {
   cajuela: <path d="M4 13l2-5h12l2 5M4 13h16v5H4zM8 8l1-3h6l1 3" />,
 };
 
-/** Toma de una foto: la del servidor (enum de BR-30) o, para Trasera ¾ y Cajuela, la local de BR-31. */
-export const tomaDe = (photo: WizardPhoto, br31: Asistente["br31"]): Etiqueta | null =>
-  esToma(photo.shot) ? photo.shot : (br31.tomas ?? {})[photo.id] ?? null;
+/** Toma de una foto, tal como la guarda el servidor (`listing_media.shot`, incluidas Trasera ¾ y Cajuela de BR-31). */
+export const tomaDe = (photo: WizardPhoto): Etiqueta | null => esToma(photo.shot) ? photo.shot : null;
 
 /** Guarda orden, portada y tomas de la galería en una llamada (BR-30 `set_listing_photo_layout`). */
 function useGaleria(ctx: Asistente) {
-  const { data, setPhotos, br31, setBr31, setToast } = ctx;
+  const { data, setPhotos, setToast } = ctx;
   return useCallback(async (orden: WizardPhoto[], cambios: { tomas?: Record<string, Etiqueta | null>; portada?: string } = {}) => {
     const anteriores = ctx.photos;
-    const tomas = { ...Object.fromEntries(orden.map((photo) => [photo.id, tomaDe(photo, br31)])), ...(cambios.tomas ?? {}) };
+    const tomas = { ...Object.fromEntries(orden.map((photo) => [photo.id, tomaDe(photo)])), ...(cambios.tomas ?? {}) };
     let portada = cambios.portada ?? orden.find((photo) => photo.isCover)?.id ?? null;
     // La primera Frente ¾ se vuelve portada si la portada no es una Frente ¾ (como el prototipo).
     const nuevaFrente = Object.entries(cambios.tomas ?? {}).find(([, toma]) => toma === "frente")?.[0];
@@ -60,16 +59,13 @@ function useGaleria(ctx: Asistente) {
       const ordenadas = orden.map((photo) => porId.get(photo.id)).filter((photo): photo is WizardPhoto => Boolean(photo));
       return [...ordenadas.map((photo) => ({ ...photo, isCover: photo.id === portada, shot: esToma(tomas[photo.id]) ? tomas[photo.id] as Toma : null })), ...current.filter((photo) => photo.deletionPending)];
     });
-    const locales = Object.fromEntries(Object.entries(tomas).filter(([, toma]) => esTomaRecomendada(toma))) as Record<string, TomaRecomendada>;
-    setBr31({ tomas: locales });
     const result = await setListingPhotoLayoutAction({
       listingId: data.listingId,
-      // TODO(BR-31): Trasera ¾ y Cajuela todavía no existen en el enum: van como null y quedan locales.
       photos: orden.map((photo) => ({ id: photo.id, shot: esToma(tomas[photo.id]) ? tomas[photo.id] as Toma : null })),
       coverId: portada,
     });
     if (!result.ok) { setPhotos(anteriores); setToast(result.message); }
-  }, [ctx.photos, br31, data.listingId, setBr31, setPhotos, setToast]);
+  }, [ctx.photos, data.listingId, setPhotos, setToast]);
 }
 
 /** Inputs ocultos: galería (varias) y cámara del teléfono. `destino` asigna la toma si se sube una sola foto. */
@@ -98,14 +94,14 @@ function useEntradas(ctx: Asistente) {
 }
 
 export function TarjetaFotos({ ctx }: { ctx: Asistente }) {
-  const { visibles, br31, uploads } = ctx;
+  const { visibles, uploads } = ctx;
   const guardar = useGaleria(ctx);
   const { pedir, inputs } = useEntradas(ctx);
   const [hojaToma, setHojaToma] = useState<Etiqueta | null>(null);
   const [hojaFoto, setHojaFoto] = useState<string | null>(null);
   const subiendo = uploads.items.filter((item) => item.state !== "lista");
   const hay = visibles.length > 0 || subiendo.length > 0;
-  const fotoCon = (toma: Etiqueta) => visibles.find((photo) => tomaDe(photo, br31) === toma);
+  const fotoCon = (toma: Etiqueta) => visibles.find((photo) => tomaDe(photo) === toma);
   const hechas = CLAVE.filter(([toma]) => fotoCon(toma)).length;
 
   const boton = ([toma, nombre]: readonly [Etiqueta, string]) => {
@@ -172,8 +168,8 @@ export function TarjetaFotos({ ctx }: { ctx: Asistente }) {
       {ctx.data.pendingUploads.length ? <div className="mt-6"><PendingPhotoUploads uploads={ctx.data.pendingUploads} /></div> : null}
 
       <HojaToma toma={hojaToma} onCerrar={() => setHojaToma(null)} pedir={pedir}
-        elegir={visibles.some((photo) => !tomaDe(photo, br31) || tomaDe(photo, br31) === "otra")
-          ? () => { const f = visibles.find((photo) => !tomaDe(photo, br31) || tomaDe(photo, br31) === "otra"); setHojaToma(null); ctx.abrirEtiquetador(f?.id); }
+        elegir={visibles.some((photo) => !tomaDe(photo) || tomaDe(photo) === "otra")
+          ? () => { const f = visibles.find((photo) => !tomaDe(photo) || tomaDe(photo) === "otra"); setHojaToma(null); ctx.abrirEtiquetador(f?.id); }
           : undefined} />
       <HojaFoto ctx={ctx} id={hojaFoto} onCerrar={() => setHojaFoto(null)} guardar={guardar} />
     </>
@@ -191,7 +187,7 @@ function Sub({ titulo, dato, chico }: { titulo: string; dato: string; chico?: bo
 
 /** Rejilla de 3 columnas. Mantener presionada una foto (220 ms) y arrastrar la cambia de lugar. */
 function Rejilla({ ctx, onFoto, guardar }: { ctx: Asistente; onFoto: (id: string) => void; guardar: ReturnType<typeof useGaleria> }) {
-  const { visibles, br31, uploads } = ctx;
+  const { visibles, uploads } = ctx;
   const [orden, setOrden] = useState<string[] | null>(null);
   const [arrastrando, setArrastrando] = useState<string | null>(null);
   const toque = useRef<{ id: string; x: number; y: number; timer: ReturnType<typeof setTimeout>; activo: boolean } | null>(null);
@@ -226,7 +222,7 @@ function Rejilla({ ctx, onFoto, guardar }: { ctx: Asistente; onFoto: (id: string
       {ids.map((id, index) => {
         const photo = porId.get(id);
         if (!photo) return null;
-        const toma = tomaDe(photo, br31);
+        const toma = tomaDe(photo);
         return (
           <li key={id} data-id={id} className={cn("relative aspect-square touch-manipulation overflow-hidden rounded-xl bg-tarjeta", arrastrando === id && "opacity-30")}>
             <button type="button" aria-label={`Foto ${index + 1}${toma ? `, ${NOMBRE[toma]}` : ", sin toma"}${photo.isCover ? ", portada" : ""}. Cambiar toma o portada`}
@@ -292,11 +288,11 @@ function HojaToma({ toma, onCerrar, pedir, elegir }: { toma: Etiqueta | null; on
 }
 
 function HojaFoto({ ctx, id, onCerrar, guardar }: { ctx: Asistente; id: string | null; onCerrar: () => void; guardar: ReturnType<typeof useGaleria> }) {
-  const { visibles, br31, setPhotos, setToast } = ctx;
+  const { visibles, setPhotos, setToast } = ctx;
   const [confirmar, setConfirmar] = useState(false);
   const index = visibles.findIndex((photo) => photo.id === id);
   const foto = index >= 0 ? visibles[index] : null;
-  const toma = foto ? tomaDe(foto, br31) : null;
+  const toma = foto ? tomaDe(foto) : null;
   const avisos = (foto ? (readPublishExtras(ctx.data.listingId).calidad ?? {})[foto.id] ?? [] : []) as AvisoCalidad[];
   const cerrar = () => { setConfirmar(false); onCerrar(); };
   const mover = (hacia: -1 | 1) => {
@@ -347,12 +343,12 @@ function HojaFoto({ ctx, id, onCerrar, guardar }: { ctx: Asistente; id: string |
 
 /** «¿Qué foto es?»: una foto grande y las tomas; un toque etiqueta y pasa a la siguiente sin toma. */
 export function TarjetaEtiquetar({ ctx }: { ctx: Asistente }) {
-  const { visibles, br31, etiquetando } = ctx;
+  const { visibles, etiquetando } = ctx;
   const guardar = useGaleria(ctx);
   const index = visibles.findIndex((photo) => photo.id === etiquetando);
   const foto = index >= 0 ? visibles[index] : null;
-  const quedan = visibles.filter((photo) => !tomaDe(photo, br31)).length;
-  const actual = foto ? tomaDe(foto, br31) : null;
+  const quedan = visibles.filter((photo) => !tomaDe(photo)).length;
+  const actual = foto ? tomaDe(foto) : null;
   const elegir = (toma: Etiqueta) => {
     if (!foto) return;
     const extras = readPublishExtras(ctx.data.listingId);
@@ -372,7 +368,7 @@ export function TarjetaEtiquetar({ ctx }: { ctx: Asistente }) {
       </div>
       <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Tomas">
         {TODAS.map(([key, label]) => {
-          const usada = key !== actual && CLAVE.some(([k]) => k === key) && visibles.some((photo) => tomaDe(photo, br31) === key);
+          const usada = key !== actual && CLAVE.some(([k]) => k === key) && visibles.some((photo) => tomaDe(photo) === key);
           return <Chip key={key} activo={actual === key} apagado={usada} onClick={() => elegir(key)}>{label}</Chip>;
         })}
       </div>

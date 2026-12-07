@@ -26,7 +26,7 @@ export type Contexto = {
   hasIssues: boolean | null;
 };
 
-const DUENOS: Record<string, string> = { "1": "Soy su primer dueño.", "2": "Soy su segundo dueño.", "3": "Soy su tercer dueño.", "4+": "Ha tenido varios dueños." };
+const DUENOS: Record<string, string> = { "1": "Soy su primer dueño.", "2": "Soy su segundo dueño.", "3": "Soy su tercer dueño.", "4": "Ha tenido varios dueños.", "4+": "Ha tenido varios dueños." };
 
 /** Frases con lo que ya contestó en otras tarjetas y la historia todavía no dice. */
 export function frasesSumables(historia: string, c: Contexto): string[] {
