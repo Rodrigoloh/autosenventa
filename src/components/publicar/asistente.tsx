@@ -261,13 +261,14 @@ export function AsistentePublicar({ data, tarjetaInicial }: { data: WizardData; 
   };
 
   const principal = () => {
-    if (actual === "cuenta") leerTexto();
+    // leerTexto devuelve cuántos datos encontró: el estado y el navegador se actualizan después de este clic.
+    const leidos = actual === "cuenta" ? leerTexto() ?? 0 : 0;
     if (actual === "fotos" && sinToma.length) { abrirEtiquetador(); return; }
     if (actual === "etiquetar") { avanzarEtiquetador(); return; }
     if (actual === "revisar") { enviar(); return; }
     if (actual === "basico") setForzarBasico(false);
     const despues = actual === "cuenta"
-      ? siguiente(actual, { ...condiciones, hayDetectados: Object.keys(readPublishExtras(listingId).detectados ?? {}).length > 0 })
+      ? siguiente(actual, { ...condiciones, hayDetectados: leidos > 0 || condiciones.hayDetectados })
       : siguiente(actual, condiciones);
     mover(despues);
   };
@@ -317,7 +318,7 @@ export function AsistentePublicar({ data, tarjetaInicial }: { data: WizardData; 
   return (
     <div data-asistente className="cromo-privado min-h-dvh bg-noche text-hueso">
       <div className="mx-auto flex min-h-dvh max-w-[32.5rem] flex-col pb-[calc(6rem+env(safe-area-inset-bottom))]">
-        <header className="sticky top-0 z-30 bg-linear-to-b from-noche from-78% to-noche/0 px-4.5 pt-[calc(0.625rem+env(safe-area-inset-top))] pb-3.5">
+        <header className="sticky top-0 z-30 lg:top-19 bg-linear-to-b from-noche from-78% to-noche/0 px-4.5 pt-[calc(0.625rem+env(safe-area-inset-top))] pb-3.5">
           <div className="flex items-center gap-2.5">
             <button type="button" onClick={atras} aria-label="Atrás" className={cn("grid size-10 place-items-center rounded-full text-arena hover:text-hueso", focusRing, !pila.length && "invisible")}>
               <ChevronLeft className="size-5.5" aria-hidden="true" />

@@ -1,3 +1,4 @@
+import { TARJETA_DE_PASO } from "@/lib/publicar/tarjetas";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EditorNoDisponible } from "./editor-no-disponible";
@@ -80,11 +81,13 @@ export default async function EditListingPage({ params, searchParams }: { params
   const wizardPhotos: WizardPhoto[] = (photos ?? []).map((photo) => ({
     id: photo.id, url: photo.signedUrl, width: photo.width, height: photo.height, isCover: photo.isCover, deletionPending: photo.deletionPending, shot: photo.shot ?? null,
   }));
+  // Un ?paso= explícito también gana a la última tarjeta guardada en este navegador.
+  const pasoPedido = PUBLISH_STEPS.find((step) => step.id === requestedStep)?.id;
   // ?paso= manda; si no, el paso guardado (`last_step`); un borrador anterior al asistente empieza en el 1.
   const initialStep = PUBLISH_STEPS.find((step) => step.id === requestedStep)?.id ?? PUBLISH_STEPS.find((step) => step.id === data.last_step)?.id;
 
   return (
-    <AsistentePublicar tarjetaInicial={query.tarjeta} data={{
+    <AsistentePublicar tarjetaInicial={query.tarjeta ?? (pasoPedido ? TARJETA_DE_PASO[pasoPedido] : undefined)} data={{
       listingId: id,
       draft,
       photos: wizardPhotos,

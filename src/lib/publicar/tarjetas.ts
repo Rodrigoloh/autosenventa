@@ -62,9 +62,9 @@ export const TARJETA_DE_CAMPO: Record<string, TarjetaId> = {
   brand: "basico", model: "basico", variant: "basico", year: "basico", mileage: "basico", price: "basico", location: "basico", city: "basico", stateRegion: "basico",
   transmission: "tecnica", transmissionSpeeds: "tecnica", drivetrain: "tecnica", bodyStyle: "tecnica", engine: "tecnica", fuelType: "tecnica",
   exteriorColor: "tecnica", interiorColor: "tecnica", colors: "tecnica", asientos: "tecnica",
-  photos: "fotos", story: "historia", knownOwners: "historia", ownedSince: "historia",
+  photos: "fotos", videos: "fotos", video: "fotos", story: "historia", knownOwners: "historia", ownedSince: "historia",
   hasIssues: "estado", flaws: "estado", hasMods: "estado", mods: "estado", originality: "estado", defects: "estado", modifications: "estado",
   equipment: "equipo", services: "servicios", maintenance: "servicios",
-  documentType: "papeles", origin: "papeles", plates: "papeles", taxes: "papeles", verification: "papeles", circulationCard: "papeles", insurance: "papeles", documents: "papeles",
+  documentType: "papeles", origin: "papeles", plates: "papeles", taxes: "papeles", verification: "papeles", circulationCard: "papeles", insurance: "papeles", documents: "papeles", vin: "papeles", keys: "papeles",
   attestations: "revisar",
 };

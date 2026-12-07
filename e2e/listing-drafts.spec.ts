@@ -3,16 +3,9 @@ import { adminClient, createConfirmedUser, deleteUsers } from "./support";
 
 test.describe.configure({ mode: "serial" });
 
-/** Elige un valor en la hoja de marca o modelo del paso 1. */
-async function pick(page: Page, field: "Marca" | "Modelo", search: string, option: string) {
-  await page.getByRole("button", { name: new RegExp(`^${field} `) }).click();
-  const sheet = page.getByRole("dialog");
-  await sheet.getByRole("searchbox").fill(search);
-  await sheet.getByRole("button", { name: option, exact: true }).click();
-  await expect(sheet).toHaveCount(0);
-}
-
-const saved = (page: Page) => expect(page.getByText(/Guardado hace/).first()).toBeVisible({ timeout: 30_000 });
+const saved = (page: Page) => expect(page.getByText("Guardado", { exact: true })).toBeVisible({ timeout: 30_000 });
+const seguir = (page: Page) => page.getByRole("button", { name: "Seguir", exact: true }).click();
+const titulo = (page: Page, texto: string) => expect(page.getByRole("heading", { name: texto })).toBeVisible({ timeout: 15_000 });
 
 test.describe("Borrador de anuncio del propietario", () => {
   const admin = adminClient();
@@ -55,68 +48,72 @@ test.describe("Borrador de anuncio del propietario", () => {
     expect(created.data).toEqual({ owner_id: owner.id, status: "draft", is_featured: false, editorial_description: null });
     expect((await admin.from("listings").select("id").eq("owner_id", owner.id)).data).toHaveLength(1);
 
-    // Paso 1
-    await expect(page.getByText("Paso 1 de 7")).toBeVisible();
-    await expect(page.getByText("Tu ficha está al 0 %").first()).toBeAttached();
+    // Bienvenida → Cuéntanos (a mano) → Fotos (después) → Lo básico.
+    await titulo(page, "Armemos la ficha de tu auto");
+    await expect(page.getByRole("button", { name: /^Ver ficha: Tu auto, 0 de 100$/ })).toBeVisible();
     await expect(page.getByRole("button", { name: "Enviar a revisión" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /^Modelo / })).toBeDisabled();
-    await pick(page, "Marca", "maz", "Mazda");
-    await pick(page, "Modelo", "mx", "MX-5");
+    await page.getByRole("button", { name: "Empezar" }).click();
+    await titulo(page, "Cuéntanos de tu auto");
+    await page.getByRole("button", { name: "Prefiero llenarlo a mano" }).click();
+    await expect(page.getByRole("button", { name: "Después" })).toBeVisible();
+    await page.getByRole("button", { name: "Después" }).click();
+    await titulo(page, "¿Qué auto es?");
+
+    await expect(page.getByLabel("Modelo")).toBeDisabled();
+    await page.getByLabel("Marca").selectOption({ label: "Mazda" });
+    await page.getByLabel("Modelo").fill("MX-5");
     // Cambiar de marca limpia el modelo.
-    await pick(page, "Marca", "for", "Ford");
-    await expect(page.getByRole("button", { name: /^Modelo / })).toContainText("Elige el modelo");
-    await pick(page, "Marca", "maz", "Mazda");
-    await pick(page, "Modelo", "mx", "MX-5");
+    await page.getByLabel("Marca").selectOption({ label: "Ford" });
+    await expect(page.getByLabel("Modelo")).toHaveValue("");
+    await page.getByLabel("Marca").selectOption({ label: "Mazda" });
+    await page.getByLabel("Modelo").fill("MX-5");
     await page.getByLabel("Versión").fill("Grand Touring");
-    await page.getByLabel("Año").fill("2016");
-    await expect(page.getByLabel("Año")).toHaveValue("2016");
+    await page.getByLabel("Año").selectOption("2016");
     await page.getByLabel("Kilometraje").fill("55000");
     await expect(page.getByLabel("Kilometraje")).toHaveValue("55,000");
     await page.getByLabel("Precio").fill("420000");
     await expect(page.getByLabel("Precio")).toHaveValue("420,000");
     await page.getByLabel("Ciudad").fill("Guadalajara");
     await page.getByLabel("Estado").selectOption("Jalisco");
-    await page.getByRole("radio", { name: "Manual" }).click();
-    await expect(page.getByRole("radio", { name: "Manual" })).toBeChecked();
-    await page.getByRole("radio", { name: "Convertible" }).click();
-    await page.getByLabel("Color exterior").fill("Rojo");
-    await page.getByLabel("Categoría").selectOption({ label: "Clásicos" });
     await saved(page);
+    await expect(page.getByRole("button", { name: /^Ver ficha: 2016 Mazda MX-5/ })).toBeVisible();
 
+    // Técnica
+    await seguir(page);
+    await titulo(page, "Lo que trae por dentro");
+    await page.getByLabel("Transmisión").selectOption("Manual");
+    await page.getByLabel("Carrocería").selectOption("Convertible");
+    await page.getByLabel("Categoría").selectOption({ label: "Clásicos" });
+    await page.getByLabel("Color exterior").fill("Rojo");
+    await saved(page);
     await expect.poll(async () => (await admin.from("listings").select("title,status,price_mxn,mileage_km,city,state_region,transmission").eq("id", listingId).single()).data, { timeout: 30_000 })
       .toMatchObject({ title: "2016 Mazda MX-5 Grand Touring", status: "draft", price_mxn: 420000, mileage_km: 55000, city: "Guadalajara", state_region: "Jalisco", transmission: "Manual" });
 
-    // Paso 2 sin fotos: «Siguiente» no avanza, marca el faltante y lo explica.
-    await page.getByRole("button", { name: /^Siguiente/ }).click();
-    await expect(page.getByText("Paso 2 de 7")).toBeVisible();
-    await page.getByRole("button", { name: /^Siguiente/ }).click();
-    await expect(page.getByText("Agrega al menos 6 fotos.").first()).toBeVisible();
-    await expect(page.getByText("Paso 2 de 7")).toBeVisible();
-    // Se puede saltar a cualquier paso desde la lista.
-    await page.getByRole("button", { name: /^Paso 2 de 7/ }).click();
-    await page.getByRole("dialog").getByRole("button", { name: /Historia/ }).click();
-
-    // Paso 3: la historia corta se marca y se explica en una frase; el paso no cambia.
-    await expect(page.getByText("Paso 3 de 7")).toBeVisible();
+    // Historia: la corta muestra cuánto falta; la tarjeta no bloquea.
+    await seguir(page);
+    await titulo(page, "¿Cuál es su historia?");
     const story = "Un roadster cuidado y usado los fines de semana.";
-    await page.getByLabel("Su historia").fill(story);
-    await page.getByRole("button", { name: /^Siguiente/ }).click();
-    await expect(page.getByText(`A la historia le faltan ${120 - story.length} caracteres.`).first()).toBeVisible();
-    await expect(page.getByText("Paso 3 de 7")).toBeVisible();
-    await expect(page.getByLabel("Su historia")).toBeFocused();
+    await page.getByRole("textbox", { name: /^Historia/ }).fill(story);
+    await expect(page.getByText(`${story.length} / 120 mínimo`)).toBeVisible();
     await saved(page);
     await expect.poll(async () => (await admin.from("listings").select("owner_description").eq("id", listingId).single()).data?.owner_description).toBe(story);
 
-    // Vista previa desde el menú ⋯
-    await page.getByRole("button", { name: "Más opciones" }).click();
-    await page.getByRole("menuitem", { name: "Vista previa" }).click();
+    // La mini ficha lleva a Revisar, que marca lo que falta y ofrece la vista previa.
+    await page.getByRole("button", { name: /^Ver ficha:/ }).click();
+    await expect(page.getByRole("button", { name: "Enviar a revisión" })).toBeVisible();
+    await page.getByRole("link", { name: "Ver vista previa completa" }).click();
     await expect(page.getByText("Vista previa privada. Este anuncio todavía no está publicado.")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole("heading", { name: "2016 Mazda MX-5 Grand Touring" })).toBeVisible();
     await expect(page.getByText(story)).toBeVisible();
     await expect(page.getByRole("button", { name: "Enviar a revisión" })).toHaveCount(0);
     expect(await page.locator("body").innerText()).not.toContain("editorial_description");
 
-    // Cerrar sesión y volver: «Continuar donde te quedaste» abre el paso 3 con lo guardado.
+    // Un ?paso= explícito abre esa tarjeta aunque la última visitada sea Revisar.
+    await page.goto(`/cuenta/anuncios/${listingId}/editar?paso=3`);
+    await titulo(page, "Así quedaría su historia");
+    await expect(page.getByRole("textbox", { name: /^Historia/ })).toHaveValue(story);
+
+    // Cerrar sesión y volver: «Continuar donde te quedaste» abre Revisar, donde se quedó, con lo guardado.
     await page.goto("/cuenta");
     await page.getByRole("button", { name: /Menú de usuario/ }).click();
     await page.getByRole("menuitem", { name: "Cerrar sesión" }).click();
@@ -127,19 +124,13 @@ test.describe("Borrador de anuncio del propietario", () => {
     await page.goto("/cuenta/anuncios");
     await expect(page.getByRole("heading", { name: "2016 Mazda MX-5 Grand Touring" })).toBeVisible();
     const resume = page.getByRole("link", { name: /Continuar donde te quedaste/ });
-    await expect(resume).toContainText("Paso 3 · Historia");
+    await expect(resume).toContainText("Paso 7 · Revisar y enviar");
     await resume.click();
-    await expect(page).toHaveURL(new RegExp(`/cuenta/anuncios/${listingId}/editar\\?paso=3$`));
-    await expect(page.getByLabel("Su historia")).toHaveValue(story);
-    await page.getByRole("button", { name: /^Paso 3 de 7/ }).click();
-    await page.getByRole("dialog").getByRole("button", { name: /El auto/ }).click();
-    await expect(page.getByLabel("Versión")).toHaveValue("Grand Touring");
-    await expect(page.getByRole("button", { name: /^Marca / })).toContainText("Mazda");
+    await page.waitForURL((url) => url.pathname === `/cuenta/anuncios/${listingId}/editar` && url.search === "?paso=7");
+    await expect(page.getByText(story)).toBeVisible();
 
-    // Eliminar exige escribir ELIMINAR; no hay botón de eliminar en el formulario.
-    await expect(page.getByRole("main").getByRole("button", { name: "Eliminar borrador" })).toHaveCount(0);
-    await page.getByRole("button", { name: "Más opciones" }).click();
-    await page.getByRole("menuitem", { name: "Eliminar borrador" }).click();
+    // Eliminar exige escribir ELIMINAR; vive al final de Revisar.
+    await page.getByRole("button", { name: "Eliminar borrador" }).click();
     const dialog = page.getByRole("dialog", { name: "Eliminar borrador" });
     const confirm = dialog.getByRole("button", { name: "Eliminar borrador" });
     await expect(confirm).toBeDisabled();
@@ -150,5 +141,29 @@ test.describe("Borrador de anuncio del propietario", () => {
     await expect(page).toHaveURL(/\/cuenta\/anuncios$/, { timeout: 30_000 });
     await expect(page.getByRole("heading", { name: "2016 Mazda MX-5 Grand Touring" })).toHaveCount(0);
     expect((await admin.from("listings").select("id").eq("id", listingId)).data).toEqual([]);
+  });
+
+  test("con texto leído pasa por «Esto entendimos» y lo detectado llega a la ficha", async ({ page }) => {
+    test.setTimeout(180_000);
+    const owner = await createConfirmedUser(admin, "draft-lector");
+    userIds.push(owner.id);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/login");
+    await page.getByLabel("Correo").fill(owner.email);
+    await page.getByLabel("Contraseña").fill(owner.password);
+    await page.getByRole("button", { name: "Ingresar" }).click();
+    await expect(page).toHaveURL(/\/cuenta$/);
+    await page.goto("/cuenta/anuncios/nuevo");
+    await page.getByRole("button", { name: "Crear anuncio" }).click();
+    await expect(page).toHaveURL(/\/editar/, { timeout: 60_000 });
+    listingIds.push(page.url().match(/anuncios\/([0-9a-f-]{36})\/editar/)![1]);
+
+    await page.getByRole("button", { name: "Empezar" }).click();
+    await page.locator("#cuenta-texto").fill("Mazda MX-5 2016, 55,000 km, manual, convertible rojo. Precio 420 mil. Guadalajara, Jalisco.");
+    await page.getByRole("button", { name: "Leer y seguir" }).click();
+    await titulo(page, "Esto entendimos");
+    await expect(page.getByRole("button", { name: /^Ver ficha: 2016 Mazda MX-5/ })).toBeVisible();
+    await page.getByRole("button", { name: "Todo bien" }).click();
+    await titulo(page, "Ahora, las fotos");
   });
 });

@@ -15,9 +15,9 @@ async function login(page: Page, email: string, password: string) {
   await expect(page).toHaveURL(/\/(cuenta|staff)$/, { timeout: 60_000 });
 }
 
-/** Las cuatro declaraciones del paso 6. Hasta BR-28 se guardan en el navegador y se registran al enviar. */
+/** Las cuatro declaraciones de Revisar. Se guardan en el navegador y se registran al enviar. */
 async function acceptAttestations(page: Page) {
-  await expect(page.getByText("Paso 6 de 7")).toBeVisible();
+  await expect(page.getByText("Antes de enviar")).toBeVisible();
   for (const label of [
     "Soy propietario del vehículo o estoy autorizado para venderlo.",
     "La información que di es verdadera.",
@@ -25,7 +25,7 @@ async function acceptAttestations(page: Page) {
     "Tengo documentos que acreditan la propiedad y la situación legal del auto.",
   ]) {
     const box = page.getByRole("checkbox", { name: label });
-    if (!(await box.isChecked())) await page.getByText(label, { exact: true }).click();
+    if (!(await box.isChecked())) await box.check();
     await expect(box).toBeChecked();
   }
 }
@@ -78,31 +78,32 @@ test("propietario envía un anuncio completo y sólo un staff toma la revisión"
 
     await login(page, owner.email, owner.password);
     await page.goto(`/cuenta/anuncios/${listingId}/editar?paso=2`);
-    await expect(page.getByText("Paso 2 de 7")).toBeVisible();
-    await expect(page.getByRole("list", { name: "Fotos subidas" }).getByRole("button", { name: /^Foto \d+,.*Opciones$/ })).toHaveCount(6);
-    await expect(page.getByRole("button", { name: /^Foto 1, portada,/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Tus fotos" })).toBeVisible();
+    const fotos = page.getByRole("list", { name: "Fotos del anuncio" }).getByRole("button", { name: /^Foto \d+,/ });
+    await expect(fotos).toHaveCount(6);
+    await expect(page.getByRole("button", { name: /^Foto 1, sin toma, portada/ })).toBeVisible();
 
-    // Una subida que no llega al almacenamiento se reintenta, se marca y libera su reserva.
+    // Una subida que no llega al almacenamiento se marca para reintentar y libera su reserva.
     await page.route("**/storage/v1/object/upload/sign/**", (route) => route.abort());
     const chooser = page.waitForEvent("filechooser");
-    await page.getByRole("button", { name: /^(Subir fotos|Elegir de galería)$/ }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: /^Elegir fotos/ }).click();
     await (await chooser).setFiles({ name: "fallo-antes-de-enviar.png", mimeType: "image/png", buffer: image });
-    await expect(page.getByRole("button", { name: /^fallo-antes-de-enviar\.png: .*Toca para reintentar$/ })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole("button", { name: "Reintentar" })).toBeVisible({ timeout: 60_000 });
     await expect.poll(async () => (
       await admin.from("listing_photo_uploads").select("id").eq("listing_id", listingId)
     ).data?.length, { timeout: 30_000 }).toBe(0);
-    await expect(page.getByRole("list", { name: "Fotos subidas" }).getByRole("button", { name: /^Foto \d+,.*Opciones$/ })).toHaveCount(6);
+    await expect(fotos).toHaveCount(6);
     await page.unroute("**/storage/v1/object/upload/sign/**");
 
-    // «Enviar a revisión» solo existe en el paso 7 y exige las declaraciones del paso 6.
+    // «Enviar a revisión» solo existe en Revisar y exige las cuatro declaraciones.
     await expect(page.getByRole("button", { name: "Enviar a revisión" })).toHaveCount(0);
     await page.goto(`/cuenta/anuncios/${listingId}/editar?paso=7`);
+    await expect(page.getByRole("heading", { name: "Casi listo" })).toBeVisible();
     await page.getByRole("button", { name: "Enviar a revisión" }).click();
-    await expect(page.getByText("Paso 6 de 7")).toBeVisible();
-    await expect(page.getByText("Acepta las cuatro declaraciones.").first()).toBeVisible();
+    await expect(page.getByText("Completa lo marcado para enviar")).toBeVisible();
+    await expect(page).toHaveURL(/editar\?paso=7$/);
     await acceptAttestations(page);
-    await page.goto(`/cuenta/anuncios/${listingId}/editar?paso=7`);
-    await expect(page.getByText("Todo lo obligatorio está listo.", { exact: false })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Listo para enviar" })).toBeVisible();
     await page.getByRole("button", { name: "Enviar a revisión" }).click();
     await expect(page).toHaveURL(new RegExp(`/cuenta/anuncios/${listingId}/vista-previa$`), { timeout: 60_000 });
     await expect(page.getByText(/Enviado a revisión/)).toBeVisible();
@@ -131,11 +132,9 @@ test("propietario envía un anuncio completo y sólo un staff toma la revisión"
     await Promise.all(contexts.map((context) => context.close()));
 
     await page.goto(`/cuenta/anuncios/${listingId}/editar?paso=7`);
-    await expect(page.getByText("El equipo pidió cambios")).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole("heading", { name: "El equipo pidió cambios" })).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText("Actualiza la historia de mantenimiento con información verificable.")).toBeVisible();
-    await page.goto(`/cuenta/anuncios/${listingId}/editar?paso=6`);
     await acceptAttestations(page);
-    await page.goto(`/cuenta/anuncios/${listingId}/editar?paso=7`);
     await page.getByRole("button", { name: "Enviar a revisión" }).click();
     await expect(page.getByText(/Enviado a revisión/)).toBeVisible({ timeout: 60_000 });
     expect((await admin.from("listing_submissions").select("id").eq("listing_id", listingId)).data).toHaveLength(2);

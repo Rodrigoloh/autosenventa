@@ -3,7 +3,8 @@
 
 import { Check, Pencil, X } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
+import { deleteDraftAction } from "@/app/cuenta/anuncios/actions";
 import { focusRing } from "@/components/ui/styles";
 import { ATTESTATIONS, type PartCard, type ServiceCard } from "@/lib/br28-draft";
 import { COBERTURAS } from "@/lib/captura/contrato-br31";
@@ -14,6 +15,7 @@ import { agregar, aTextoNormal, estaGritando, fechaCorta, frasesSumables, quitar
 import { EQUIPO, EQUIPO_CATALOGO } from "@/lib/publicar/lectura-extra";
 import { TARJETA_DE_CAMPO, TARJETA_DE_PASO } from "@/lib/publicar/tarjetas";
 import { LEGAL_ORIGINS } from "@/lib/publish-draft-mapping";
+import { forgetPublishExtras } from "@/lib/publish-local";
 import { cn } from "@/lib/utils";
 import { tituloDe } from "./asistente";
 import { botonPrimario, botonSecundario, Campo, Chip, Encabezado, entrada, FilaSelector, Hoja, Lista, Nota, Par, Selector, SiNo, Texto } from "./piezas";
@@ -223,19 +225,22 @@ export function TarjetaServicios({ ctx }: { ctx: Asistente }) {
   return (
     <>
       <Encabezado antetitulo="Paso 8 · Servicios" titulo="Su mantenimiento">Lo que le has hecho y cuándo. Si tienes el comprobante, súbelo: solo lo ve el equipo de DRVN.</Encabezado>
+      <ul aria-label="Servicios agregados">
       {servicios.map((s) => {
         const { tipo, detalle } = partes(s);
         return (
-          <div key={s.id} className="mt-2 flex items-center gap-2.5 rounded-[0.875rem] border border-linea bg-[#171512] py-3 pr-1.5 pl-3.5">
+          <li key={s.id} className="mt-2 flex items-center gap-2.5 rounded-[0.875rem] border border-linea bg-[#171512] py-3 pr-1.5 pl-3.5">
             <div className="min-w-0 flex-1">
               {tipo || "Servicio"}{detalle ? ` · ${detalle}` : ""}
-              <small className="block text-[0.8125rem] text-arena">{[s.date ? fechaCorta(s.date.slice(0, 7)) : "Sin fecha", s.mileage ? `${s.mileage.toLocaleString("es-MX")} ${s.unit}` : "", s.proofName ? "Con comprobante" : ""].filter(Boolean).join(" · ")}</small>
+              <small className="block text-[0.8125rem] text-arena">{[s.date ? fechaCorta(s.date.slice(0, 7)) : "Sin fecha", s.mileage ? `${s.mileage.toLocaleString("es-MX")} ${s.unit}` : "", s.proofName && s.proofName !== ADJUNTO ? "Con comprobante" : ""].filter(Boolean).join(" · ")}
+                {s.proofName === ADJUNTO ? <> · <a href={`/api/account/service-receipt/${s.id}`} target="_blank" rel="noreferrer" className={cn("underline underline-offset-2", focusRing)}>Comprobante adjunto</a></> : null}</small>
             </div>
             <button type="button" aria-label="Editar" onClick={() => setEditando(s)} className={cn("grid size-10 place-items-center text-tabaco", focusRing)}><Pencil className="size-4" aria-hidden="true" /></button>
             <button type="button" aria-label="Quitar" onClick={() => void quitar(s)} className={cn("grid size-10 place-items-center text-tabaco", focusRing)}><X className="size-4" aria-hidden="true" /></button>
-          </div>
+          </li>
         );
       })}
+      </ul>
       {error ? <p role="alert" className="mt-2 text-nota text-peligro">{error}</p> : null}
       <button type="button" onClick={() => setEditando(nuevo())} className={cn("mt-2.5 h-12.5 w-full rounded-[0.875rem] border border-dashed border-linea-fuerte text-[0.9375rem] text-arena hover:text-hueso", focusRing)}>+ Agregar servicio</button>
       <HojaServicio servicio={editando} esNuevo={Boolean(editando && !draft.services.some((s) => s.id === editando.id))} onCerrar={() => setEditando(null)} onGuardar={guardar} />
@@ -304,6 +309,8 @@ const TARJETA = [["yes", "La tengo"], ["no", "No la tengo"]] as const;
 const SEGURO = [["yes", "Vigente"], ["no", "Sin seguro"]] as const;
 const etiquetaDe = (opciones: readonly (readonly [string, string])[], valor: string) => opciones.find(([v]) => v === valor)?.[1] ?? valor;
 
+const LLAVES = [["1", "1"], ["2", "2"], ["3+", "3 o más"]] as const;
+
 export function TarjetaPapeles({ ctx }: { ctx: Asistente }) {
   const { draft, set, detectados, br31, setBr31 } = ctx;
   const facturas = Object.entries(DOCUMENT_TYPE_LABELS);
@@ -315,6 +322,7 @@ export function TarjetaPapeles({ ctx }: { ctx: Asistente }) {
     ["p-tenencias", "Tenencias", draft.taxes === "unknown" ? "" : draft.taxes, SI_NO_NA, (taxes) => set({ taxes }), Boolean(detectados.taxes)],
     ["p-verif", "Verificación", draft.verification, VERIF, (verification) => set({ verification }), false],
     ["p-tarjeta", "Tarjeta de circulación", draft.circulationCard, TARJETA, (circulationCard) => set({ circulationCard }), false],
+    ["p-llaves", "Llaves", draft.keys, LLAVES, (keys) => set({ keys }), false],
     ["p-seguro", "Seguro", draft.insurance, SEGURO, (insurance) => { set({ insurance }); if (insurance !== "yes") setBr31({ cobertura: "" }); }, false],
   ];
   return (
@@ -330,6 +338,10 @@ export function TarjetaPapeles({ ctx }: { ctx: Asistente }) {
             onCambio={(v) => setBr31({ cobertura: v as typeof br31.cobertura })} />
         ) : null}
       </Lista>
+      <Campo etiqueta="Número de serie (NIV)" htmlFor="p-niv" className="mt-4">
+        <Texto id="p-niv" valor={draft.vin} onCambio={(vin) => set({ vin: vin.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 17) })} placeholder="17 caracteres" autoComplete="off" />
+      </Campo>
+      <p className="ayuda mt-1.5">{draft.vin && draft.vin.length !== 17 ? `Tiene ${draft.vin.length} de 17 caracteres.` : "En el anuncio solo se ven los últimos 6."}</p>
     </>
   );
 }
@@ -349,6 +361,12 @@ export function TarjetaRevisar({ ctx }: { ctx: Asistente }) {
       <Encabezado antetitulo="Último paso" titulo={listo ? "Listo para enviar" : "Casi listo"}>
         {listo ? "Así se verá tu anuncio. El equipo de DRVN lo revisa antes de publicarlo." : "Te faltan algunos datos obligatorios. Tócalos para completarlos."}
       </Encabezado>
+      {data.reviewNote ? (
+        <section role="note" aria-labelledby="r-nota" className="mb-4 rounded-[1.125rem] border border-acento/45 bg-[#1b1916] p-4">
+          <h3 id="r-nota" className="text-[0.9375rem] font-medium text-acento">El equipo pidió cambios</h3>
+          <p className="mt-1.5 text-[0.9375rem] whitespace-pre-line text-hueso">{data.reviewNote}</p>
+        </section>
+      ) : null}
       <article className="overflow-hidden rounded-[1.25rem] border border-linea bg-[#171512]">
         <div className="relative aspect-[16/10] bg-tarjeta">
           {portada?.url ? <img src={portada.url} alt="" className="size-full object-cover" /> : null}
@@ -394,6 +412,38 @@ export function TarjetaRevisar({ ctx }: { ctx: Asistente }) {
       <p className="mt-5 text-center">
         <Link href={`/cuenta/anuncios/${data.listingId}/vista-previa`} onClick={() => void ctx.runSave()} className={cn("inline-flex min-h-11 items-center text-nota text-arena underline underline-offset-4", focusRing)}>Ver vista previa completa</Link>
       </p>
+      {data.canDelete ? <EliminarBorrador listingId={data.listingId} /> : null}
+    </>
+  );
+}
+
+/** Borra el borrador y sus fotos; pide escribir ELIMINAR, como antes del asistente v2. */
+function EliminarBorrador({ listingId }: { listingId: string }) {
+  const [abierta, setAbierta] = useState(false);
+  const [texto, setTexto] = useState("");
+  const [error, setError] = useState("");
+  const [pendiente, startTransition] = useTransition();
+  const cerrar = () => { setAbierta(false); setTexto(""); setError(""); };
+  const eliminar = () => startTransition(async () => {
+    const form = new FormData();
+    form.set("confirm_delete", "yes");
+    forgetPublishExtras(listingId);
+    const result = await deleteDraftAction(listingId, { status: "idle" }, form);
+    if (result?.status === "error") setError(result.message ?? "No pudimos eliminarlo.");
+  });
+  return (
+    <>
+      <p className="text-center">
+        <button type="button" onClick={() => setAbierta(true)} className={cn("inline-flex min-h-11 items-center text-nota text-peligro underline underline-offset-4", focusRing)}>Eliminar borrador</button>
+      </p>
+      <Hoja abierta={abierta} onCerrar={cerrar} titulo="Eliminar borrador">
+        <p className="text-nota text-arena">Se borran los datos y todas las fotos. No se puede deshacer.</p>
+        <label className="mt-4 block text-nota text-hueso" htmlFor="confirmar-eliminar">Escribe <span className="etiqueta text-peligro">ELIMINAR</span> para confirmar.</label>
+        <input id="confirmar-eliminar" value={texto} onChange={(event) => setTexto(event.target.value)} autoComplete="off" autoCapitalize="characters" enterKeyHint="done" className={cn(entrada, "mt-2")} />
+        {error ? <p role="alert" className="mt-3 text-nota text-peligro">{error}</p> : null}
+        <button type="button" disabled={texto.trim() !== "ELIMINAR" || pendiente} onClick={eliminar}
+          className={cn(botonPrimario, "mt-4 w-full bg-peligro text-noche hover:bg-peligro/90 disabled:bg-peligro/30")}>{pendiente ? "Eliminando…" : "Eliminar borrador"}</button>
+      </Hoja>
     </>
   );
 }

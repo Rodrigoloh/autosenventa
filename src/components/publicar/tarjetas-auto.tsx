@@ -199,9 +199,17 @@ export function TarjetaTecnica({ ctx }: { ctx: Asistente }) {
             <Selector id="t-trac" valor={draft.drivetrain} onCambio={(drivetrain) => set({ drivetrain })} opciones={opciones(DRIVETRAINS)} detectado={d("drivetrain")} />
           </Campo>
         </Par>
-        <Campo etiqueta="Carrocería" detectado={d("bodyStyle")} htmlFor="t-carr">
-          <Selector id="t-carr" valor={draft.bodyStyle} onCambio={(bodyStyle) => set({ bodyStyle })} opciones={opciones(BODY_STYLES)} detectado={d("bodyStyle")} />
-        </Campo>
+        <Par>
+          <Campo etiqueta="Carrocería" detectado={d("bodyStyle")} htmlFor="t-carr">
+            <Selector id="t-carr" valor={draft.bodyStyle} onCambio={(bodyStyle) => set({ bodyStyle })} opciones={opciones(BODY_STYLES)} detectado={d("bodyStyle")} />
+          </Campo>
+          {ctx.data.categories.length ? (
+            <Campo etiqueta="Categoría" htmlFor="t-cat">
+              <Selector id="t-cat" valor={draft.categoryId === null ? "" : String(draft.categoryId)} onCambio={(v) => set({ categoryId: v ? Number(v) : null })}
+                opciones={ctx.data.categories.map((item) => [String(item.id), item.name] as const)} />
+            </Campo>
+          ) : null}
+        </Par>
         <Campo etiqueta="Color exterior" detectado={d("exteriorColor")} htmlFor="t-cext">
           <Texto id="t-cext" valor={draft.exteriorColor} onCambio={(exteriorColor) => set({ exteriorColor })} placeholder="Blanco perla" detectado={d("exteriorColor")} />
         </Campo>

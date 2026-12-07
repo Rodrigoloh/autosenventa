@@ -1,18 +1,20 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- fotos firmadas del anuncio y vistas previas locales */
 
-import { Camera, Check, Image as ImageIcon } from "lucide-react";
+import { Camera, Check, Image as ImageIcon, Plus, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { deleteListingPhotoAction, setListingPhotoLayoutAction } from "@/app/cuenta/anuncios/photo-actions";
 import type { WizardPhoto } from "@/components/publish/types";
+import { PendingPhotoUploads } from "@/components/pending-photo-uploads";
 import { focusRing } from "@/components/ui/styles";
 import { AVISO_TEXTO, type AvisoCalidad } from "@/lib/captura/calidad";
 import { esTomaRecomendada, TOMAS_RECOMENDADAS, type TomaRecomendada } from "@/lib/captura/contrato-br31";
 import { esToma, type Toma } from "@/lib/captura/tomas";
+import { VIDEO_TYPE_LABELS } from "@/lib/listing-labels";
 import { MAX_LISTING_PHOTOS } from "@/lib/listing-photo-validation";
 import { readPublishExtras, writePublishExtras } from "@/lib/publish-local";
 import { cn } from "@/lib/utils";
-import { botonPrimario, botonSecundario, botonTexto, Chip, Encabezado, Hoja } from "./piezas";
+import { botonPrimario, botonSecundario, botonTexto, Chip, Encabezado, entrada, Hoja } from "./piezas";
 import type { Asistente } from "./tipos";
 
 type Etiqueta = Toma | TomaRecomendada;
@@ -165,6 +167,9 @@ export function TarjetaFotos({ ctx }: { ctx: Asistente }) {
           ) : null}
         </>
       ) : null}
+
+      <Videos ctx={ctx} />
+      {ctx.data.pendingUploads.length ? <div className="mt-6"><PendingPhotoUploads uploads={ctx.data.pendingUploads} /></div> : null}
 
       <HojaToma toma={hojaToma} onCerrar={() => setHojaToma(null)} pedir={pedir}
         elegir={visibles.some((photo) => !tomaDe(photo, br31) || tomaDe(photo, br31) === "otra")
@@ -372,5 +377,37 @@ export function TarjetaEtiquetar({ ctx }: { ctx: Asistente }) {
         })}
       </div>
     </>
+  );
+}
+
+/** Videos de YouTube o Vimeo (hasta 3): suman al puntaje. */
+function Videos({ ctx }: { ctx: Asistente }) {
+  const { draft, set } = ctx;
+  const cambiar = (id: string, patch: { type?: string; url?: string }) => set({ videos: draft.videos.map((item) => (item.id === id ? { ...item, ...patch } : item)) });
+  return (
+    <section aria-labelledby="f-videos" className="mt-6">
+      <h3 id="f-videos" className="text-sm text-arena">Video <span className="text-tabaco">· opcional</span></h3>
+      <p className="ayuda mt-0.5">Enlaces de YouTube o Vimeo. Un arranque en frío ayuda mucho.</p>
+      <ul className="mt-2.5 grid gap-2.5">
+        {draft.videos.map((video) => (
+          <li key={video.id} className="grid gap-2 rounded-[0.875rem] border border-linea bg-[#171512] p-3">
+            <div className="flex gap-2">
+              <select aria-label="Tipo de video" value={video.type} onChange={(event) => cambiar(video.id, { type: event.target.value })} className={entrada}>
+                {Object.entries(VIDEO_TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+              <button type="button" aria-label="Quitar video" onClick={() => set({ videos: draft.videos.filter((item) => item.id !== video.id) })}
+                className={cn("grid size-12 shrink-0 place-items-center rounded-full text-arena hover:text-hueso", focusRing)}><X className="size-5" aria-hidden="true" /></button>
+            </div>
+            <input type="url" inputMode="url" aria-label="Enlace del video" placeholder="https://youtu.be/…" value={video.url} enterKeyHint="done"
+              onChange={(event) => cambiar(video.id, { url: event.target.value })} className={entrada} />
+          </li>
+        ))}
+      </ul>
+      {draft.videos.length < 3 ? (
+        <button type="button" onClick={() => set({ videos: [...draft.videos, { id: crypto.randomUUID(), type: "cold_start", url: "" }] })} className={cn(botonSecundario, "mt-2.5 w-full")}>
+          <Plus className="size-5" aria-hidden="true" />Agregar video
+        </button>
+      ) : null}
+    </section>
   );
 }

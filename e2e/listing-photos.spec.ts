@@ -39,22 +39,21 @@ test.describe("Fotografías privadas del borrador", () => {
     await page.getByRole("button", { name: "Ingresar" }).click();
     await expect(page).toHaveURL(/\/cuenta$/);
     await page.goto(editor);
-    await expect(page.getByText("Paso 2 de 7")).toBeVisible();
-    await expect(page.getByText("0 / 6 mínimo")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Ahora, las fotos" })).toBeVisible();
 
     const gallery = page.locator('input[type="file"][multiple]');
-    const photos = page.getByRole("list", { name: "Fotos subidas" }).getByRole("button", { name: /^Foto \d+.*Opciones$/ });
+    const photos = page.getByRole("list", { name: "Fotos del anuncio" }).getByRole("button", { name: /^Foto \d+,/ });
     const image = Buffer.from((await readFile(join(process.cwd(), "e2e", "fixtures", "pixel.png.base64"), "utf8")).trim(), "base64");
-    const tagger = page.getByRole("dialog", { name: "Etiquetar fotos" });
+    const tagger = page.getByRole("heading", { name: "¿Qué foto es?" });
     await gallery.setInputFiles({ name: "vehiculo.png", mimeType: "image/png", buffer: image });
-    // Al terminar un lote con fotos sin toma, el etiquetador abre solo; un toque asigna la toma.
-    await expect(tagger).toBeVisible();
-    await tagger.getByRole("button", { name: "Frente ¾", exact: true }).click();
-    await expect(tagger).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /^Foto 1, portada, Frente ¾/ })).toBeVisible();
-    await expect(page.getByText("1 / 6 mínimo")).toBeVisible();
+    // Al terminar un lote con fotos sin toma, la tarjeta «¿Qué foto es?» entra sola; un toque asigna la toma y vuelve a Fotos.
+    await expect(tagger).toBeVisible({ timeout: 30_000 });
+    await page.getByRole("group", { name: "Tomas" }).getByRole("button", { name: "Frente ¾", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Tus fotos" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Foto 1, Frente ¾, portada/ })).toBeVisible();
+    await expect(page.getByText("1 de 6")).toBeVisible();
     await page.reload();
-    await expect(page.getByRole("button", { name: /^Foto 1, portada, Frente ¾/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Foto 1, Frente ¾, portada/ })).toBeVisible();
 
     const stored = await admin.from("listing_media")
       .select("storage_path,mime_type,width,height,sort_order,is_cover,variants")
@@ -73,33 +72,32 @@ test.describe("Fotografías privadas del borrador", () => {
       { name: "lateral.png", mimeType: "image/png", buffer: image },
       { name: "interior.png", mimeType: "image/png", buffer: image },
     ]);
+    await expect(tagger).toBeVisible({ timeout: 30_000 });
+    await page.getByRole("button", { name: "Terminar después" }).click();
     await expect(photos).toHaveCount(3);
-    await expect(page.getByText("3 / 6 mínimo")).toBeVisible();
-    await expect(tagger).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(tagger).toHaveCount(0);
+    await expect(page.getByRole("main").getByText("3 fotos")).toBeVisible();
 
-    // Tocar una foto abre el etiquetador: portada, mover y quitar.
+    // Tocar una foto abre su hoja: toma, portada, mover y quitar.
+    const hoja = page.getByRole("dialog");
     await page.getByRole("button", { name: /^Foto 2, sin toma/ }).click();
-    await tagger.getByRole("button", { name: "Usar como portada" }).click();
-    await expect(page.getByText("Fotos guardadas.")).toBeVisible();
-    await expect(tagger.getByRole("button", { name: "Es la portada" })).toBeVisible();
-    await tagger.getByRole("button", { name: "Mover antes" }).click();
-    await expect(tagger.getByText("Foto 1 de 3")).toBeVisible();
+    await hoja.getByRole("button", { name: "Usar como portada" }).click();
+    await expect(hoja).toHaveCount(0);
+    await page.getByRole("button", { name: /^Foto 2, sin toma, portada/ }).click();
+    await expect(hoja.getByRole("button", { name: "Es la portada" })).toBeVisible();
+    await hoja.getByRole("button", { name: "Mover antes" }).click();
+    await expect(hoja.getByRole("button", { name: "Mover antes" })).toBeDisabled();
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("button", { name: /^Foto 1, portada, sin toma/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Foto 1, sin toma, portada/ })).toBeVisible();
 
-    await expect.poll(async () => (await admin.from("listing_media").select("is_cover").eq("listing_id", listingId).order("sort_order")).data?.[0]?.is_cover).toBe(true);
+    // Orden y portada se guardan juntos: la base termina con la portada primero y una sola portada.
+    await expect.poll(async () => (await admin.from("listing_media").select("sort_order,is_cover").eq("listing_id", listingId).order("sort_order")).data
+      ?.map((item) => `${item.sort_order}:${item.is_cover}`).join(","), { timeout: 30_000 }).toBe("0:true,1:false,2:false");
     let managed = await admin.from("listing_media").select("id,sort_order,is_cover").eq("listing_id", listingId).order("sort_order");
-    expect(managed.data?.map((item) => item.sort_order)).toEqual([0, 1, 2]);
-    expect(managed.data?.filter((item) => item.is_cover)).toHaveLength(1);
-    expect(managed.data?.[0].is_cover).toBe(true);
 
     await page.getByRole("button", { name: /^Foto 3,/ }).click();
-    await tagger.getByRole("button", { name: "Quitar foto" }).click();
-    await tagger.getByRole("button", { name: "Sí, quitar foto" }).click();
-    await page.keyboard.press("Escape");
-    await expect(page.getByText("Foto quitada.")).toBeVisible();
+    await hoja.getByRole("button", { name: "Quitar foto" }).click();
+    await hoja.getByRole("button", { name: "Sí, quitar esta foto" }).click();
+    await expect(hoja).toHaveCount(0);
     await expect(photos).toHaveCount(2);
     await expect.poll(async () => (await admin.from("listing_media").select("id").eq("listing_id", listingId)).data?.length).toBe(2);
     managed = await admin.from("listing_media").select("id,sort_order,is_cover").eq("listing_id", listingId).order("sort_order");
@@ -107,8 +105,7 @@ test.describe("Fotografías privadas del borrador", () => {
     expect(managed.data?.filter((item) => item.is_cover)).toHaveLength(1);
     await expect.poll(async () => (await admin.storage.from("listing-media").list(listingId, { limit: 100 })).data?.length).toBe(8);
 
-    await page.getByRole("button", { name: "Más opciones" }).click();
-    await page.getByRole("menuitem", { name: "Vista previa" }).click();
+    await page.goto(`/cuenta/anuncios/${listingId}/vista-previa`);
     await expect(page.getByText("Vista previa privada. Este anuncio todavía no está publicado.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Abrir fotografía principal" })
       .getByRole("img", { name: "Fotografía principal del vehículo" })).toBeVisible();
@@ -116,7 +113,7 @@ test.describe("Fotografías privadas del borrador", () => {
     // Un archivo que no es imagen no se sube ni deja reservas.
     await page.goto(editor);
     await gallery.setInputFiles({ name: "contenido-falso.png", mimeType: "image/png", buffer: Buffer.from("no-es-una-imagen") });
-    await expect(page.getByRole("button", { name: /^contenido-falso\.png: .*Toca para reintentar$/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Reintentar" })).toBeVisible({ timeout: 30_000 });
     await expect(photos).toHaveCount(2);
     expect((await admin.from("listing_media").select("id").eq("listing_id", listingId)).data).toHaveLength(2);
     await expect.poll(async () => (await admin.from("listing_photo_uploads").select("id").eq("listing_id", listingId)).data?.length).toBe(0);
@@ -139,8 +136,8 @@ test.describe("Fotografías privadas del borrador", () => {
     expect(storedAfterCleanup.data?.some((item) => `${listingId}/${item.name}` === expiredPath)).toBe(false);
 
     // Eliminar el borrador borra fotos, reservas y objetos.
-    await page.getByRole("button", { name: "Más opciones" }).click();
-    await page.getByRole("menuitem", { name: "Eliminar borrador" }).click();
+    await page.goto(`/cuenta/anuncios/${listingId}/editar?paso=7`);
+    await page.getByRole("button", { name: "Eliminar borrador" }).click();
     const dialog = page.getByRole("dialog", { name: "Eliminar borrador" });
     await dialog.getByLabel("Escribe ELIMINAR para confirmar.").fill("ELIMINAR");
     await dialog.getByRole("button", { name: "Eliminar borrador" }).click();
