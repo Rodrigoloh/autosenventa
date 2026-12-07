@@ -246,7 +246,8 @@ export function leer(texto: string): LecturaAnuncio {
   if (modelo) set('modelo', modelo, modeloI, modeloLen);
 
   // versión: palabras clave en las primeras dos líneas, después del modelo si se puede
-  const cab = (N.split('\n').find(l => l.trim()) || '').slice(0, 120);
+  // Versión: solo en la primera frase (hasta coma, punto y coma o punto que no sea decimal).
+  const cab = (N.split('\n').find(l => l.trim()) || '').split(/[,;]|\.(?!\d)/)[0].slice(0, 120);
   const desde = modeloI >= 0 && modeloI < cab.length ? modeloI + modeloLen : 0;
   const vs: [number, string][] = [];
   const usados: [number, number][] = [];
@@ -391,8 +392,27 @@ export function leer(texto: string): LecturaAnuncio {
   }).filter(l => normalizar(l).replace(/[^a-z]/g, '').length >= 8).map(l => l.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').replace(/([!¡?¿.])\1+/g, '$1').replace(/\s{2,}/g, ' ').trim()).filter(Boolean);
   const h = lineas.join('\n');
   const mayus = (h.match(/[A-ZÁÉÍÓÚÑ]/g) || []).length / Math.max(1, (h.match(/[A-Za-zÁÉÍÓÚÑáéíóúñ]/g) || []).length);
-  out.historia = h ? (mayus > 0.6 ? h.toLowerCase().replace(/(^|[.!?]\s+|\n)([a-záéíóúñ])/g, (_x: string, a: string, b: string) => a + b.toUpperCase()) : h) : null;
+  out.historia = h ? (mayus > 0.6 ? capitalizar(h) : h) : null;
 
   return out;
 }
 
+
+/** Historia escrita en mayúsculas: oraciones con mayúscula inicial y nombres propios (marcas, modelos, siglas) bien escritos. */
+function capitalizar(t: string): string {
+  let r = t.toLowerCase().replace(/(^|[.!?]\s+|\n)([a-záéíóúñ])/g, (_x: string, a: string, b: string) => a + b.toUpperCase());
+  const nombres = new Map<string, string>();
+  for (const [m, d] of Object.entries(MARCAS)) {
+    for (const a of d.a) nombres.set(a, a.length <= 3 ? a.toUpperCase() : m);
+    for (const [mo, al] of Object.entries(d.m)) for (const a of al) nombres.set(a.replace(/\*$/, ''), /\d/.test(a) || a.length <= 3 ? a.replace(/\*$/, '').toUpperCase() : mo);
+  }
+  for (const v of VERSIONES) if (v.length <= 4) nombres.set(v, v.toUpperCase());
+  ['km', 'mxn', 'cdmx', 'nl', 'a/c', 'abs', 'gps', 'led', 'usb'].forEach(x => nombres.set(x, x === 'km' ? 'km' : x.toUpperCase()));
+  for (const [a, nom] of [...nombres].sort((x, y) => y[0].length - x[0].length)) r = r.replace(rx(`(?<![\\p{L}\\d])${esc(a)}(?![\\p{L}\\d])`, 'giu'), nom);
+  return r;
+}
+
+/** Marcas que conoce el lector, en orden alfabético (desplegable de Marca). */
+export const marcas = (): string[] => Object.keys(MARCAS).sort();
+/** Modelos que conoce el lector para una marca. */
+export const modelos = (marca: string): string[] => Object.keys((MARCAS[marca] || { m: {} }).m);

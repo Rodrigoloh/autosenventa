@@ -225,7 +225,7 @@
     if (modelo) set('modelo', modelo, modeloI, modeloLen);
 
     // versión: palabras clave en las primeras dos líneas, después del modelo si se puede
-    const cab = (N.split('\n').find(l => l.trim()) || '').slice(0, 120);
+    const cab = (N.split('\n').find(l => l.trim()) || '').split(/[,;]|\.(?!\d)/)[0].slice(0, 120);
     const desde = modeloI >= 0 && modeloI < cab.length ? modeloI + modeloLen : 0;
     const vs = [];
     const usados = [];
@@ -371,11 +371,20 @@
     }).filter(l => normalizar(l).replace(/[^a-z]/g, '').length >= 8).map(l => l.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').replace(/([!¡?¿.])\1+/g, '$1').replace(/\s{2,}/g, ' ').trim()).filter(Boolean);
     const h = lineas.join('\n');
     const mayus = (h.match(/[A-ZÁÉÍÓÚÑ]/g) || []).length / Math.max(1, (h.match(/[A-Za-zÁÉÍÓÚÑáéíóúñ]/g) || []).length);
-    out.historia = h ? (mayus > 0.6 ? h.toLowerCase().replace(/(^|[.!?]\s+|\n)([a-záéíóúñ])/g, (x, a, b) => a + b.toUpperCase()) : h) : null;
+    const capitalizar = t => {
+      let r = t.toLowerCase().replace(/(^|[.!?]\s+|\n)([a-záéíóúñ])/g, (x, a, b) => a + b.toUpperCase());
+      const nombres = new Map();
+      for (const [m, d] of Object.entries(MARCAS)) { for (const a of d.a) nombres.set(a, a.length <= 3 ? a.toUpperCase() : m); for (const [mo, al] of Object.entries(d.m)) for (const a of al) nombres.set(a.replace(/\*$/, ''), /\d/.test(a) || a.length <= 3 ? a.replace(/\*$/, '').toUpperCase() : mo); }
+      for (const v of VERSIONES) if (v.length <= 4) nombres.set(v, v.toUpperCase());
+      ['km', 'mxn', 'cdmx', 'nl', 'a/c', 'abs', 'gps', 'led', 'usb'].forEach(x => nombres.set(x, x === 'km' ? 'km' : x.toUpperCase()));
+      for (const [a, nom] of [...nombres].sort((x, y) => y[0].length - x[0].length)) r = r.replace(rx(`(?<![\\p{L}\\d])${esc(a)}(?![\\p{L}\\d])`, 'giu'), nom);
+      return r;
+    };
+    out.historia = h ? (mayus > 0.6 ? capitalizar(h) : h) : null;
 
     return out;
   }
 
-  const api = { leer, normalizar, version: '1' };
+  const api = { leer, normalizar, version: '1', marcas: () => Object.keys(MARCAS).sort(), modelos: m => Object.keys((MARCAS[m] || { m: {} }).m) };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DRVNLector = api;
 })(typeof self !== 'undefined' ? self : this);
