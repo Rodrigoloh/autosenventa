@@ -129,3 +129,32 @@ export async function controlListingPublicationAction(
   const destinationView = operation === "pause" ? "paused" : operation === "return_to_review" ? "mine" : returnView;
   redirect(`/staff/anuncios/${listingId}?result=${resultCode}&from=${destinationView}`);
 }
+
+export type SelfApprovalState = { status: "idle" | "error"; message?: string };
+
+/**
+ * «Publicar (autoaprobación)» del superadmin en su propio anuncio (BR-32): el flujo vigente, sin atajos.
+ * Toma la revisión si sigue enviada y aprueba; la base deja «autoaprobado por superadmin» en el historial.
+ */
+export async function selfApproveListingAction(listingId: string): Promise<SelfApprovalState> {
+  const viewer = await requireRole(["superadmin"]);
+  if (!z.uuid().safeParse(listingId).success) return { status: "error", message: "El anuncio no es válido." };
+  const supabase = await createClient();
+  const { data: listing } = await supabase.from("listings").select("owner_id,status,reviewer_id").eq("id", listingId).maybeSingle();
+  if (!listing || listing.owner_id !== viewer.id) return { status: "error", message: "Solo puedes autoaprobar tus propios anuncios." };
+  if (listing.status === "submitted") {
+    const claim = await supabase.rpc("claim_listing_for_review", { target_listing_id: listingId }).single();
+    const claimed = claim.data as { success: boolean; conflict_code: string | null } | null;
+    if (claim.error || !claimed?.success) return { status: "error", message: "No pudimos tomar la revisión. Recarga la página." };
+  } else if (listing.status !== "in_review" || listing.reviewer_id !== viewer.id) {
+    return { status: "error", message: "El anuncio ya no está esperando revisión." };
+  }
+  const decision = await supabase.rpc("decide_listing_review", { target_listing_id: listingId, target_decision: "approved", target_message: null }).single();
+  const limit = sellerListingError(decision.error?.message);
+  if (limit) return { status: "error", message: limit.message };
+  const decided = decision.data as { success: boolean; conflict_code: string | null } | null;
+  if (decision.error || !decided?.success) return { status: "error", message: "No pudimos publicarlo. Recarga la página e intenta de nuevo." };
+  revalidateStaffQueues(); revalidatePath(`/staff/anuncios/${listingId}`);
+  revalidatePath("/cuenta/anuncios"); revalidatePath(`/autos/${listingId}`);
+  redirect(`/staff/anuncios/${listingId}?result=published`);
+}

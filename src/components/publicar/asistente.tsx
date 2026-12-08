@@ -218,8 +218,6 @@ export function AsistentePublicar({ data, tarjetaInicial }: { data: WizardData; 
     writePublishExtras(listingId, {
       calidad: avisos.length ? { ...(extras.calidad ?? {}), [mediaId]: avisos } : extras.calidad,
       captura: shot ? { tomasPorCamara: (extras.captura?.tomasPorCamara ?? 0) + 1, tomasAMano: extras.captura?.tomasAMano ?? 0 } : extras.captura,
-      // TODO(BR-32): la toma exacta viaja con la foto cuando el servidor la acepte.
-      ...(shot && extras.tomaPendiente ? { tomasBr32: { ...(extras.tomasBr32 ?? {}), [mediaId]: extras.tomaPendiente }, tomaPendiente: undefined } : {}),
     });
     if (!esToma(shot)) setLoteSinToma((list) => [...list, mediaId]);
     router.refresh();

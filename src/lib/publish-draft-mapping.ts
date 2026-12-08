@@ -2,7 +2,6 @@ import {
   emptyPublishDraft, PART_CATEGORIES, PART_LABEL, toKm,
   type PartCard, type PartCategory, type PublishDraft, type ServiceCard,
 } from "@/lib/br28-draft";
-import { originalidadServidor } from "@/lib/captura/contrato-br32";
 
 /**
  * Traducción entre las tablas de BR-28 y el borrador del asistente (docs/BR28_CONTRATO_CC.md).
@@ -23,6 +22,8 @@ export type RichRows = {
   flaws: Row[];
   services: Row[];
   videos: Row[];
+  /** `listing_detail_photos` (BR-32): flaw_id o modification_id → media_id, en orden. */
+  detailPhotos?: Row[];
 };
 
 export const NO_ISSUES_TEXT = "Ninguno";
@@ -50,17 +51,20 @@ export function draftFromRows(listing: ListingRow, rich: RichRows): PublishDraft
   const draft = emptyPublishDraft();
   const o = rich.ownership ?? {};
   const d = rich.documentation ?? {};
+  const fotos = (columna: "flaw_id" | "modification_id", id: unknown) => (rich.detailPhotos ?? []).filter((row) => row[columna] === id).map((row) => text(row.media_id));
   const flaws: PartCard[] = rich.flaws.map((row) => ({
     id: text(row.id) || newId(),
     category: isPart(row.category) ? row.category : PART_BY_LABEL.get(text(row.title).toLowerCase()) ?? FROM_FLAW[text(row.category)] ?? "other",
     description: text(row.description),
-    photoId: text(row.photo_id) || null,
+    photoIds: fotos("flaw_id", row.id),
+    photoId: fotos("flaw_id", row.id)[0] ?? (text(row.photo_id) || null),
   }));
   const mods: PartCard[] = rich.modifications.map((row) => ({
     id: text(row.id) || newId(),
     category: isPart(row.category) ? row.category : "other",
     description: [PART_BY_LABEL.has(text(row.name).toLowerCase()) ? "" : text(row.name), text(row.description)].filter(Boolean).join(". "),
-    photoId: null,
+    photoIds: fotos("modification_id", row.id),
+    photoId: fotos("modification_id", row.id)[0] ?? null,
   }));
   const hasIssues = flag(listing.has_known_issues);
   const hasMods = flag(listing.has_modifications);
@@ -95,6 +99,7 @@ export function draftFromRows(listing: ListingRow, rich: RichRows): PublishDraft
     story: text(listing.owner_description),
     ownershipHistory: text(listing.ownership_history),
     saleReason: text(listing.sale_reason),
+    usage: text(listing.usage_history),
     maintenanceNotes: text(listing.maintenance_history),
     ownedSince: year ? `${year}-${String(month ?? 1).padStart(2, "0")}` : "",
     knownOwners: text(o.known_owner_count) || "unknown",
@@ -169,16 +174,19 @@ export function richPayload(listingId: string, draft: PublishDraft, keep: { docu
   const vin = draft.vin.replace(/[^a-z0-9]/gi, "").toUpperCase();
   const previousDocs = keep.documentation ?? {};
   const keys = draft.keys === "3+" ? 3 : num(draft.keys);
+  // Fotos de un detalle (0–4, BR-32): solo IDs de la galería de este anuncio; `photo_ids` reemplaza la lista.
+  const photoIds = (card: PartCard) => [...new Set(card.photoIds?.length ? card.photoIds : card.photoId ? [card.photoId] : [])].filter((id) => keep.photoIds.has(id)).slice(0, 4);
   return {
     has_known_issues: draft.hasIssues,
     has_modifications: draft.hasMods,
+    usage_history: draft.usage.trim() || null,
     listing_ownership_details: [{
       listing_id: listingId,
       owned_since_month: month || null,
       owned_since_year: year || null,
       known_owner_count: draft.knownOwners || "unknown",
       ownership_notes: null,
-      originality_status: originalidadServidor(draft.originality || "unknown"),
+      originality_status: draft.originality || "unknown",
       vin: /^[A-HJ-NPR-Z0-9]{17}$/.test(vin) ? vin : null,
     }],
     listing_documentation: [{
@@ -197,11 +205,12 @@ export function richPayload(listingId: string, draft: PublishDraft, keep: { docu
     listing_equipment: draft.equipment.map((name, sort_order) => ({ listing_id: listingId, name: name.trim(), sort_order })),
     listing_included_items: keep.includedItems.map((row, sort_order) => ({ listing_id: listingId, name: text(row.name), description: text(row.description) || null, sort_order })),
     listing_modifications: (draft.hasMods ? draft.mods : []).filter((card) => card.description.trim()).map((card, sort_order) => ({
-      listing_id: listingId, category: card.category, name: PART_LABEL[card.category], description: card.description.trim(), sort_order,
+      id: isUuid(card.id) ? card.id : undefined, listing_id: listingId, category: card.category, name: PART_LABEL[card.category], description: card.description.trim(), sort_order,
+      photo_ids: photoIds(card),
     })),
     listing_flaws: (draft.hasIssues ? draft.flaws : []).filter((card) => card.description.trim()).map((card, sort_order) => ({
-      listing_id: listingId, category: card.category, title: PART_LABEL[card.category], description: card.description.trim(),
-      photo_id: card.photoId && keep.photoIds.has(card.photoId) ? card.photoId : null, sort_order,
+      id: isUuid(card.id) ? card.id : undefined, listing_id: listingId, category: card.category, title: PART_LABEL[card.category], description: card.description.trim(),
+      photo_ids: photoIds(card), sort_order,
     })),
     // El UUID se conserva entre guardados para no perder el comprobante adjunto. Las filas omitidas se retiran.
     listing_service_records: draft.services.filter((service) => service.description.trim()).map((service, sort_order) => ({

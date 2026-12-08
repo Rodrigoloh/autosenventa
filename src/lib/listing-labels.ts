@@ -15,6 +15,7 @@ export const ORIGINALITY_LABELS: Record<string, string> = {
   unknown: "Sin especificar",
   original: "Original",
   mostly_original: "Mayormente original",
+  restomod: "Restomod",
   modified: "Modificado",
   heavily_modified: "Muy modificado",
 };

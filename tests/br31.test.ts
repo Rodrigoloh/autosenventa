@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {draftCompleteness,emptyPublishDraft} from '../src/lib/br28-draft';
 import {listingDraftFromFormData} from '../src/lib/listing-validation';
-test('BR31 extra views award exactly two points while the default weights sum to 100',()=>{
+test('BR32 recommended views award exactly two points while the default weights sum to 100',()=>{
  const draft=emptyPublishDraft();
- const one=draftCompleteness(draft,{photoCount:6,shots:['trasera34']});
- const both=draftCompleteness(draft,{photoCount:6,shots:['trasera34','cajuela']});
+ const key=['frente34','trasera34','lateral_izq','asientos_del','tablero','motor'];
+ const one=draftCompleteness(draft,{photoCount:9,shots:[...key,'frente','cajuela','rines']});
+ const both=draftCompleteness(draft,{photoCount:10,shots:[...key,'frente','cajuela','rines','abajo']});
  assert.equal(both.score-one.score,2);
  assert.equal(both.breakdown.reduce((n,x)=>n+x.points,0),100);
- assert.equal(both.breakdown.find(x=>x.key==='photos')?.earned,0);
+ assert.equal(both.breakdown.find(x=>x.key==='photos')?.earned,8);
 });
 test('BR31 enum inputs reject invalid values and omitted fields remain omitted',()=>{
  const form=new FormData();

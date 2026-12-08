@@ -1,17 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { selfApproveListingAction } from "@/app/staff/anuncios/actions";
 import { Modal } from "@/components/ui/dialog";
 import { focusRing } from "@/components/ui/styles";
 import { cn } from "@/lib/utils";
 
 /**
- * «Publicar (autoaprobación)»: solo para el superadmin en su propio anuncio (BR-32). Pide confirmación.
- * TODO(BR-32): llamar al RPC de autoaprobación cuando Codex lo entregue; hoy la página no lo muestra
- * (`SUPERADMIN_AUTOAPROBACION` está apagado) y, si se mostrara, solo avisa que falta.
+ * «Publicar (autoaprobación)»: solo para el superadmin en su propio anuncio (BR-32). Pide confirmación y usa
+ * claim + decide; el historial queda con «autoaprobado por superadmin».
  */
-export function Autoaprobacion() {
+export function Autoaprobacion({ listingId }: { listingId: string }) {
   const [open, setOpen] = useState(false);
+  const [pending, start] = useTransition();
   const [aviso, setAviso] = useState<string | null>(null);
   return (
     <>
@@ -23,7 +24,7 @@ export function Autoaprobacion() {
         footer={(
           <>
             <button type="button" onClick={() => setOpen(false)} className={cn("min-h-11 rounded-full px-5 text-sm font-semibold text-hueso", focusRing)}>Cancelar</button>
-            <button type="button" onClick={() => setAviso("La autoaprobación llega con BR-32. Todavía no se puede publicar así.")} className={cn("min-h-11 rounded-full bg-hueso px-5 text-sm font-bold text-noche", focusRing)}>Sí, publicar</button>
+            <button type="button" disabled={pending} onClick={() => start(async () => { const result = await selfApproveListingAction(listingId); if (result?.message) setAviso(result.message); })} className={cn("min-h-11 rounded-full bg-hueso px-5 text-sm font-bold text-noche disabled:opacity-50", focusRing)}>{pending ? "Publicando…" : "Sí, publicar"}</button>
           </>
         )}>
         {aviso ? <p role="alert" className="text-nota text-peligro">{aviso}</p> : <p className="text-nota text-arena">Staff y admin no ven esta opción.</p>}

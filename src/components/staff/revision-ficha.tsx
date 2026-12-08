@@ -46,8 +46,10 @@ export function Chips({ items }: { items: string[] }) {
 
 type Parte = { id: string; description?: string | null; category?: string | null; name?: string | null; title?: string | null; photo_id?: string | null };
 
-/** Defectos o modificaciones: descripción y tipo, con sus fotos. */
-export function Partes({ items, tipo, photos }: { items: Parte[]; tipo: "flaw" | "modification"; photos: PrivateListingPhoto[] }) {
+type FotoDetalle = { flaw_id: string | null; modification_id: string | null; media_id: string };
+
+/** Defectos o modificaciones: descripción y tipo, con sus fotos (hasta 4, `listing_detail_photos`). */
+export function Partes({ items, tipo, photos, detailPhotos = [] }: { items: Parte[]; tipo: "flaw" | "modification"; photos: PrivateListingPhoto[]; detailPhotos?: FotoDetalle[] }) {
   if (!items.length) return <p className="mt-2 text-nota text-arena">Sin datos.</p>;
   return (
     <ul className="mt-3 grid gap-2">
@@ -56,10 +58,11 @@ export function Partes({ items, tipo, photos }: { items: Parte[]; tipo: "flaw" |
         const categoria = traducida === item.category && item.category in PART_LABEL ? PART_LABEL[item.category as PartCategory] : traducida;
         const nombre = item.name ?? item.title;
         const texto = [nombre && nombre !== categoria && nombre !== "Otro" && !Object.values(PART_LABEL).includes(nombre) ? nombre : "", item.description ?? ""].filter(Boolean).join(". ");
-        const foto = item.photo_id ? photos.find((photo) => photo.id === item.photo_id)?.signedUrl : null;
+        const ids = detailPhotos.filter((row) => (tipo === "flaw" ? row.flaw_id : row.modification_id) === item.id).map((row) => row.media_id);
+        const fotos = (ids.length ? ids : item.photo_id ? [item.photo_id] : []).map((id) => photos.find((photo) => photo.id === id)?.signedUrl).filter((url): url is string => Boolean(url));
         return (
-          <li key={item.id} className="flex gap-3 rounded-[0.75rem] border border-linea bg-tarjeta p-3.5">
-            {foto ? <a href={foto} target="_blank" rel="noopener noreferrer" className="shrink-0"><img src={foto} alt={`Foto: ${texto || categoria}`} className="size-16 rounded-md object-cover" /></a> : null}
+          <li key={item.id} className="flex flex-wrap gap-3 rounded-[0.75rem] border border-linea bg-tarjeta p-3.5">
+            {fotos.length ? <div className="flex shrink-0 gap-1.5">{fotos.map((foto, n) => <a key={foto} href={foto} target="_blank" rel="noopener noreferrer"><img src={foto} alt={`Foto ${n + 1}: ${texto || categoria}`} className="size-16 rounded-md object-cover" /></a>)}</div> : null}
             <div className="min-w-0">
               <p className="text-cuerpo text-hueso">{texto || "Sin descripción"}</p>
               {categoria !== "Sin especificar" ? <p className="etiqueta mt-1 text-meta text-arena">{categoria}</p> : null}

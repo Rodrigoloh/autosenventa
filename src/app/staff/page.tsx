@@ -14,7 +14,7 @@ const time = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", 
 
 export default async function StaffPage() {
   const viewer = await requireRole(["staff", "admin"]);
-  const admin = viewer.role === "admin";
+  const admin = ["admin", "superadmin"].includes(viewer.role);
   const result = await getStaffDashboard();
   if (!result.ok) return <StaffHeading eyebrow="Panel" title="Inicio">No pudimos cargar el panel. Intenta de nuevo en unos minutos.</StaffHeading>;
   const { figures, attention, activity } = overviewFromDashboard(result.data, admin);

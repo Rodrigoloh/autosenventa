@@ -25,13 +25,13 @@ type ReviewListing = {
   city: string | null; state_region: string | null; exterior_color: string | null; interior_color: string | null;
   body_style: string | null; transmission: string | null; drivetrain: string | null; fuel_type: string | null; engine: string | null;
   owner_description: string | null; ownership_history: string | null; maintenance_history: string | null;
-  modifications: string | null; known_issues: string | null; sale_reason: string | null;
+  modifications: string | null; known_issues: string | null; sale_reason: string | null; usage_history: string | null;
   brands: { name: string } | null; models: { name: string } | null;
   owner_id: string; owner: { display_name: string | null; username: string | null } | null; reviewer: { display_name: string | null; username: string | null } | null;
 };
 
 type HistoryItem = {
-  id: number; from_status: string; to_status: string; created_at: string;
+  id: number; from_status: string; to_status: string; review_note: string | null; created_at: string;
   actor: { display_name: string | null } | null;
 };
 
@@ -50,21 +50,22 @@ export default async function ReviewListingPage({ params, searchParams }: { para
   if (!z.uuid().safeParse(id).success) notFound();
   const supabase = await createClient();
   const { data } = await supabase.from("listings").select(
-    "id,owner_id,title,status,submitted_at,reviewer_id,review_started_at,variant,year,price_mxn,mileage_km,city,state_region,exterior_color,interior_color,body_style,transmission,drivetrain,fuel_type,engine,owner_description,ownership_history,maintenance_history,modifications,known_issues,sale_reason,brands(name),models(name),owner:profiles!listings_owner_id_fkey(display_name,username),reviewer:profiles!listings_reviewer_id_fkey(display_name,username)",
+    "id,owner_id,title,status,submitted_at,reviewer_id,review_started_at,variant,year,price_mxn,mileage_km,city,state_region,exterior_color,interior_color,body_style,transmission,drivetrain,fuel_type,engine,owner_description,ownership_history,maintenance_history,modifications,known_issues,sale_reason,usage_history,brands(name),models(name),owner:profiles!listings_owner_id_fkey(display_name,username),reviewer:profiles!listings_reviewer_id_fkey(display_name,username)",
   ).eq("id", id).maybeSingle();
   if (!data || !visibleStatuses.includes(data.status)) notFound();
   const listing = data as unknown as ReviewListing;
 
-  const [photos, submission, history, decisions, publicationEvents, richOwnership, richDocumentation, richEquipment, richMods, richFlaws, richService, richVideos, richIncluded] = await Promise.all([
+  const [photos, submission, history, decisions, publicationEvents, richOwnership, richDocumentation, richEquipment, richMods, richFlaws, richService, richVideos, richIncluded, detailPhotos] = await Promise.all([
     getStaffListingPhotos(id),
     supabase.from("listing_submissions").select("attest_owner_authorized,attest_information_truthful,attest_modifications_and_issues_disclosed,attest_legal_documentation,attestation_version,created_at").eq("listing_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
-    supabase.from("listing_status_history").select("id,from_status,to_status,created_at,actor:profiles!listing_status_history_actor_id_fkey(display_name)").eq("listing_id", id).order("created_at", { ascending: true }),
+    supabase.from("listing_status_history").select("id,from_status,to_status,review_note,created_at,actor:profiles!listing_status_history_actor_id_fkey(display_name)").eq("listing_id", id).order("created_at", { ascending: true }),
     supabase.from("listing_review_decisions").select("id,decision,message,created_at,reviewer:profiles!listing_review_decisions_reviewer_id_fkey(display_name,username)").eq("listing_id", id).order("created_at", { ascending: true }),
     supabase.from("listing_post_publication_events").select("id,action,reason,created_at,actor:profiles!listing_post_publication_events_actor_id_fkey(display_name,username)").eq("listing_id", id).order("created_at", { ascending: true }),
     supabase.from("listing_ownership_details").select("*").eq("listing_id",id).maybeSingle(),
     supabase.from("listing_documentation").select("*").eq("listing_id",id).maybeSingle(),
     supabase.from("listing_equipment").select("*").eq("listing_id",id),supabase.from("listing_modifications").select("*").eq("listing_id",id),supabase.from("listing_flaws").select("*").eq("listing_id",id),supabase.from("listing_service_records").select("*").eq("listing_id",id),supabase.from("listing_videos").select("*").eq("listing_id",id),
     supabase.from("listing_included_items").select("*").eq("listing_id",id).order("sort_order"),
+    supabase.from("listing_detail_photos").select("flaw_id,modification_id,media_id").eq("listing_id",id).order("sort_order"),
   ]);
   const { data: receipts } = await supabase.from('listing_service_receipts').select('service_id').eq('listing_id', id);
   const attestation = submission.data;
@@ -76,11 +77,11 @@ export default async function ReviewListingPage({ params, searchParams }: { para
         ? <p role="alert" className="text-nota font-medium text-arena">Otro miembro de staff tomó esta revisión. Asignada a {listing.reviewer?.username ? `@${listing.reviewer.username}` : listing.reviewer?.display_name || "otro miembro de staff"}.</p>
         : <p className="text-nota font-medium">Esta revisión ya terminó con estado {LISTING_STATUS_LABELS[listing.status]}.</p>;
 
-  const decide = listing.status === "in_review" && (listing.reviewer_id === viewer.id || viewer.role === "admin");
+  const decide = listing.status === "in_review" && (listing.reviewer_id === viewer.id || ["admin", "superadmin"].includes(viewer.role));
   const barra = listing.status === "submitted"
     ? <button type="submit" form={CLAIM_FORM_ID} className="min-h-11 rounded-full bg-hueso px-5 text-sm font-bold text-noche hover:bg-hueso/90">Tomar revisión</button>
     : decide ? <><DecisionButtons form={DECISION_FORM_ID} /><a href="#decision" className="text-nota text-arena underline underline-offset-4">Escribir mensaje</a></> : null;
-  const autoaprobar = puedeAutoaprobar(viewer, listing.owner_id) && ["submitted", "in_review", "changes_requested"].includes(listing.status);
+  const autoaprobar = puedeAutoaprobar(viewer, listing.owner_id) && (listing.status === "submitted" || (listing.status === "in_review" && listing.reviewer_id === viewer.id));
 
   return (
     <article className="text-hueso">
@@ -96,10 +97,10 @@ export default async function ReviewListingPage({ params, searchParams }: { para
         <StatusLabel status={listing.status} />
         <h1 className="mt-3 titulo text-titulo-s md:text-titulo-m">{listing.title}</h1>
         <div className="mt-4 rounded-[0.75rem] bg-tarjeta p-4"><p className="etiqueta text-meta text-arena">Propietario</p><p className="mt-1 font-medium">{listing.owner?.username ? `@${listing.owner.username}` : "Usuario sin username"}</p>{listing.owner?.display_name ? <p>{listing.owner.display_name}</p> : null}<div className="mt-2 flex flex-wrap gap-3 text-nota"><Link href={`/staff/usuarios/${listing.owner_id}`} className="underline underline-offset-4">Ver usuario en staff</Link>{listing.owner?.username ? <Link href={`/u/${listing.owner.username}`} className="underline underline-offset-4">Ver perfil público</Link> : null}</div></div>
-        <div className="mt-6 flex flex-wrap items-center gap-3">{reviewControl}{autoaprobar ? <Autoaprobacion /> : null}</div>
+        <div className="mt-6 flex flex-wrap items-center gap-3">{reviewControl}{autoaprobar ? <Autoaprobacion listingId={id} /> : null}</div>
       </header>
       {listing.status === "published" || listing.status === "paused" ? <ListingPublicationControls listingId={id} status={listing.status} returnView={returnView} /> : null}
-      {listing.status === "in_review" && (listing.reviewer_id === viewer.id || viewer.role === "admin") ? <ReviewDecisionForm listingId={id} returnView={returnView} /> : null}
+      {listing.status === "in_review" && (listing.reviewer_id === viewer.id || ["admin", "superadmin"].includes(viewer.role)) ? <ReviewDecisionForm listingId={id} returnView={returnView} /> : null}
       {listing.status === "published" ? <Link href={`/autos/${id}`} className="mt-6 inline-flex min-h-12 items-center rounded-full bg-hueso px-5 text-nota font-medium text-noche">Ver publicación pública</Link> : null}
       <div className="mt-8"><ListingPhotoGallery photos={photos} /></div>
       <section className="mt-10 border-t border-linea pt-7">
@@ -114,7 +115,7 @@ export default async function ReviewListingPage({ params, searchParams }: { para
       <section className="mt-10 border-t border-linea pt-7">
         <h2 className="text-guia font-medium text-hueso">Historia</h2>
         <div className="mt-3"><Datos columnas={false} campos={[
-          ["Descripción", listing.owner_description], ["Cómo llegó a su dueño", listing.ownership_history], ["Motivo de venta", listing.sale_reason], ["Mantenimiento", listing.maintenance_history],
+          ["Descripción", listing.owner_description], ["Cómo llegó a su dueño", listing.ownership_history], ["Motivo de venta", listing.sale_reason], ["Para qué lo usa", listing.usage_history], ["Mantenimiento", listing.maintenance_history],
         ]} /></div>
       </section>
       <section className="mt-10 border-t border-linea pt-7">
@@ -128,8 +129,8 @@ export default async function ReviewListingPage({ params, searchParams }: { para
           ...camposDeFila(richDocumentation.data),
         ]} /></div>
         <Seccion titulo="Equipamiento"><Chips items={(richEquipment.data ?? []).sort((x, y) => x.sort_order - y.sort_order).map((item) => String(item.name))} /></Seccion>
-        <Seccion titulo="Modificaciones"><Partes items={richMods.data ?? []} tipo="modification" photos={photos} /></Seccion>
-        <Seccion titulo="Defectos"><Partes items={richFlaws.data ?? []} tipo="flaw" photos={photos} /></Seccion>
+        <Seccion titulo="Modificaciones"><Partes items={richMods.data ?? []} tipo="modification" photos={photos} detailPhotos={detailPhotos.data ?? []} /></Seccion>
+        <Seccion titulo="Defectos"><Partes items={richFlaws.data ?? []} tipo="flaw" photos={photos} detailPhotos={detailPhotos.data ?? []} /></Seccion>
         <Seccion titulo="Servicios">
           {(richService.data ?? []).length ? <ul className="mt-3 grid gap-2">{(richService.data ?? []).map((item) => (
             <li key={item.id} className="rounded-[0.75rem] border border-linea bg-tarjeta p-3.5">
@@ -161,7 +162,7 @@ export default async function ReviewListingPage({ params, searchParams }: { para
       </section>
       <section className="mt-10 border-t border-linea pt-7">
         <h2 className="text-guia font-medium">Historial de estados</h2>
-        <ol className="mt-4 space-y-3">{((history.data ?? []) as unknown as HistoryItem[]).map((item) => <li key={item.id} className="border-l-2 border-linea pl-4 text-nota"><strong>{LISTING_STATUS_LABELS[item.from_status as ListingStatus] ?? item.from_status} → {LISTING_STATUS_LABELS[item.to_status as ListingStatus] ?? item.to_status}</strong><br /><span className="text-arena">{item.actor?.display_name || "Usuario"} · {formatDate(item.created_at)}</span></li>)}</ol>
+        <ol className="mt-4 space-y-3">{((history.data ?? []) as unknown as HistoryItem[]).map((item) => <li key={item.id} className="border-l-2 border-linea pl-4 text-nota"><strong>{LISTING_STATUS_LABELS[item.from_status as ListingStatus] ?? item.from_status} → {LISTING_STATUS_LABELS[item.to_status as ListingStatus] ?? item.to_status}</strong><br /><span className="text-arena">{item.actor?.display_name || "Usuario"} · {formatDate(item.created_at)}</span>{item.review_note ? <><br /><span className="text-hueso">{item.review_note}</span></> : null}</li>)}</ol>
       </section>
       {barra ? (
         <div className="sticky bottom-0 z-30 -mx-5 mt-10 border-t border-linea bg-noche/95 px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:mx-0 md:rounded-t-[1rem] md:border-x">

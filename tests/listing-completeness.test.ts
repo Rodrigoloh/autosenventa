@@ -72,7 +72,7 @@ test("defectos con las diez claves, origen legal y entidad de emplacado", () => 
   const draft: PublishDraft = { ...minimal(), hasIssues: true, origin: "legalized_import", plates: "Jalisco",
     flaws: [{ id: "f", category: "brakes", description: "Rechinan al frenar", photoId: "foto-ajena" }] };
   const payload = richPayload("l", draft, { documentation: null, includedItems: [], photoIds: new Set(["foto-propia"]) });
-  assert.deepEqual(payload.listing_flaws, [{ listing_id: "l", category: "brakes", title: "Frenos", description: "Rechinan al frenar", photo_id: null, sort_order: 0 }]);
+  assert.deepEqual(payload.listing_flaws, [{ id: undefined, listing_id: "l", category: "brakes", title: "Frenos", description: "Rechinan al frenar", photo_ids: [], sort_order: 0 }]);
   assert.equal(payload.listing_documentation[0].legal_origin, "legalized_import");
   assert.equal(payload.listing_documentation[0].registration_region, "Jalisco");
   const back = draftFromRows({ id: "l", has_known_issues: true }, { ...EMPTY_RICH, flaws: payload.listing_flaws, documentation: payload.listing_documentation[0] });

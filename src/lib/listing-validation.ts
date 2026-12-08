@@ -42,7 +42,7 @@ export const listingDraftSchema = z.object({
   engine: optionalText(120),
   owner_description: optionalText(5000),
   ownership_history: optionalText(5000),
-  usage_history: optionalText(5000),
+  usage_history: optionalText(5000).optional(),
   maintenance_history: optionalText(5000),
   modifications: optionalText(5000),
   known_issues: optionalText(5000),

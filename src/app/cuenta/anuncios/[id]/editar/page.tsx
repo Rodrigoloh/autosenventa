@@ -49,7 +49,7 @@ export default async function EditListingPage({ params, searchParams }: { params
     );
   }
 
-  const [{ data: categories }, { data: brands }, { data: models }, photos, pendingUploads, ownership, documentation, equipment, modifications, flaws, services, videos, receipts, weights, decision] = await Promise.all([
+  const [{ data: categories }, { data: brands }, { data: models }, photos, pendingUploads, ownership, documentation, equipment, modifications, flaws, services, videos, receipts, detailPhotos, weights, decision] = await Promise.all([
     supabase.from("categories").select("id,name").eq("active", true).order("name"),
     supabase.from("brands").select("id,name").eq("active", true).order("name"),
     supabase.from("models").select("id,brand_id,name").eq("active", true).order("name"),
@@ -63,6 +63,7 @@ export default async function EditListingPage({ params, searchParams }: { params
     supabase.from("listing_service_records").select("*").eq("listing_id", id).order("sort_order"),
     supabase.from("listing_videos").select("*").eq("listing_id", id).order("sort_order"),
     supabase.from("listing_service_receipts").select("service_id").eq("listing_id", id),
+    supabase.from("listing_detail_photos").select("flaw_id,modification_id,media_id").eq("listing_id", id).order("sort_order"),
     // Pesos vigentes de BR-28: el asistente calcula con ellos el mismo puntaje que el servidor.
     getListingCompletenessWeights().catch(() => undefined),
     status === "changes_requested"
@@ -77,6 +78,7 @@ export default async function EditListingPage({ params, searchParams }: { params
     ownership: ownership.data, documentation: documentation.data, equipment: equipment.data ?? [], modifications: modifications.data ?? [],
     flaws: flaws.data ?? [], services: services.data ?? [], videos: videos.data ?? [],
     receipts: (receipts.data ?? []).map((row) => String(row.service_id)),
+    detailPhotos: detailPhotos.data ?? [],
   });
   const wizardPhotos: WizardPhoto[] = (photos ?? []).map((photo) => ({
     id: photo.id, url: photo.signedUrl, width: photo.width, height: photo.height, isCover: photo.isCover, deletionPending: photo.deletionPending, shot: photo.shot ?? null,

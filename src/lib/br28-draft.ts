@@ -53,7 +53,7 @@ export type ServiceCard = {
   /** Nombre del comprobante elegido. El archivo se sube con BR-09; hoy solo se conserva el nombre. */
   proofName: string | null;
 };
-/** `photoIds`: hasta 4 fotos (BR-32); la primera es `photoId`. TODO(BR-32): el resto vive en el navegador. */
+/** `photoIds`: hasta 4 fotos (BR-32, `listing_detail_photos`); `photoId` es la primera. */
 export type PartCard = { id: string; category: PartCategory; description: string; photoId: string | null; photoIds?: string[] };
 export type VideoLink = { id: string; type: string; url: string };
 
@@ -90,7 +90,7 @@ export type PublishDraft = {
   knownOwners: string;
   ownershipHistory: string;
   saleReason: string;
-  /** Para qué lo usas (BR-32). TODO(BR-32): hoy vive en el navegador. */
+  /** Para qué lo usas (BR-32, `listings.usage_history`). */
   usage: string;
 
   services: ServiceCard[];
@@ -264,6 +264,18 @@ const MINIMUM_POINTS: Record<string,number> = {
   "modificationsAnswer": 3
 };
 
+/**
+ * Tomas que cuentan para el puntaje de fotos (BR-32): las seis clave (cualquier lateral cumple «Lateral») y las
+ * categorías recomendadas distintas (el segundo lateral cuenta como una). El asistente muestra estos mismos conteos.
+ */
+export function conteoTomas(shots: readonly (string | null)[]) {
+  const set = new Set(shots);
+  const lateral = set.has("lateral_izq") || set.has("lateral_der");
+  const clave = ["frente34", "trasera34", "asientos_del", "tablero", "motor"].filter((k) => set.has(k)).length + (lateral ? 1 : 0);
+  const recomendadas = ["frente", "trasera", "asientos_tras", "cajuela", "rines", "llantas", "abajo"].filter((k) => set.has(k)).length + (set.has("lateral_izq") && set.has("lateral_der") ? 1 : 0);
+  return { clave, recomendadas };
+}
+
 export function draftCompleteness(draft: PublishDraft, context: EvaluationContext): ListingCompleteness {
   const today = context.today ?? new Date().toISOString().slice(0, 10);
   const valid = draft.services.filter((service) => filled(service.description) && filled(service.date) && service.date <= today);
@@ -280,9 +292,9 @@ export function draftCompleteness(draft: PublishDraft, context: EvaluationContex
     const rows = required.find(r => r.key === (key === "knownIssuesAnswer" ? "knownIssuesRows" : key === "modificationsAnswer" ? "modificationsRows" : ""));
     return [component(key, item.label, points, item.satisfied && (rows?.satisfied ?? true) ? points : 0, item.hint ?? rows?.hint ?? "Completa el campo.")];
   });
-  const shots = new Set(context.shots ?? []);
-  const keyPhotos = ["frente34","trasera34","asientos_del","tablero","motor"].every(k=>shots.has(k)) && (shots.has("lateral_izq") || shots.has("lateral_der"));
-  const recommendedPhotos = ["frente","trasera","asientos_tras","cajuela","rines","llantas","abajo"].filter(k=>shots.has(k)).length + (shots.has("lateral_izq") && shots.has("lateral_der") ? 1 : 0);
+  const { clave, recomendadas } = conteoTomas(context.shots ?? []);
+  const keyPhotos = clave === 6;
+  const recommendedPhotos = recomendadas;
   breakdown.push(
     component("datedServices", "Servicios con fecha", weights.datedServices, (distinct >= 2 ? weights.datedServices : distinct === 1 ? Math.floor(weights.datedServices * 2 / 3) : 0), "Agrega servicios con fecha y descripción."),
     component("serviceReceipts", "Comprobantes de servicio", weights.serviceReceipts, Math.floor(weights.serviceReceipts * (valid.some((service) => service.hasProof) ? 10 : 0) / 10), "Indica si tienes comprobante de algún servicio."),

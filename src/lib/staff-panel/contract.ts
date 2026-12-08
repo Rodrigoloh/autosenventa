@@ -11,4 +11,4 @@ export type AttentionItem = { id: string; kind: AttentionKind; title: string; si
 export type ActivityItem = { id: string; actor: string; action: string; target: string; at: string; href: string | null };
 export type StaffOverview = { figures: StaffFigure[]; attention: AttentionItem[]; activity: ActivityItem[] };
 
-export const ROLE_LABEL: Record<AppRole, string> = { user: "Usuario", staff: "Staff", admin: "Admin" };
+export const ROLE_LABEL: Record<AppRole, string> = { user: "Usuario", staff: "Staff", admin: "Admin", superadmin: "Superadmin" };
