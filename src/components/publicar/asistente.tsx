@@ -293,7 +293,9 @@ export function AsistentePublicar({ data, tarjetaInicial }: { data: WizardData; 
   };
 
   const def = tarjeta(actual);
-  const sigHabilitado = !(actual === "etiquetar" && !etiquetando);
+  // Mientras suben fotos no se avanza: al seguir se perdería el estado del lote y quedarían tomas sin etiquetar.
+  const subiendoFotos = actual === "fotos" && Boolean(uploads.progreso);
+  const sigHabilitado = !(actual === "etiquetar" && !etiquetando) && !subiendoFotos;
   const textoBoton = actual === "cuenta" && texto.trim().length > 15 ? "Leer y seguir" : actual === "revisar" && enviando ? "Enviando…" : def.boton;
 
   return (
@@ -344,10 +346,11 @@ export function AsistentePublicar({ data, tarjetaInicial }: { data: WizardData; 
 
       <div className="fixed inset-x-0 bottom-0 z-40 bg-linear-to-b from-noche/0 to-noche to-30% px-4.5 pt-5.5 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <div className="mx-auto max-w-[30.25rem] lg:max-w-[78rem] lg:px-8">
+        {subiendoFotos && uploads.progreso ? <p id="espera-fotos" className="mb-2 text-center text-nota text-arena lg:w-[37.5rem]">Espera a que terminen de subir ({uploads.progreso.actual} de {uploads.progreso.total}).</p> : null}
         <div className="flex items-center gap-2.5 lg:w-[37.5rem] lg:px-5.5">
           {def.saltar ? <button type="button" onClick={saltar} className={botonTexto}>{def.saltar}</button> : null}
           <button type="button" onClick={principal} disabled={!sigHabilitado || (actual === "revisar" && enviando)}
-            aria-describedby={actual === "revisar" && !evaluation.canSubmit ? "faltan-titulo" : undefined}
+            aria-describedby={subiendoFotos ? "espera-fotos" : actual === "revisar" && !evaluation.canSubmit ? "faltan-titulo" : undefined}
             className={cn(botonPrimario, "flex-1", actual === "revisar" && !evaluation.canSubmit && "opacity-60")}>
             {textoBoton}
           </button>

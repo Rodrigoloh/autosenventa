@@ -100,6 +100,8 @@ function useEntradas(ctx: Asistente) {
   return { pedir, inputs, restantes };
 }
 
+const ETAPA: Record<string, string> = { comprimiendo: "Preparando", "en-fila": "En fila", subiendo: "Subiendo", reintentando: "Reintentando", validando: "Revisando" };
+
 export function TarjetaFotos({ ctx }: { ctx: Asistente }) {
   const { visibles, uploads } = ctx;
   const guardar = useGaleria(ctx);
@@ -150,7 +152,12 @@ export function TarjetaFotos({ ctx }: { ctx: Asistente }) {
           <Camera className="size-6.5" strokeWidth={1.6} aria-hidden="true" />Tomar foto<small className="etiqueta text-meta opacity-60">con la cámara</small>
         </button>
       </div>
-      {uploads.progreso ? <p className="etiqueta mt-3 text-meta text-arena" role="status">Cargando {uploads.progreso.actual} de {uploads.progreso.total}</p> : null}
+      {uploads.progreso ? (
+        <div className="mt-4" role="status" aria-live="polite">
+          <p className="flex justify-between text-nota text-hueso"><span>Subiendo {uploads.progreso.actual} de {uploads.progreso.total}</span><span className="text-arena">{Math.round(uploads.progreso.ratio * 100)} %</span></p>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-linea"><div className="h-full rounded-full bg-acento transition-[width] duration-300" style={{ width: `${Math.round(uploads.progreso.ratio * 100)}%` }} /></div>
+        </div>
+      ) : null}
 
       {hay ? (
         <>
@@ -275,8 +282,17 @@ function Rejilla({ ctx, onFoto, guardar }: { ctx: Asistente; onFoto: (id: string
       })}
       {uploads.items.filter((item) => item.state !== "lista").map((item) => (
         <li key={item.id} className={cn("relative aspect-square overflow-hidden rounded-xl bg-tarjeta", item.state !== "error" && "foto-cargando")}>
-          <img src={item.preview} alt="" className={cn("size-full object-cover", item.state === "error" ? "opacity-40" : "opacity-60")} />
-          <span className="sr-only">{item.state === "error" ? "No se subió" : "Subiendo"}</span>
+          <img src={item.preview} alt="" className={cn("size-full object-cover", item.state === "error" ? "opacity-30" : "opacity-60")} />
+          {item.state === "error" ? (
+            <button type="button" onClick={() => uploads.retry(item.id)} className={cn("absolute inset-0 grid place-items-center content-center gap-1 bg-noche/55 text-center text-[0.75rem] text-hueso", focusRing)}>
+              <span className="text-peligro">No se subió</span><span className="underline underline-offset-4">Reintentar</span>
+            </button>
+          ) : (
+            <span className="absolute inset-x-1.5 bottom-1.5 grid gap-1">
+              <span className="etiqueta text-[0.625rem] text-hueso">{ETAPA[item.state] ?? "Subiendo"}{item.state === "subiendo" ? ` ${item.progress ?? 0} %` : ""}</span>
+              <span className="h-1 overflow-hidden rounded-full bg-noche/70"><span className="block h-full bg-acento transition-[width] duration-300" style={{ width: `${item.state === "validando" ? 100 : item.progress ?? 0}%` }} /></span>
+            </span>
+          )}
         </li>
       ))}
     </ol>

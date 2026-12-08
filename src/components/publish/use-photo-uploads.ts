@@ -199,10 +199,13 @@ export function usePhotoUploads({ listingId, onUploaded }: { listingId: string; 
     }));
   }, []);
 
-  // «Cargando 4 de 12»: las del lote actual que ya terminaron (bien o con error) más la que va.
+  // «Subiendo 4 de 12»: las del lote actual que ya terminaron (bien o con error) más la que va; `ratio` para la barra.
   const actual = items.filter((item) => item.lote === loteActual);
   const terminadas = actual.filter((item) => item.state === "lista" || item.state === "error").length;
-  const progreso = actual.length && terminadas < actual.length ? { total: actual.length, actual: Math.min(actual.length, terminadas + 1) } : null;
+  const progreso = actual.length && terminadas < actual.length ? {
+    total: actual.length, actual: Math.min(actual.length, terminadas + 1),
+    ratio: actual.reduce((sum, item) => sum + (item.state === "lista" || item.state === "error" ? 1 : (item.progress ?? 0) / 100), 0) / actual.length,
+  } : null;
 
   return { items, add, retry, dismiss, progreso };
 }
