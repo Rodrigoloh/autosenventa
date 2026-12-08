@@ -19,7 +19,7 @@ const FIELD_FOR_COLUMN: Record<string, string> = {
   city: "location", state_region: "location", transmission: "transmission", transmission_speeds: "transmissionSpeeds", owner_description: "story",
 };
 
-const card = z.object({ id: z.string().max(64), category: z.string().max(20), description: z.string().max(2000), photoId: z.string().max(64).nullable() });
+const card = z.object({ id: z.string().max(64), category: z.string().max(20), description: z.string().max(2000), photoId: z.string().max(64).nullable(), photoIds: z.array(z.string().max(64)).max(4).optional() });
 // Límite de forma, no de reglas: las reglas de negocio están en listingDraftSchema y en el RPC.
 const draftSchema = z.object({
   brandId: z.number().int().nullable(), modelId: z.number().int().nullable(), categoryId: z.number().int().nullable(),
@@ -28,7 +28,7 @@ const draftSchema = z.object({
   priceMxn: z.number().nullable(), city: z.string(), stateRegion: z.string(),
   transmission: z.string(), transmissionSpeeds: z.number().int().min(3).max(10).nullable().catch(null), bodyStyle: z.string(), drivetrain: z.string(), fuelType: z.string(), engine: z.string(),
   exteriorColor: z.string(), interiorColor: z.string(), seatMaterial: z.string().max(20), insuranceCoverage: z.string().max(20),
-  story: z.string(), ownedSince: z.string().max(7), knownOwners: z.string().max(10), ownershipHistory: z.string(), saleReason: z.string(),
+  story: z.string(), ownedSince: z.string().max(7), knownOwners: z.string().max(10), ownershipHistory: z.string(), saleReason: z.string(), usage: z.string().max(2000),
   services: z.array(z.object({ id: z.string().max(64), date: z.string().max(10), mileage: z.number().nullable(), unit: z.enum(["km", "mi"]), description: z.string().max(200), hasProof: z.boolean(), proofName: z.string().max(200).nullable() })).max(60),
   maintenanceNotes: z.string(), serviceHistoryLevel: z.string().max(20),
   hasIssues: z.boolean().nullable(), flaws: z.array(card).max(30), hasMods: z.boolean().nullable(), mods: z.array(card).max(30),

@@ -16,7 +16,7 @@ import { CAMPO_DE_PATCH, lecturaABorrador, type CampoFicha } from "@/lib/captura
 import { captureMetaField } from "@/lib/captura/contrato-br30";
 import { leer, LECTOR_VERSION } from "@/lib/captura/lector";
 import { lecturaExtra } from "@/lib/publicar/lectura-extra";
-import { esTarjeta, PASO_DE, SECCIONES, siguiente, tarjeta, TARJETA_DE_PASO, type Condiciones, type TarjetaId } from "@/lib/publicar/tarjetas";
+import { anterior, esTarjeta, PASO_DE, SECCIONES, siguiente, tarjeta, TARJETA_DE_PASO, type Condiciones, type TarjetaId } from "@/lib/publicar/tarjetas";
 import { extrasFromDraft, mergeExtras, readPublishExtras, writePublishExtras } from "@/lib/publish-local";
 import { listingActionErrorText } from "@/lib/seller-access";
 import { cn } from "@/lib/utils";
@@ -56,7 +56,6 @@ export function AsistentePublicar({ data, tarjetaInicial }: { data: WizardData; 
     return vacio ? "hola" : TARJETA_DE_PASO[data.initialStep] ?? "revisar";
   };
   const [actual, setActual] = useState<TarjetaId>(empezar);
-  const [pila, setPila] = useState<TarjetaId[]>([]);
   const [saliendo, setSaliendo] = useState(false);
   const [etiquetando, setEtiquetando] = useState<string | null>(null);
 
@@ -183,7 +182,7 @@ export function AsistentePublicar({ data, tarjetaInicial }: { data: WizardData; 
   const condiciones: Condiciones = { hayDetectados: leido && Object.keys(detectados).length > 0, faltaBasico, forzarBasico };
   const escena = useRef<HTMLDivElement>(null);
 
-  const mover = useCallback((destino: TarjetaId, atras = false) => {
+  const mover = useCallback((destino: TarjetaId) => {
     const cambiar = () => {
       setActual(destino);
       setSaliendo(false);
@@ -194,10 +193,9 @@ export function AsistentePublicar({ data, tarjetaInicial }: { data: WizardData; 
       window.scrollTo({ top: 0 });
       requestAnimationFrame(() => escena.current?.focus({ preventScroll: true }));
     };
-    if (!atras) setPila((current) => [...current, actual]);
     if (reducido()) cambiar();
     else { setSaliendo(true); setTimeout(cambiar, 200); }
-  }, [actual, listingId, runSave]);
+  }, [listingId, runSave]);
 
   const ir = useCallback((destino: TarjetaId) => {
     if (destino === "basico") setForzarBasico(true);
@@ -219,6 +217,8 @@ export function AsistentePublicar({ data, tarjetaInicial }: { data: WizardData; 
     writePublishExtras(listingId, {
       calidad: avisos.length ? { ...(extras.calidad ?? {}), [mediaId]: avisos } : extras.calidad,
       captura: shot ? { tomasPorCamara: (extras.captura?.tomasPorCamara ?? 0) + 1, tomasAMano: extras.captura?.tomasAMano ?? 0 } : extras.captura,
+      // TODO(BR-32): la toma exacta viaja con la foto cuando el servidor la acepte.
+      ...(shot && extras.tomaPendiente ? { tomasBr32: { ...(extras.tomasBr32 ?? {}), [mediaId]: extras.tomaPendiente }, tomaPendiente: undefined } : {}),
     });
     if (!esToma(shot)) setLoteSinToma((list) => [...list, mediaId]);
     router.refresh();
@@ -262,12 +262,9 @@ export function AsistentePublicar({ data, tarjetaInicial }: { data: WizardData; 
     if (actual === "basico") setForzarBasico(false);
     mover(siguiente(actual, condiciones));
   };
-  const atras = () => {
-    const previa = pila.at(-1);
-    if (!previa) return;
-    setPila((current) => current.slice(0, -1));
-    mover(previa, true);
-  };
+  // «Atrás» sigue el flujo, no el historial: siempre la tarjeta anterior (las condicionales solo si aplican).
+  const previa = anterior(actual, condiciones);
+  const atras = () => { if (previa) mover(previa); };
 
   /** Etiquetador: la siguiente foto sin toma; si ya no hay, de vuelta a Fotos. */
   function avanzarEtiquetador(recienEtiquetada?: string) {
@@ -305,7 +302,7 @@ export function AsistentePublicar({ data, tarjetaInicial }: { data: WizardData; 
       <div className="mx-auto flex min-h-dvh max-w-[32.5rem] flex-col pb-[calc(6rem+env(safe-area-inset-bottom))]">
         <header className="sticky top-0 z-30 lg:top-19 bg-linear-to-b from-noche from-78% to-noche/0 px-4.5 pt-[calc(0.625rem+env(safe-area-inset-top))] pb-3.5">
           <div className="flex items-center gap-2.5">
-            <button type="button" onClick={atras} aria-label="Atrás" className={cn("grid size-10 place-items-center rounded-full text-arena hover:text-hueso", focusRing, !pila.length && "invisible")}>
+            <button type="button" onClick={atras} aria-label="Atrás" className={cn("grid size-10 place-items-center rounded-full text-arena hover:text-hueso", focusRing, !previa && "invisible")}>
               <ChevronLeft className="size-5.5" aria-hidden="true" />
             </button>
             <ol aria-label={`Sección ${Math.max(0, def.seccion) + 1} de ${SECCIONES.length}: ${def.seccion >= 0 ? SECCIONES[def.seccion as number] : "Bienvenida"}`} className="flex flex-1 gap-1">

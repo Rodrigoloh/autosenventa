@@ -1,4 +1,7 @@
-import type { AttestationKey, MileageUnit, PublishDraft } from "@/lib/br28-draft";
+import type { AttestationKey, MileageUnit, PartCard, PublishDraft } from "@/lib/br28-draft";
+
+/** Las tarjetas cambian de id en cada guardado: sus fotos locales se ligan a la descripción. */
+const fotoClave = (clave: string, descripcion: string) => `${clave}:${descripcion.trim().toLowerCase()}`;
 
 /**
  * Lo que BR-28 deja en el navegador: la unidad en que se escribió el kilometraje (hasta BR-26), las declaraciones
@@ -22,6 +25,12 @@ export type PublishLocalExtras = {
   corregidos?: string[];
   /** Valores detectados originalmente (para `capture_meta.campos_detectados`). */
   leidos?: Record<string, string>;
+  /** TODO(BR-32): puente local de lo que BR-32 todavía no guarda (ver lib/captura/contrato-br32.ts). */
+  br32?: { uso?: string; restomod?: boolean; fotos?: Record<string, string[]> };
+  /** TODO(BR-32): id de la foto → toma de BR-32 exacta (el servidor guarda la de BR-30 más cercana). */
+  tomasBr32?: Record<string, string>;
+  /** TODO(BR-32): toma exacta pedida para la siguiente foto que se sube sola. */
+  tomaPendiente?: string;
   /** Última tarjeta de publicar-v2, para volver ahí. */
   tarjeta?: string;
 };
@@ -61,6 +70,18 @@ export function mergeExtras(draft: PublishDraft, extras: PublishLocalExtras): Pu
     });
   }
   if (extras.attestations) next.attestations = { ...draft.attestations, ...extras.attestations };
+  const br32 = extras.br32;
+  if (br32) {
+    if (br32.uso && !draft.usage) next.usage = br32.uso;
+    if (br32.restomod && draft.originality === "heavily_modified") next.originality = "restomod";
+    const fotos = br32.fotos ?? {};
+    const conFotos = (clave: string) => (card: PartCard): PartCard => {
+      const ids = fotos[fotoClave(clave, card.description)];
+      return ids?.length ? { ...card, photoIds: ids, photoId: card.photoId ?? ids[0] } : card;
+    };
+    next.flaws = draft.flaws.map(conFotos("issues"));
+    next.mods = draft.mods.map(conFotos("mods"));
+  }
   return next;
 }
 
@@ -69,5 +90,13 @@ export function extrasFromDraft(draft: PublishDraft): PublishLocalExtras {
     mileage: { unit: draft.mileageUnit, value: draft.mileage },
     services: draft.services.map((service) => ({ id: service.id, unit: service.unit, mileage: service.mileage })),
     attestations: draft.attestations,
+    br32: {
+      uso: draft.usage,
+      restomod: draft.originality === "restomod",
+      fotos: Object.fromEntries([
+        ...draft.flaws.filter((card) => card.photoIds?.length).map((card) => [fotoClave("issues", card.description), card.photoIds!]),
+        ...draft.mods.filter((card) => card.photoIds?.length).map((card) => [fotoClave("mods", card.description), card.photoIds!]),
+      ]),
+    },
   };
 }

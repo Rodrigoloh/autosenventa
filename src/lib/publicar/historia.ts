@@ -7,9 +7,9 @@ import { normalizar } from "@/lib/captura/lector";
 export const TEMAS: readonly (readonly [string, RegExp, string])[] = [
   ["Cómo llegó a ti", /(lo compre|compre|adquiri|llego a mi|herede|me lo regal|lo tengo desde|desde 20\d\d|desde hace|lo traje|lo importe)/, "Lo compré en "],
   ["Cuántos dueños", /(dueno|primera mano|segunda mano|unico propietario)/, "Ha tenido "],
-  ["Cómo lo usas", /(lo uso|lo usaba|lo usamos|uso diario|diario|fines? de semana|carretera|en ciudad|poco uso|garage|cochera|guardado|techado)/, "Lo uso "],
-  ["Su mantenimiento", /(servicio|mantenimiento|afinacion|aceite|agencia|bitacora)/, "Sus servicios "],
-  ["Sus detalles", /(detalle|rayon|golpe|falla|impecable|sin detalles|cero detalles)/, "Como detalle, "],
+  ["Para qué lo usas", /(lo uso|lo usaba|lo usamos|uso diario|diario|fines? de semana|carretera|en ciudad|poco uso|garage|cochera|guardado|techado)/, "Lo uso "],
+  ["Qué le has hecho", /(servicio|mantenimiento|afinacion|aceite|agencia|bitacora)/, "Sus servicios "],
+  ["Qué detalles tiene", /(detalle|rayon|golpe|falla|impecable|sin detalles|cero detalles)/, "Como detalle, "],
   ["Por qué lo vendes", /(lo vendo porque|vendo porque|por que lo vendo|la razon|el motivo|me cambio|me mudo|compre otro|ya no lo uso|necesito)/, "Lo vendo porque "],
 ];
 
@@ -65,6 +65,19 @@ export const aTextoNormal = (texto: string) => texto.toLowerCase()
   .replace(/\b(vw|bmw|gti|gt|amg|rs|suv|km|mxn|nl|cdmx|a\/c)\b/gi, (m) => m.toUpperCase());
 
 export const quitarRuido = (texto: string) => texto.split(/(?<=[.!?\n])\s*/).filter((x) => !RUIDO_FRASE.test(x)).join(" ").replace(/\s{2,}/g, " ").trim();
+
+/**
+ * Qué hace cada tema en la tarjeta Historia (publicar-v3, BR-32): abrir su propio campo, el desplegable de dueños o
+ * llevar a la tarjeta donde se contesta. Ninguno pega su encabezado dentro de la historia.
+ */
+export const ACCION_TEMA: Record<string, { campo: "ownershipHistory" | "saleReason" | "usage"; placeholder: string } | { duenos: true } | { tarjeta: "estado" | "servicios" }> = {
+  "Cómo llegó a ti": { campo: "ownershipHistory", placeholder: "Ej. lo compré en 2019 a un coleccionista de Monterrey…" },
+  "Cuántos dueños": { duenos: true },
+  "Para qué lo usas": { campo: "usage", placeholder: "Ej. fines de semana y carretera; duerme techado." },
+  "Qué le has hecho": { tarjeta: "servicios" },
+  "Qué detalles tiene": { tarjeta: "estado" },
+  "Por qué lo vendes": { campo: "saleReason", placeholder: "Ej. compré una camioneta para la familia." },
+};
 
 /** Agrega al final: un tema (párrafo nuevo con su inicio) o frases (en la misma línea). */
 export function agregar(texto: string, extra: string, parrafo: boolean) {

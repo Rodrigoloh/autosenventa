@@ -53,7 +53,8 @@ export type ServiceCard = {
   /** Nombre del comprobante elegido. El archivo se sube con BR-09; hoy solo se conserva el nombre. */
   proofName: string | null;
 };
-export type PartCard = { id: string; category: PartCategory; description: string; photoId: string | null };
+/** `photoIds`: hasta 4 fotos (BR-32); la primera es `photoId`. TODO(BR-32): el resto vive en el navegador. */
+export type PartCard = { id: string; category: PartCategory; description: string; photoId: string | null; photoIds?: string[] };
 export type VideoLink = { id: string; type: string; url: string };
 
 export type PublishDraft = {
@@ -89,6 +90,8 @@ export type PublishDraft = {
   knownOwners: string;
   ownershipHistory: string;
   saleReason: string;
+  /** Para qué lo usas (BR-32). TODO(BR-32): hoy vive en el navegador. */
+  usage: string;
 
   services: ServiceCard[];
   maintenanceNotes: string;
@@ -311,7 +314,7 @@ export function emptyPublishDraft(): PublishDraft {
     year: null, mileage: null, mileageUnit: "km", priceMxn: null, city: "", stateRegion: "",
     transmission: "", transmissionSpeeds: null, bodyStyle: "", drivetrain: "", fuelType: "", engine: "", exteriorColor: "", interiorColor: "",
     seatMaterial: "", insuranceCoverage: "",
-    story: "", ownedSince: "", knownOwners: "unknown", ownershipHistory: "", saleReason: "",
+    story: "", ownedSince: "", knownOwners: "unknown", ownershipHistory: "", saleReason: "", usage: "",
     services: [], maintenanceNotes: "", serviceHistoryLevel: "unknown",
     hasIssues: null, flaws: [], hasMods: null, mods: [], originality: "unknown", equipment: [], videos: [],
     documentType: "", origin: "", plates: "", taxes: "unknown", keys: "", vin: "", verification: "", circulationCard: "", insurance: "",

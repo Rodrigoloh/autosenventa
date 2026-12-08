@@ -1,17 +1,18 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- portada firmada del anuncio */
 
-import { Check, Pencil, X } from "lucide-react";
+import { Camera, Check, Pencil, X } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { deleteDraftAction } from "@/app/cuenta/anuncios/actions";
 import { focusRing } from "@/components/ui/styles";
-import { ATTESTATIONS, type PartCard, type ServiceCard } from "@/lib/br28-draft";
+import { ATTESTATIONS, type PartCard, type PublishDraft, type ServiceCard } from "@/lib/br28-draft";
 import { COBERTURAS, EQUIPO_MAX, EQUIPO_MAX_LARGO } from "@/lib/captura/contrato-br31";
+import { FOTOS_POR_TARJETA, ORIGINALIDAD } from "@/lib/captura/contrato-br32";
 import { DOCUMENT_TYPE_LABELS } from "@/lib/listing-labels";
 import { MEXICAN_STATES } from "@/lib/mexican-states";
 import { ADJUNTO, enviarComprobante, prepararComprobante } from "@/lib/publicar/comprobante";
-import { agregar, aTextoNormal, estaGritando, fechaCorta, frasesSumables, quitarRuido, temasDe, tieneRuido } from "@/lib/publicar/historia";
+import { ACCION_TEMA, agregar, aTextoNormal, estaGritando, fechaCorta, frasesSumables, quitarRuido, temasDe, tieneRuido } from "@/lib/publicar/historia";
 import { EQUIPO, EQUIPO_CATALOGO } from "@/lib/publicar/lectura-extra";
 import { TARJETA_DE_CAMPO, TARJETA_DE_PASO } from "@/lib/publicar/tarjetas";
 import { LEGAL_ORIGINS } from "@/lib/publish-draft-mapping";
@@ -29,26 +30,43 @@ export function TarjetaHistoria({ ctx }: { ctx: Asistente }) {
   const { draft, set, detectados } = ctx;
   const historia = draft.story;
   const n = historia.trim().length;
-  const temas = temasDe(historia);
+  // Si la historia vino de «Cuéntanos de tu auto», no se vuelve a pedir: se afina.
+  const afinar = Boolean(historia.trim()) && (Boolean(detectados.story) || ctx.leido);
+  const campoLleno = (tema: string) => { const a = ACCION_TEMA[tema]; return a && "campo" in a ? Boolean(draft[a.campo].trim()) : a && "duenos" in a ? draft.knownOwners !== "unknown" : false; };
+  const temas = temasDe(historia).map((t) => ({ ...t, ok: t.ok || campoLleno(t.etiqueta) }));
+  const [abiertos, setAbiertos] = useState<string[]>(() => temas.filter((t) => { const a = ACCION_TEMA[t.etiqueta]; return a && "campo" in a && draft[a.campo].trim(); }).map((t) => t.etiqueta));
   const sumar = frasesSumables(historia, draft);
   const gritando = estaGritando(historia);
   const ruido = tieneRuido(historia);
   const area = useRef<HTMLTextAreaElement>(null);
-  const poner = (valor: string, alFinal = false) => {
-    set({ story: valor });
-    if (alFinal) requestAnimationFrame(() => { area.current?.focus(); area.current?.setSelectionRange(valor.length, valor.length); });
+  const duenos = useRef<HTMLDivElement>(null);
+  const poner = (valor: string) => set({ story: valor });
+  const tocar = (etiqueta: string) => {
+    const accion = ACCION_TEMA[etiqueta];
+    if (!accion) return;
+    if ("tarjeta" in accion) { ctx.ir(accion.tarjeta); return; }
+    if ("duenos" in accion) {
+      duenos.current?.scrollIntoView({ block: "center", behavior: reducido() ? "auto" : "smooth" });
+      const select = duenos.current?.querySelector("select");
+      select?.focus();
+      try { select?.showPicker?.(); } catch { /* sin gesto o sin soporte: queda enfocado */ }
+      return;
+    }
+    if (!abiertos.includes(etiqueta)) setAbiertos([...abiertos, etiqueta]);
+    setTimeout(() => document.getElementById(`h-tema-${accion.campo}`)?.focus(), 60);
   };
   const resumen = sumar.join(" ");
+  const visibles = afinar ? temas.filter((t) => !t.ok || abiertos.includes(t.etiqueta)) : temas;
   return (
     <>
-      <Encabezado antetitulo="Paso 5 · Historia" titulo={historia ? "Así quedaría su historia" : "¿Cuál es su historia?"}>
-        {historia ? "La armamos con lo que nos contaste. Ajústala a tu gusto: es lo primero que se lee." : "Es lo primero que se lee. Cuéntala como a un amigo."}
+      <Encabezado antetitulo="Paso 5 · Historia" titulo={afinar ? "Afina tu historia" : "¿Cuál es su historia?"}>
+        {afinar ? "Ya nos la contaste. Corrige lo que quieras y suma lo que falte." : "Es lo primero que se lee. Cuéntala como a un amigo."}
       </Encabezado>
-      <Campo etiqueta="Historia" obligatorio detectado={Boolean(detectados.story)} htmlFor="h-historia">
-        <textarea ref={area} id="h-historia" value={historia} onChange={(event) => set({ story: event.target.value })} maxLength={5000}
+      <Campo etiqueta={afinar ? "Tu historia" : "Historia"} obligatorio detectado={Boolean(detectados.story)} htmlFor="h-historia">
+        <textarea ref={area} id="h-historia" value={historia} onChange={(event) => poner(event.target.value)} maxLength={5000}
           placeholder="Lo compré en 2019 en agencia…" aria-describedby="h-cuenta"
-          className={cn("min-h-55 w-full resize-none rounded-[1.125rem] border bg-[#171512] p-4 text-[1.0625rem] leading-[1.55] text-hueso placeholder:text-tabaco focus:border-acento/70 focus:shadow-[0_0_0_3px_rgb(236_131_64/0.15)] focus:outline-none",
-            detectados.story ? "border-acento/45" : "border-linea")} />
+          className={cn("w-full resize-none rounded-[1.125rem] border bg-[#171512] p-4 text-[1.0625rem] leading-[1.55] text-hueso placeholder:text-tabaco focus:border-acento/70 focus:shadow-[0_0_0_3px_rgb(236_131_64/0.15)] focus:outline-none",
+            afinar ? "min-h-36" : "min-h-55", detectados.story ? "border-acento/45" : "border-linea")} />
       </Campo>
       <p id="h-cuenta" className="etiqueta mt-2 text-right text-meta text-tabaco">{n < 120 ? `${n} / 120 mínimo` : `${n} caracteres ✓`}</p>
 
@@ -58,13 +76,27 @@ export function TarjetaHistoria({ ctx }: { ctx: Asistente }) {
           <span className="etiqueta text-meta text-arena">{temas.filter((t) => t.ok).length} de {temas.length} temas</span>
         </div>
         <div className="flex flex-wrap gap-2">
-          {temas.map((tema) => tema.ok ? (
+          {visibles.map((tema) => tema.ok && !abiertos.includes(tema.etiqueta) ? (
             <span key={tema.etiqueta} className="inline-flex min-h-9.5 items-center rounded-full bg-exito/12 px-3 text-sm text-exito">✓ {tema.etiqueta}</span>
           ) : (
-            <button key={tema.etiqueta} type="button" onClick={() => poner(agregar(historia, tema.inicio, true), true)}
-              className={cn("min-h-9.5 rounded-full border border-dashed border-linea-fuerte px-3 text-sm", focusRing)}>+ {tema.etiqueta}</button>
+            <button key={tema.etiqueta} type="button" onClick={() => tocar(tema.etiqueta)} aria-expanded={"campo" in (ACCION_TEMA[tema.etiqueta] ?? {}) ? abiertos.includes(tema.etiqueta) : undefined}
+              className={cn("min-h-9.5 rounded-full border px-3 text-sm", focusRing, abiertos.includes(tema.etiqueta) ? "border-acento/60 text-hueso" : "border-dashed border-linea-fuerte")}>
+              {abiertos.includes(tema.etiqueta) ? "" : "+ "}{tema.etiqueta}{"tarjeta" in (ACCION_TEMA[tema.etiqueta] ?? {}) ? " →" : ""}
+            </button>
           ))}
         </div>
+        {temas.filter((t) => abiertos.includes(t.etiqueta)).map((tema) => {
+          const accion = ACCION_TEMA[tema.etiqueta];
+          if (!accion || !("campo" in accion)) return null;
+          return (
+            <div key={tema.etiqueta} className="mt-3">
+              <label htmlFor={`h-tema-${accion.campo}`} className="mb-1.5 block text-sm text-arena">{tema.etiqueta}</label>
+              <textarea id={`h-tema-${accion.campo}`} value={draft[accion.campo]} maxLength={2000} rows={3} placeholder={accion.placeholder}
+                onChange={(event) => set({ [accion.campo]: event.target.value } as Partial<PublishDraft>)}
+                className="w-full resize-none rounded-[0.875rem] border border-linea bg-tarjeta/70 p-3 text-base leading-normal text-hueso placeholder:text-tabaco focus:border-acento/70 focus:outline-none" />
+            </div>
+          );
+        })}
         {sumar.length ? (
           <button type="button" onClick={() => poner(agregar(historia, resumen, false))}
             className={cn("mt-3 block w-full rounded-[0.875rem] border border-acento/35 bg-acento/10 px-3.5 py-3 text-left", focusRing)}>
@@ -77,7 +109,7 @@ export function TarjetaHistoria({ ctx }: { ctx: Asistente }) {
         {temas.every((t) => t.ok) && !sumar.length && !gritando && !ruido ? <p className="mt-2.5 text-sm text-exito">Tu historia está muy completa.</p> : null}
       </section>
 
-      <div className="mt-5">
+      <div className="mt-5" ref={duenos}>
         <Par>
           <Campo etiqueta="¿Cuántos dueños?" detectado={Boolean(detectados.knownOwners)} htmlFor="h-duenos">
             <Selector id="h-duenos" valor={draft.knownOwners === "unknown" ? "" : draft.knownOwners === "4+" ? "4" : draft.knownOwners} onCambio={(knownOwners) => set({ knownOwners: knownOwners || "unknown" })} opciones={DUENOS} detectado={Boolean(detectados.knownOwners)} />
@@ -91,6 +123,8 @@ export function TarjetaHistoria({ ctx }: { ctx: Asistente }) {
     </>
   );
 }
+
+const reducido = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function Arreglo({ onClick, children }: { onClick: () => void; children: string }) {
   return (
@@ -107,6 +141,9 @@ function BloqueSiNo({ ctx, clave, pregunta, ejemplo }: { ctx: Asistente; clave: 
   const poner = (valor: boolean | null, lista: PartCard[]) => set(clave === "issues" ? { hasIssues: valor, flaws: lista } : { hasMods: valor, mods: lista });
   const nueva = (): PartCard => ({ id: crypto.randomUUID(), category: "other", description: "", photoId: null });
   const lista = useRef<HTMLDivElement>(null);
+  const [fotosDe, setFotosDe] = useState<string | null>(null);
+  const conFotos = (id: string, ids: string[]) => poner(true, items.map((x) => (x.id === id ? { ...x, photoIds: ids, photoId: ids[0] ?? null } : x)));
+  const editando = items.find((x) => x.id === fotosDe) ?? null;
   return (
     <div>
       <p className="mb-1.5 flex items-baseline justify-between text-sm text-arena">{pregunta}<span className="etiqueta text-[0.625rem] tracking-[0.1em] text-acento">OBLIGATORIO</span></p>
@@ -114,24 +151,78 @@ function BloqueSiNo({ ctx, clave, pregunta, ejemplo }: { ctx: Asistente; clave: 
       {tiene ? (
         <div ref={lista}>
           {items.map((item, index) => (
-            <div key={item.id} className="mt-2 flex items-center gap-2.5 rounded-[0.875rem] border border-linea bg-[#171512] px-3.5 py-1">
-              <label className="sr-only" htmlFor={`${clave}-${item.id}`}>{clave === "issues" ? "Detalle" : "Modificación"} {index + 1}</label>
-              <input id={`${clave}-${item.id}`} value={item.description} placeholder={ejemplo}
-                onChange={(event) => poner(true, items.map((x) => (x.id === item.id ? { ...x, description: event.target.value } : x)))}
-                className="h-11.5 min-w-0 flex-1 bg-transparent text-base placeholder:text-tabaco focus:outline-none" />
-              <button type="button" aria-label="Quitar" onClick={() => { const resto = items.filter((x) => x.id !== item.id); poner(resto.length ? true : null, resto); }}
-                className={cn("grid size-9 place-items-center text-tabaco", focusRing)}><X className="size-4" aria-hidden="true" /></button>
+            <div key={item.id} className="mt-2 rounded-[0.875rem] border border-linea bg-[#171512] px-3.5 py-1">
+              <div className="flex items-center gap-2.5">
+                <label className="sr-only" htmlFor={`${clave}-${item.id}`}>{clave === "issues" ? "Detalle" : "Modificación"} {index + 1}</label>
+                <input id={`${clave}-${item.id}`} value={item.description} placeholder={ejemplo}
+                  onChange={(event) => poner(true, items.map((x) => (x.id === item.id ? { ...x, description: event.target.value } : x)))}
+                  className="h-11.5 min-w-0 flex-1 bg-transparent text-base placeholder:text-tabaco focus:outline-none" />
+                <button type="button" aria-label="Quitar" onClick={() => { const resto = items.filter((x) => x.id !== item.id); poner(resto.length ? true : null, resto); }}
+                  className={cn("grid size-9 place-items-center text-tabaco", focusRing)}><X className="size-4" aria-hidden="true" /></button>
+              </div>
+              <FotosDeTarjeta ctx={ctx} ids={fotosDeCard(item)} onAgregar={() => setFotosDe(item.id)} />
             </div>
           ))}
           <button type="button" onClick={() => { poner(true, [...items, nueva()]); setTimeout(() => lista.current?.querySelector<HTMLInputElement>("div:last-of-type input")?.focus(), 60); }}
             className={cn("mt-2.5 h-12.5 w-full rounded-[0.875rem] border border-dashed border-linea-fuerte text-[0.9375rem] text-arena hover:text-hueso", focusRing)}>+ Agregar otro</button>
         </div>
       ) : null}
+      <HojaFotosTarjeta ctx={ctx} abierta={Boolean(editando)} titulo={clave === "issues" ? "Fotos del detalle" : "Fotos de la modificación"} toma={clave === "issues" ? "defecto" : "detalle"}
+        elegidas={editando ? fotosDeCard(editando) : []} onCambio={(ids) => editando && conFotos(editando.id, ids)} onCerrar={() => setFotosDe(null)} />
     </div>
   );
 }
 
-const ORIGINAL = [["original", "Original de fábrica"], ["mostly_original", "Casi original"], ["modified", "Modificado"], ["heavily_modified", "Muy modificado"]] as const;
+const fotosDeCard = (card: PartCard) => card.photoIds?.length ? card.photoIds : card.photoId ? [card.photoId] : [];
+
+/** Miniaturas de las fotos de un detalle o modificación y «Agregar fotos» (hasta 4, BR-32). */
+function FotosDeTarjeta({ ctx, ids, onAgregar }: { ctx: Asistente; ids: string[]; onAgregar: () => void }) {
+  const fotos = ids.map((id) => ctx.visibles.find((photo) => photo.id === id)).filter((photo) => photo?.url);
+  return (
+    <div className="flex items-center gap-2 pb-2.5">
+      {fotos.map((photo) => <img key={photo!.id} src={photo!.url!} alt="" className="size-11 rounded-lg object-cover" />)}
+      {ids.length < FOTOS_POR_TARJETA ? (
+        <button type="button" onClick={onAgregar} className={cn("inline-flex min-h-11 items-center gap-1.5 text-sm text-arena underline-offset-4 hover:text-hueso hover:underline", focusRing)}>
+          <Camera className="size-4" aria-hidden="true" />{ids.length ? "Cambiar fotos" : "Agregar fotos"}
+        </button>
+      ) : <button type="button" onClick={onAgregar} className={cn("min-h-11 text-sm text-arena", focusRing)}>Cambiar</button>}
+    </div>
+  );
+}
+
+/** Elige hasta 4 fotos del anuncio o sube nuevas (se etiquetan como Defecto o Detalle). */
+function HojaFotosTarjeta({ ctx, abierta, titulo, toma, elegidas, onCambio, onCerrar }: {
+  ctx: Asistente; abierta: boolean; titulo: string; toma: "defecto" | "detalle"; elegidas: string[]; onCambio: (ids: string[]) => void; onCerrar: () => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const fotos = ctx.visibles.filter((photo) => photo.url);
+  const alternar = (id: string) => onCambio(elegidas.includes(id) ? elegidas.filter((x) => x !== id) : elegidas.length >= FOTOS_POR_TARJETA ? elegidas : [...elegidas, id]);
+  return (
+    <Hoja abierta={abierta} onCerrar={onCerrar} titulo={titulo}>
+      <p className="mt-1 text-[0.9375rem] text-arena">Elige hasta {FOTOS_POR_TARJETA}. Llevas {elegidas.length}.</p>
+      <ul className="mt-3 grid grid-cols-4 gap-2">
+        {fotos.map((photo, index) => {
+          const activa = elegidas.includes(photo.id);
+          return (
+            <li key={photo.id}>
+              <button type="button" aria-pressed={activa} aria-label={`Foto ${index + 1}`} disabled={!activa && elegidas.length >= FOTOS_POR_TARJETA} onClick={() => alternar(photo.id)}
+                className={cn("relative block aspect-square w-full overflow-hidden rounded-lg disabled:opacity-35", focusRing, activa && "ring-2 ring-acento")}>
+                <img src={photo.url!} alt="" className="size-full object-cover" />
+                {activa ? <span aria-hidden="true" className="absolute top-1 right-1 grid size-5 place-items-center rounded-full bg-acento text-noche"><Check className="size-3" strokeWidth={3} /></span> : null}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <input ref={input} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} aria-hidden="true"
+        onChange={(event) => { const lista = Array.from(event.target.files ?? []).slice(0, FOTOS_POR_TARJETA); event.target.value = ""; if (lista.length) ctx.uploads.add(lista, lista.length === 1 ? toma : undefined); }} />
+      <div className="mt-4 grid gap-2">
+        <button type="button" onClick={() => input.current?.click()} className={botonSecundario}>Subir fotos nuevas</button>
+        <button type="button" onClick={onCerrar} className={botonPrimario}>Listo</button>
+      </div>
+    </Hoja>
+  );
+}
 
 export function TarjetaEstado({ ctx }: { ctx: Asistente }) {
   const { draft, set, detectados } = ctx;
@@ -143,7 +234,7 @@ export function TarjetaEstado({ ctx }: { ctx: Asistente }) {
       <BloqueSiNo ctx={ctx} clave="mods" pregunta="¿Tiene modificaciones?" ejemplo="Ej. escape Borla, suspensión rebajada" />
       <div className="mt-5">
         <Campo etiqueta="¿Qué tan original es?" detectado={Boolean(detectados.originality)} htmlFor="e-original">
-          <Selector id="e-original" valor={draft.originality === "unknown" ? "" : draft.originality} onCambio={(originality) => set({ originality: originality || "unknown" })} opciones={ORIGINAL} detectado={Boolean(detectados.originality)} />
+          <Selector id="e-original" valor={draft.originality === "unknown" ? "" : draft.originality} onCambio={(originality) => set({ originality: originality || "unknown" })} opciones={ORIGINALIDAD} detectado={Boolean(detectados.originality)} />
         </Campo>
       </div>
     </>

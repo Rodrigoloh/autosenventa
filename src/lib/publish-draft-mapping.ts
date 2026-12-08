@@ -2,6 +2,7 @@ import {
   emptyPublishDraft, PART_CATEGORIES, PART_LABEL, toKm,
   type PartCard, type PartCategory, type PublishDraft, type ServiceCard,
 } from "@/lib/br28-draft";
+import { originalidadServidor } from "@/lib/captura/contrato-br32";
 
 /**
  * Traducción entre las tablas de BR-28 y el borrador del asistente (docs/BR28_CONTRATO_CC.md).
@@ -177,7 +178,7 @@ export function richPayload(listingId: string, draft: PublishDraft, keep: { docu
       owned_since_year: year || null,
       known_owner_count: draft.knownOwners || "unknown",
       ownership_notes: null,
-      originality_status: draft.originality || "unknown",
+      originality_status: originalidadServidor(draft.originality || "unknown"),
       vin: /^[A-HJ-NPR-Z0-9]{17}$/.test(vin) ? vin : null,
     }],
     listing_documentation: [{

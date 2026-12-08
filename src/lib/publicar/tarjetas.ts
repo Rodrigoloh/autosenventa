@@ -50,6 +50,14 @@ export function siguiente(id: TarjetaId, c: Condiciones): TarjetaId {
   return "revisar";
 }
 
+/** Tarjeta anterior del flujo («Atrás»). Desde el etiquetador se vuelve a Fotos; desde la bienvenida, a ninguna. */
+export function anterior(id: TarjetaId, c: Condiciones): TarjetaId | null {
+  if (id === "etiquetar") return "fotos";
+  const desde = TARJETAS.findIndex((item) => item.id === id);
+  for (let n = desde - 1; n >= 0; n -= 1) if (aparece(TARJETAS[n].id, c)) return TARJETAS[n].id;
+  return null;
+}
+
 /** `listings.last_step` (1–7 de BR-28) para «Continuar donde te quedaste». */
 export const PASO_DE: Record<TarjetaId, StepId> = {
   hola: 1, cuenta: 1, entendimos: 1, basico: 1, tecnica: 1, fotos: 2, etiquetar: 2,

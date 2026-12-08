@@ -35,7 +35,7 @@ test("temas cubiertos y frases sumables", () => {
   const historia = "Lo compré en 2019 en agencia, siempre con servicio.";
   const temas = Object.fromEntries(temasDe(historia).map((t) => [t.etiqueta, t.ok]));
   assert.equal(temas["Cómo llegó a ti"], true);
-  assert.equal(temas["Su mantenimiento"], true);
+  assert.equal(temas["Qué le has hecho"], true);
   assert.equal(temas["Por qué lo vendes"], false);
   const frases = frasesSumables(historia, {
     knownOwners: "1", ownedSince: "2019-03-01", services: [{ date: "2024-05-10", hasProof: true }],
