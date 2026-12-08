@@ -14,28 +14,31 @@ import type { Toma } from "@/lib/captura/tomas";
  *  - Autoaprobación del superadmin: `SUPERADMIN_AUTOAPROBACION` se apaga hasta que exista el RPC.
  */
 
+/** Valores de `listing_photo_shot` en BR-32 (docs/BR32_CONTRATO_CC.md): frente → frente34, perfil → lateral_izq, interior → asientos_del. */
 export type TomaBr32 =
-  | "frente" | "trasera34" | "lateral" | "asientos_delanteros" | "tablero" | "motor"
-  | "frente_recto" | "trasera" | "lateral_izq" | "lateral_der" | "asientos_traseros" | "cajuela" | "rines" | "llantas" | "abajo"
+  | "frente34" | "trasera34" | "lateral_izq" | "lateral_der" | "asientos_del" | "tablero" | "motor"
+  | "frente" | "trasera" | "asientos_tras" | "cajuela" | "rines" | "llantas" | "abajo"
   | "detalle" | "defecto" | "otra";
+/** Ranura de la guía: una toma, o «Lateral», que cumple con cualquiera de los dos laterales. */
+export type RanuraBr32 = TomaBr32 | "lateral";
 
-type Def = readonly [TomaBr32, string, string];
+type Def<K extends string = TomaBr32> = readonly [K, string, string];
 
-export const TOMAS_OBLIGATORIAS: readonly Def[] = [
-  ["frente", "Frente ¾", "De frente y un poco de lado, a la altura de los faros."],
+export const TOMAS_OBLIGATORIAS: readonly Def<RanuraBr32>[] = [
+  ["frente34", "Frente ¾", "De frente y un poco de lado, a la altura de los faros."],
   ["trasera34", "Trasera ¾", "Desde atrás y de lado, que se vea el costado y la cola."],
   ["lateral", "Lateral", "De lado completo, con todo el auto en cuadro."],
-  ["asientos_delanteros", "Asientos delanteros", "Desde la puerta del conductor: volante y asientos."],
+  ["asientos_del", "Asientos delanteros", "Desde la puerta del conductor: volante y asientos."],
   ["tablero", "Tablero", "Con el auto encendido, que se lean los kilómetros."],
   ["motor", "Motor", "Con el cofre abierto, de frente."],
 ];
 
 export const TOMAS_RECOMENDADAS_BR32: readonly Def[] = [
-  ["frente_recto", "Frente", "Justo de frente, centrado."],
+  ["frente", "Frente", "Justo de frente, centrado."],
   ["trasera", "Trasera", "Justo desde atrás, centrado."],
   ["lateral_izq", "Lateral izquierdo", "El costado del conductor completo."],
   ["lateral_der", "Lateral derecho", "El costado del copiloto completo."],
-  ["asientos_traseros", "Asientos traseros", "Desde la puerta trasera abierta."],
+  ["asientos_tras", "Asientos traseros", "Desde la puerta trasera abierta."],
   ["cajuela", "Cajuela", "Abierta, que se vea el espacio."],
   ["rines", "Rines", "Un rin de cerca, de frente."],
   ["llantas", "Llantas", "La banda de rodamiento, para ver su vida."],
@@ -48,25 +51,30 @@ export const TOMAS_LIBRES: readonly Def[] = [
   ["otra", "Otra", "Cualquier otra foto."],
 ];
 
-export const TODAS_BR32: readonly Def[] = [...TOMAS_OBLIGATORIAS, ...TOMAS_RECOMENDADAS_BR32, ...TOMAS_LIBRES];
-export const NOMBRE_BR32 = Object.fromEntries(TODAS_BR32.map(([k, l]) => [k, l])) as Record<TomaBr32, string>;
-export const GUIA_BR32 = Object.fromEntries(TODAS_BR32.map(([k, , g]) => [k, g])) as Record<TomaBr32, string>;
+/** Todas las tomas que se pueden asignar (el etiquetador las muestra todas). */
+export const TODAS_BR32: readonly Def[] = [
+  ...TOMAS_OBLIGATORIAS.filter((def): def is Def => def[0] !== "lateral"), ...TOMAS_RECOMENDADAS_BR32, ...TOMAS_LIBRES,
+];
+export const NOMBRE_BR32 = Object.fromEntries([...TOMAS_OBLIGATORIAS, ...TODAS_BR32].map(([k, l]) => [k, l])) as Record<RanuraBr32, string>;
+export const GUIA_BR32 = Object.fromEntries([...TOMAS_OBLIGATORIAS, ...TODAS_BR32].map(([k, , g]) => [k, g])) as Record<RanuraBr32, string>;
 export const esTomaBr32 = (value: unknown): value is TomaBr32 => TODAS_BR32.some(([k]) => k === value);
+/** La ranura «Lateral» se cumple con cualquiera de los dos; al pedirla se sugiere el izquierdo. */
+export const cumpleRanura = (ranura: RanuraBr32, toma: TomaBr32 | null) => ranura === "lateral" ? toma === "lateral_izq" || toma === "lateral_der" : toma === ranura;
+export const tomaDeRanura = (ranura: RanuraBr32): TomaBr32 => (ranura === "lateral" ? "lateral_izq" : ranura);
 
-/** TODO(BR-32): la toma de BR-30 que se guarda hoy en `listing_media.shot`. */
+/** TODO(BR-32): la toma de BR-30 que se guarda hoy en `listing_media.shot`; con el merge, la clave va tal cual. */
 export const TOMA_SERVIDOR: Record<TomaBr32, Toma> = {
-  frente: "frente", trasera34: "trasera34", lateral: "perfil", asientos_delanteros: "interior", tablero: "tablero", motor: "motor",
-  frente_recto: "otra", trasera: "trasera", lateral_izq: "otra", lateral_der: "otra", asientos_traseros: "otra", cajuela: "cajuela",
-  rines: "otra", llantas: "llantas", abajo: "otra", detalle: "detalle", defecto: "defecto", otra: "otra",
+  frente34: "frente", trasera34: "trasera34", lateral_izq: "perfil", lateral_der: "otra", asientos_del: "interior", tablero: "tablero", motor: "motor",
+  frente: "otra", trasera: "trasera", asientos_tras: "otra", cajuela: "cajuela", rines: "otra", llantas: "llantas", abajo: "otra",
+  detalle: "detalle", defecto: "defecto", otra: "otra",
 };
 
 /** Lee la toma de BR-32: la del navegador si sigue correspondiendo a lo guardado; si no, la de BR-30 traducida. */
 export function tomaBr32(shot: string | null | undefined, local: string | undefined): TomaBr32 | null {
   if (esTomaBr32(local) && TOMA_SERVIDOR[local] === shot) return local;
   if (!shot) return null;
-  if (shot === "perfil") return "lateral";
-  if (shot === "interior") return "asientos_delanteros";
-  return esTomaBr32(shot) ? shot : null;
+  const deBr30: Record<string, TomaBr32> = { frente: "frente34", perfil: "lateral_izq", interior: "asientos_del" };
+  return deBr30[shot] ?? (esTomaBr32(shot) ? shot : null);
 }
 
 /** «¿Qué tan original es?» con Restomod (BR-32). */

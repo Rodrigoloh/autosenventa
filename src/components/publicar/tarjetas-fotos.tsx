@@ -8,7 +8,7 @@ import type { WizardPhoto } from "@/components/publish/types";
 import { PendingPhotoUploads } from "@/components/pending-photo-uploads";
 import { focusRing } from "@/components/ui/styles";
 import { AVISO_TEXTO, type AvisoCalidad } from "@/lib/captura/calidad";
-import { GUIA_BR32, NOMBRE_BR32, TODAS_BR32, TOMA_SERVIDOR, tomaBr32, TOMAS_LIBRES, TOMAS_OBLIGATORIAS, TOMAS_RECOMENDADAS_BR32, type TomaBr32 } from "@/lib/captura/contrato-br32";
+import { GUIA_BR32, NOMBRE_BR32, TODAS_BR32, TOMA_SERVIDOR, tomaBr32, TOMAS_LIBRES, TOMAS_OBLIGATORIAS, TOMAS_RECOMENDADAS_BR32, cumpleRanura, tomaDeRanura, type RanuraBr32, type TomaBr32 } from "@/lib/captura/contrato-br32";
 import type { Toma } from "@/lib/captura/tomas";
 import { VIDEO_TYPE_LABELS } from "@/lib/listing-labels";
 import { MAX_LISTING_PHOTOS } from "@/lib/listing-photo-validation";
@@ -24,17 +24,17 @@ const TODAS = TODAS_BR32;
 const NOMBRE = NOMBRE_BR32;
 const GUIA = GUIA_BR32;
 const ICONO: Record<string, ReactNode> = {
-  frente: <><path d="M5 15l1.5-5h11L19 15M4 15h16v3H4zM7 18v1.5M17 18v1.5" /><circle cx="7.5" cy="15.8" r=".8" /><circle cx="16.5" cy="15.8" r=".8" /></>,
+  frente34: <><path d="M5 15l1.5-5h11L19 15M4 15h16v3H4zM7 18v1.5M17 18v1.5" /><circle cx="7.5" cy="15.8" r=".8" /><circle cx="16.5" cy="15.8" r=".8" /></>,
   trasera34: <><path d="M4 15l2-4h9l4 4M3 15h18v3H3z" /><path d="M14 13h4" /></>,
   lateral: <><path d="M3 15h18M4 15l2-4h7l3 4" /><circle cx="7" cy="16" r="1.8" /><circle cx="17" cy="16" r="1.8" /></>,
-  asientos_delanteros: <path d="M5 18v-6a2 2 0 012-2h2a2 2 0 012 2v6M13 18v-6a2 2 0 012-2h2a2 2 0 012 2v6M4 18h16" />,
+  asientos_del: <path d="M5 18v-6a2 2 0 012-2h2a2 2 0 012 2v6M13 18v-6a2 2 0 012-2h2a2 2 0 012 2v6M4 18h16" />,
   tablero: <><path d="M3 15a9 9 0 0118 0" /><circle cx="12" cy="14" r="3" /><path d="M12 11V9" /></>,
   motor: <path d="M5 10h12l2 3v4H5zM8 10V8h6v2M3 12v4" />,
-  frente_recto: <><path d="M6 15l1-5h10l1 5M5 15h14v3H5z" /><circle cx="8" cy="16.5" r=".8" /><circle cx="16" cy="16.5" r=".8" /><path d="M10 13h4" /></>,
+  frente: <><path d="M6 15l1-5h10l1 5M5 15h14v3H5z" /><circle cx="8" cy="16.5" r=".8" /><circle cx="16" cy="16.5" r=".8" /><path d="M10 13h4" /></>,
   trasera: <><path d="M5 15l1.5-5h11L19 15M4 15h16v3H4z" /><path d="M8 12.5h8" /></>,
   lateral_izq: <><path d="M3 15h18M4 15l2-4h7l3 4" /><circle cx="7" cy="16" r="1.8" /><circle cx="17" cy="16" r="1.8" /><path d="M2 8l2-2M2 8l2 2M2 8h4" /></>,
   lateral_der: <><path d="M3 15h18M4 15l2-4h7l3 4" /><circle cx="7" cy="16" r="1.8" /><circle cx="17" cy="16" r="1.8" /><path d="M22 8l-2-2M22 8l-2 2M22 8h-4" /></>,
-  asientos_traseros: <path d="M4 18v-5a2 2 0 012-2h12a2 2 0 012 2v5M4 18h16M12 11v7" />,
+  asientos_tras: <path d="M4 18v-5a2 2 0 012-2h12a2 2 0 012 2v5M4 18h16M12 11v7" />,
   cajuela: <path d="M4 13l2-5h12l2 5M4 13h16v5H4zM8 8l1-3h6l1 3" />,
   rines: <><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="2" /><path d="M12 5v5M12 14v5M5 12h5M14 12h5" /></>,
   llantas: <><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="4" /><path d="M7 7l1.5 1.5M17 7l-1.5 1.5M7 17l1.5-1.5M17 17l-1.5-1.5" /></>,
@@ -57,8 +57,8 @@ function useGaleria(ctx: Asistente) {
     const servidor = (id: string): Toma | null => { const toma = tomas[id]; return toma ? TOMA_SERVIDOR[toma] : null; };
     let portada = cambios.portada ?? orden.find((photo) => photo.isCover)?.id ?? null;
     // La primera Frente ¾ se vuelve portada si la portada no es una Frente ¾ (como el prototipo).
-    const nuevaFrente = Object.entries(cambios.tomas ?? {}).find(([, toma]) => toma === "frente")?.[0];
-    if (!cambios.portada && nuevaFrente && !(portada && tomas[portada] === "frente")) portada = nuevaFrente;
+    const nuevaFrente = Object.entries(cambios.tomas ?? {}).find(([, toma]) => toma === "frente34")?.[0];
+    if (!cambios.portada && nuevaFrente && !(portada && tomas[portada] === "frente34")) portada = nuevaFrente;
     portada ??= orden[0]?.id ?? null;
     if (!portada) return;
     setPhotos((current) => {
@@ -107,14 +107,14 @@ export function TarjetaFotos({ ctx }: { ctx: Asistente }) {
   const locales = tomasLocales(ctx);
   const guardar = useGaleria(ctx);
   const { pedir, inputs } = useEntradas(ctx);
-  const [hojaToma, setHojaToma] = useState<Etiqueta | null>(null);
+  const [hojaToma, setHojaToma] = useState<RanuraBr32 | null>(null);
   const [hojaFoto, setHojaFoto] = useState<string | null>(null);
   const subiendo = uploads.items.filter((item) => item.state !== "lista");
   const hay = visibles.length > 0 || subiendo.length > 0;
-  const fotoCon = (toma: Etiqueta) => visibles.find((photo) => tomaDe(photo, locales) === toma);
+  const fotoCon = (ranura: RanuraBr32) => visibles.find((photo) => cumpleRanura(ranura, tomaDe(photo, locales)));
   const hechas = CLAVE.filter(([toma]) => fotoCon(toma)).length;
 
-  const boton = ([toma, nombre, guia]: readonly [Etiqueta, string, string]) => {
+  const boton = ([toma, nombre, guia]: readonly [RanuraBr32, string, string]) => {
     const foto = fotoCon(toma);
     return (
       <button key={toma} type="button" onClick={() => (foto ? setHojaFoto(foto.id) : setHojaToma(toma))}
@@ -286,13 +286,13 @@ function Rejilla({ ctx, onFoto, guardar }: { ctx: Asistente; onFoto: (id: string
   );
 }
 
-function HojaToma({ toma, onCerrar, pedir, elegir }: { toma: Etiqueta | null; onCerrar: () => void; pedir: (tipo: "galeria" | "camara", toma?: Etiqueta) => void; elegir?: () => void }) {
+function HojaToma({ toma, onCerrar, pedir, elegir }: { toma: RanuraBr32 | null; onCerrar: () => void; pedir: (tipo: "galeria" | "camara", toma?: Etiqueta) => void; elegir?: () => void }) {
   return (
     <Hoja abierta={Boolean(toma)} onCerrar={onCerrar} titulo={toma ? `Falta: ${NOMBRE[toma]}` : ""}>
       {toma ? <p className="mt-1 text-[0.9375rem] text-arena">{GUIA[toma]}</p> : null}
       <div className="mt-4 grid gap-2">
-        <button type="button" className={botonPrimario} onClick={() => { const t = toma!; onCerrar(); pedir("camara", t); }}>Tomar ahora</button>
-        <button type="button" className={botonSecundario} onClick={() => { const t = toma!; onCerrar(); pedir("galeria", t); }}>Elegir de la galería</button>
+        <button type="button" className={botonPrimario} onClick={() => { const t = tomaDeRanura(toma!); onCerrar(); pedir("camara", t); }}>Tomar ahora</button>
+        <button type="button" className={botonSecundario} onClick={() => { const t = tomaDeRanura(toma!); onCerrar(); pedir("galeria", t); }}>Elegir de la galería</button>
         {elegir ? <button type="button" className={botonTexto} onClick={elegir}>Ya la subí: elegirla de mis fotos</button> : null}
       </div>
     </Hoja>
