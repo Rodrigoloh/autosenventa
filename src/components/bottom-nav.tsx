@@ -7,7 +7,7 @@ import { UserMenu } from "@/components/user-menu";
 import { focusRing } from "@/components/ui/styles";
 import { cn } from "@/lib/utils";
 
-type Viewer = { username: string | null; displayName: string | null; role: "user" | "staff" | "admin" } | null;
+type Viewer = { username: string | null; displayName: string | null; role: "user" | "staff" | "admin" | "superadmin" } | null;
 
 
 /** El detalle tiene su propia barra de precio y /dev/ui no es parte del sitio. */
