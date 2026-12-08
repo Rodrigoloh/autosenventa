@@ -280,6 +280,9 @@ export function draftCompleteness(draft: PublishDraft, context: EvaluationContex
     const rows = required.find(r => r.key === (key === "knownIssuesAnswer" ? "knownIssuesRows" : key === "modificationsAnswer" ? "modificationsRows" : ""));
     return [component(key, item.label, points, item.satisfied && (rows?.satisfied ?? true) ? points : 0, item.hint ?? rows?.hint ?? "Completa el campo.")];
   });
+  const shots = new Set(context.shots ?? []);
+  const keyPhotos = ["frente34","trasera34","asientos_del","tablero","motor"].every(k=>shots.has(k)) && (shots.has("lateral_izq") || shots.has("lateral_der"));
+  const recommendedPhotos = ["frente","trasera","asientos_tras","cajuela","rines","llantas","abajo"].filter(k=>shots.has(k)).length + (shots.has("lateral_izq") && shots.has("lateral_der") ? 1 : 0);
   breakdown.push(
     component("datedServices", "Servicios con fecha", weights.datedServices, (distinct >= 2 ? weights.datedServices : distinct === 1 ? Math.floor(weights.datedServices * 2 / 3) : 0), "Agrega servicios con fecha y descripción."),
     component("serviceReceipts", "Comprobantes de servicio", weights.serviceReceipts, Math.floor(weights.serviceReceipts * (valid.some((service) => service.hasProof) ? 10 : 0) / 10), "Indica si tienes comprobante de algún servicio."),
@@ -288,8 +291,8 @@ export function draftCompleteness(draft: PublishDraft, context: EvaluationContex
     component("engine", "Motor", weights.engine, Math.floor(weights.engine * (filled(draft.engine) ? 10 : 0) / 10), "Describe el motor."),
     component("drivetrain", "Tracción", weights.drivetrain, Math.floor(weights.drivetrain * (filled(draft.drivetrain) ? 5 : 0) / 5), "Elige la tracción."),
     component("colors", "Colores", weights.colors, Math.floor(weights.colors * ((filled(draft.exteriorColor) ? 3 : 0) + (filled(draft.interiorColor) ? 2 : 0)) / 5), "Agrega los colores."),
-    component("photos", "Tomas clave", weights.photos, ["frente","perfil","trasera","interior","tablero","motor"].every(k=>context.shots?.includes(k)) ? weights.photos : 0, "Etiqueta las seis tomas clave."),
-    component("extraShots", "Trasera ¾ y cajuela", weights.extraShots, ["trasera34","cajuela"].every(k=>context.shots?.includes(k)) ? weights.extraShots : 0, "Añade trasera ¾ y cajuela."),
+    component("photos", "Tomas clave", 8, keyPhotos ? 8 : 0, "Etiqueta las seis tomas clave."),
+    component("extraShots", "Tomas recomendadas", 2, keyPhotos && recommendedPhotos >= 4 ? 2 : 0, "Agrega cuatro tomas recomendadas distintas."),
     component("video", "Video", weights.video, (draft.videos.some(video => /^https:\/\/(www\.)?(youtube\.com|youtu\.be|vimeo\.com)\//i.test(video.url)) ? weights.video : 0), "Agrega un video."),
     component("defects", "Detalle de problemas", weights.defects, (draft.hasIssues && cardsComplete(draft.flaws) && (draft.flaws.length >= 2 || draft.flaws.some(flaw => flaw.photoId)) ? weights.defects : 0), "Responde y detalla los problemas conocidos."),
     component("modifications", "Detalle de modificaciones", weights.modifications, (draft.hasMods && cardsComplete(draft.mods) ? weights.modifications : 0), "Responde y detalla las modificaciones."),

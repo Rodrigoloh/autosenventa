@@ -29,7 +29,7 @@ update public.listings set insurance_coverage='amplia' where id='e2810000-0000-4
 set constraints all immediate;
 select throws_ok($test$update public.listing_documentation set insurance_current='no' where listing_id='e2810000-0000-4000-8000-000000000001'$test$,'P0001','Insurance coverage requires current insurance','cannot remove current insurance with coverage');
 update public.listing_media set shot=case sort_order when 0 then 'trasera34'::public.listing_photo_shot when 1 then 'cajuela'::public.listing_photo_shot else null end where listing_id='e2810000-0000-4000-8000-000000000001';
-select is((select (x->>'earned')::int from jsonb_array_elements(listing_quality_private.completeness('e2810000-0000-4000-8000-000000000001')->'breakdown') x where x->>'key'='extraShots'),2,'both extras earn two');
+select is((select (x->>'earned')::int from jsonb_array_elements(listing_quality_private.completeness('e2810000-0000-4000-8000-000000000001')->'breakdown') x where x->>'key'='extraShots'),0,'two extras without key shots no longer earn points');
 update public.listing_media set shot=null where listing_id='e2810000-0000-4000-8000-000000000001' and shot='cajuela';
 select is((select (x->>'earned')::int from jsonb_array_elements(listing_quality_private.completeness('e2810000-0000-4000-8000-000000000001')->'breakdown') x where x->>'key'='extraShots'),0,'one extra earns zero');
 set constraints all deferred;

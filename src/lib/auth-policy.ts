@@ -17,7 +17,7 @@ export function resolveViewer(profile: unknown): Viewer | null {
 }
 
 export function hasRequiredRole(viewer: Viewer, allowed: readonly AppRole[]) {
-  return allowed.includes(viewer.role);
+  return allowed.includes(viewer.role) || (viewer.role === "superadmin" && (allowed.includes("admin") || allowed.includes("staff")));
 }
 
 export function accessDecision(viewer: Viewer | null, allowed?: readonly AppRole[]) {

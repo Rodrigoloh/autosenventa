@@ -38,8 +38,8 @@ insert into storage.objects(bucket_id,name) select 'listing-media','e2810000-000
 insert into public.listing_media(listing_id,storage_path,media_type,mime_type,file_size_bytes,width,height,uploaded_by,sort_order,is_cover)
 select 'e2810000-0000-4000-8000-000000000001',name,'image','image/jpeg',100,1600,1200,'e2800000-0000-4000-8000-000000000001',5+row_number() over(order by name),false
 from storage.objects o where name like 'e2810000-0000-4000-8000-000000000001/%' and not exists(select 1 from listing_media m where m.storage_path=o.name);
-update public.listing_media set shot=(array['frente','perfil','trasera','interior','tablero','motor'])[sort_order+1]::public.listing_photo_shot where listing_id='e2810000-0000-4000-8000-000000000001' and sort_order<6;
-update public.listing_media set shot=case sort_order when 6 then 'trasera34'::public.listing_photo_shot when 7 then 'cajuela'::public.listing_photo_shot end where listing_id='e2810000-0000-4000-8000-000000000001' and sort_order in (6,7);
+update public.listing_media set shot=(array['frente34','lateral_izq','trasera34','asientos_del','tablero','motor'])[sort_order+1]::public.listing_photo_shot where listing_id='e2810000-0000-4000-8000-000000000001' and sort_order<6;
+update public.listing_media set shot=(array['frente','trasera','cajuela','llantas'])[sort_order-5]::public.listing_photo_shot where listing_id='e2810000-0000-4000-8000-000000000001' and sort_order in (6,7,8,9);
 update public.listings set has_known_issues=true,has_modifications=true where id='e2810000-0000-4000-8000-000000000001';
 insert into public.listing_flaws(listing_id,category,title,description) values
  ('e2810000-0000-4000-8000-000000000001','engine','Uno','Primer detalle'),('e2810000-0000-4000-8000-000000000001','brakes','Dos','Segundo detalle');

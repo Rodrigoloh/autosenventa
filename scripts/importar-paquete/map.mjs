@@ -1,4 +1,4 @@
-const shots = ['trasera34','cajuela','frente','perfil','trasera','interior','tablero','motor','llantas','detalle','defecto','otra'];
+const shots = ['frente', 'frente34', 'trasera', 'trasera34', 'lateral_izq', 'lateral_der', 'asientos_del', 'asientos_tras', 'tablero', 'motor', 'cajuela', 'rines', 'llantas', 'abajo', 'detalle', 'defecto', 'otra'];
 const categories = {Motor:'engine','Suspensión':'suspension','Rines y llantas':'wheels',Frenos:'brakes',Escape:'exhaust','Carrocería':'body',Interior:'interior','Electrónica':'electronics','Tren motriz':'drivetrain',Otro:'other'};
 export function mapPackage(f) {
   if (f.version !== 'drvn-preparador-1' || f.consentimiento?.autorizado !== true) throw Error('Versión o consentimiento inválido.');
@@ -41,6 +41,6 @@ export function mapPackage(f) {
   }
   const photos=(f.fotos??[]).map((p,i)=>{extra(p,['archivo','shot','portada','orden'],'fotos.'+i+'.'); if(typeof p.archivo!=='string'||(p.shot!=null&&!shots.includes(p.shot)))throw Error('Foto inválida.');return {file:p.archivo,shot:p.shot??null,order:p.orden??i,cover:p.portada===true};}).sort((a,b)=>a.order-b.order);
   if(photos.length>20 || photos.some(p=>!Number.isSafeInteger(p.order)||p.order<0) || new Set(photos.map(p=>p.order)).size!==photos.length || photos.filter(p=>p.cover).length>1) throw Error('Orden, portada o número de fotos inválido.');
-  if(photos.length&&!photos.some(p=>p.cover)) (photos.find(p=>p.shot==='frente')??photos[0]).cover=true;
+  if(photos.length&&!photos.some(p=>p.cover)) (photos.find(p=>p.shot==='frente34')??photos[0]).cover=true;
   return {listing,children,photos,unmapped};
 }
