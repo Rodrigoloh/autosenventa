@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { deleteDraftAction } from "@/app/cuenta/anuncios/actions";
 import { focusRing } from "@/components/ui/styles";
-import { ATTESTATIONS, type PartCard, type PublishDraft, type ServiceCard } from "@/lib/br28-draft";
+import { ATTESTATIONS, COMPLETE_BADGE_SCORE, type PartCard, type PublishDraft, type ServiceCard } from "@/lib/br28-draft";
 import { COBERTURAS, EQUIPO_MAX, EQUIPO_MAX_LARGO } from "@/lib/captura/contrato-br31";
 import { FOTOS_POR_TARJETA, ORIGINALIDAD } from "@/lib/captura/contrato-br32";
 import { DOCUMENT_TYPE_LABELS } from "@/lib/listing-labels";
@@ -485,7 +485,16 @@ export function TarjetaRevisar({ ctx }: { ctx: Asistente }) {
         </section>
       ) : null}
 
-      <Nota>Ficha al {score} %.{sugerencia ? ` Siguiente: ${sugerencia.label}.` : " Ficha completa."}</Nota>
+      {/* El puntaje es para destacar, no un requisito: el envío solo pide los mínimos de arriba. */}
+      <section aria-labelledby="r-destacar" className="mt-4.5 rounded-[1.125rem] border border-linea bg-[#171512] p-4">
+        <h3 id="r-destacar" className="etiqueta flex justify-between text-meta text-arena"><span>Para destacar</span><span className="text-hueso">{score} / 100</span></h3>
+        <p className="mt-2 text-[0.9375rem] text-hueso">
+          {score >= COMPLETE_BADGE_SCORE
+            ? "Tu anuncio sale con Ficha completa y arriba en las búsquedas."
+            : `${listo ? "Ya puedes enviarlo. " : ""}Con ${COMPLETE_BADGE_SCORE - score} ${COMPLETE_BADGE_SCORE - score === 1 ? "punto" : "puntos"} más llega a Ficha completa y sale arriba en las búsquedas.`}
+        </p>
+        {sugerencia && score < COMPLETE_BADGE_SCORE ? <p className="mt-1.5 text-nota text-arena">Lo que más suma: {sugerencia.label}. Es opcional.</p> : null}
+      </section>
 
       <fieldset className="mt-6">
         <legend className="mb-2 text-sm text-arena">Antes de enviar{declaraciones ? <span className="etiqueta ml-2 text-[0.625rem] tracking-[0.1em] text-acento">OBLIGATORIO</span> : null}</legend>
