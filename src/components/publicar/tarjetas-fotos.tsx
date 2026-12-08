@@ -1,8 +1,8 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- fotos firmadas del anuncio y vistas previas locales */
 
-import { Camera, Check, ChevronLeft, ChevronRight, Image as ImageIcon, Plus, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Camera, Check, ChevronLeft, ChevronRight, Image as ImageIcon, Plus, Video, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { deleteListingPhotoAction, setListingPhotoLayoutAction } from "@/app/cuenta/anuncios/photo-actions";
 import type { WizardPhoto } from "@/components/publish/types";
 import { PendingPhotoUploads } from "@/components/pending-photo-uploads";
@@ -15,7 +15,7 @@ import { VIDEO_TYPE_LABELS } from "@/lib/listing-labels";
 import { MAX_LISTING_PHOTOS } from "@/lib/listing-photo-validation";
 import { readPublishExtras, writePublishExtras } from "@/lib/publish-local";
 import { cn } from "@/lib/utils";
-import { botonPrimario, botonSecundario, botonTexto, Chip, Encabezado, entrada, Hoja } from "./piezas";
+import { botonPrimario, botonSecundario, botonTexto, Chip, Encabezado, Hoja } from "./piezas";
 import type { Asistente } from "./tipos";
 
 type Etiqueta = TomaBr32;
@@ -410,34 +410,77 @@ export function TarjetaEtiquetar({ ctx }: { ctx: Asistente }) {
   );
 }
 
-/** Videos de YouTube o Vimeo (hasta 3): suman al puntaje. */
+const VIDEO_MAX_SEGUNDOS = 60;
+
+/** Duración de un video local, leyendo solo sus metadatos. */
+function duracionDe(url: string) {
+  return new Promise<number>((resolve) => {
+    const video = document.createElement("video");
+    video.preload = "metadata";
+    video.onloadedmetadata = () => resolve(video.duration);
+    video.onerror = () => resolve(Number.NaN);
+    video.src = url;
+  });
+}
+
+/**
+ * «Agregar video»: grabar con la cámara o elegir de la galería; un video de hasta 60 s.
+ * TODO(BR-33): subirlo con el circuito de medios de video cuando Codex lo entregue. Hoy el video se queda en esta
+ * pantalla (vista previa local) y no se guarda ni cuenta para el puntaje. Los enlaces que ya existían se conservan
+ * y solo se pueden quitar.
+ */
 function Videos({ ctx }: { ctx: Asistente }) {
   const { draft, set } = ctx;
-  const cambiar = (id: string, patch: { type?: string; url?: string }) => set({ videos: draft.videos.map((item) => (item.id === id ? { ...item, ...patch } : item)) });
+  const grabar = useRef<HTMLInputElement>(null);
+  const galeria = useRef<HTMLInputElement>(null);
+  const [local, setLocal] = useState<{ url: string; nombre: string; segundos: number } | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => () => { if (local) URL.revokeObjectURL(local.url); }, [local]);
+  const recibir = async (file: File | undefined) => {
+    setError("");
+    if (!file) return;
+    if (!file.type.startsWith("video/")) { setError("Ese archivo no es un video."); return; }
+    const url = URL.createObjectURL(file);
+    const segundos = await duracionDe(url);
+    if (!Number.isFinite(segundos)) { URL.revokeObjectURL(url); setError("No pudimos abrir ese video. Prueba con otro."); return; }
+    if (segundos > VIDEO_MAX_SEGUNDOS + 0.5) { URL.revokeObjectURL(url); setError(`Dura ${Math.round(segundos)} s; el máximo es ${VIDEO_MAX_SEGUNDOS} s. Recórtalo y vuelve a elegirlo.`); return; }
+    setLocal({ url, nombre: file.name, segundos: Math.round(segundos) });
+  };
+  const entrada = (ref: RefObject<HTMLInputElement | null>, capture?: boolean) => (
+    <input ref={ref} type="file" accept="video/*" {...(capture ? { capture: "environment" as const } : {})} className="sr-only" tabIndex={-1} aria-hidden="true"
+      onChange={(event) => { void recibir(event.target.files?.[0]); event.target.value = ""; }} />
+  );
   return (
     <section aria-labelledby="f-videos" className="mt-6">
-      <h3 id="f-videos" className="text-sm text-arena">Video <span className="text-tabaco">· opcional</span></h3>
-      <p className="ayuda mt-0.5">Enlaces de YouTube o Vimeo. Un arranque en frío ayuda mucho.</p>
-      <ul className="mt-2.5 grid gap-2.5">
-        {draft.videos.map((video) => (
-          <li key={video.id} className="grid gap-2 rounded-[0.875rem] border border-linea bg-[#171512] p-3">
-            <div className="flex gap-2">
-              <select aria-label="Tipo de video" value={video.type} onChange={(event) => cambiar(video.id, { type: event.target.value })} className={entrada}>
-                {Object.entries(VIDEO_TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
+      <h3 id="f-videos" className="text-sm text-arena">Video <span className="text-arena">· opcional</span></h3>
+      <p className="ayuda mt-0.5">Un video de hasta {VIDEO_MAX_SEGUNDOS} s. Un arranque en frío ayuda mucho.</p>
+      {draft.videos.length ? (
+        <ul className="mt-2.5 grid gap-2">
+          {draft.videos.map((video) => (
+            <li key={video.id} className="flex items-center gap-2 rounded-[0.875rem] border border-linea bg-[#171512] py-1 pr-1 pl-3.5 text-nota">
+              <span className="min-w-0 flex-1 truncate text-arena">{VIDEO_TYPE_LABELS[video.type] ?? "Video"} · enlace anterior</span>
               <button type="button" aria-label="Quitar video" onClick={() => set({ videos: draft.videos.filter((item) => item.id !== video.id) })}
-                className={cn("grid size-12 shrink-0 place-items-center rounded-full text-arena hover:text-hueso", focusRing)}><X className="size-5" aria-hidden="true" /></button>
-            </div>
-            <input type="url" inputMode="url" aria-label="Enlace del video" placeholder="https://youtu.be/…" value={video.url} enterKeyHint="done"
-              onChange={(event) => cambiar(video.id, { url: event.target.value })} className={entrada} />
-          </li>
-        ))}
-      </ul>
-      {draft.videos.length < 3 ? (
-        <button type="button" onClick={() => set({ videos: [...draft.videos, { id: crypto.randomUUID(), type: "cold_start", url: "" }] })} className={cn(botonSecundario, "mt-2.5 w-full")}>
-          <Plus className="size-5" aria-hidden="true" />Agregar video
-        </button>
+                className={cn("grid size-11 shrink-0 place-items-center rounded-full text-arena hover:text-hueso", focusRing)}><X className="size-5" aria-hidden="true" /></button>
+            </li>
+          ))}
+        </ul>
       ) : null}
+      {local ? (
+        <figure className="mt-2.5 overflow-hidden rounded-[0.875rem] border border-linea bg-[#171512]">
+          <video src={local.url} controls playsInline className="aspect-video w-full bg-noche" />
+          <figcaption className="flex items-center gap-2 py-1 pr-1 pl-3.5 text-nota">
+            <span className="min-w-0 flex-1 truncate text-arena">{local.segundos} s · aún no se guarda</span>
+            <button type="button" onClick={() => setLocal(null)} className={cn("min-h-11 px-3 text-hueso underline underline-offset-4", focusRing)}>Quitar</button>
+          </figcaption>
+        </figure>
+      ) : (
+        <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+          <button type="button" onClick={() => grabar.current?.click()} className={cn(botonSecundario, "w-full")}><Video className="size-5" aria-hidden="true" />Grabar</button>
+          <button type="button" onClick={() => galeria.current?.click()} className={cn(botonSecundario, "w-full")}><Plus className="size-5" aria-hidden="true" />Elegir de galería</button>
+        </div>
+      )}
+      {error ? <p role="alert" className="mt-2 text-nota text-peligro">{error}</p> : null}
+      {entrada(grabar, true)}{entrada(galeria)}
     </section>
   );
 }

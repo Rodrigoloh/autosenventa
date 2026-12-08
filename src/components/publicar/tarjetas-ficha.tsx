@@ -19,7 +19,7 @@ import { LEGAL_ORIGINS } from "@/lib/publish-draft-mapping";
 import { forgetPublishExtras } from "@/lib/publish-local";
 import { cn } from "@/lib/utils";
 import { tituloDe } from "./asistente";
-import { botonPrimario, botonSecundario, Campo, Chip, Encabezado, entrada, FilaSelector, Hoja, Lista, Nota, Par, Selector, SiNo, Texto } from "./piezas";
+import { botonPrimario, botonSecundario, Campo, Chip, Encabezado, entrada, FilaSelector, Hoja, Lista, Par, Selector, SiNo, Texto } from "./piezas";
 import type { Asistente } from "./tipos";
 
 const ANIO = new Date().getFullYear();
