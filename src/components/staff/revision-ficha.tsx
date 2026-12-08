@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- fotos privadas firmadas y efímeras */
 import type { ReactNode } from "react";
+import { PART_LABEL, type PartCategory } from "@/lib/br28-draft";
 import type { PrivateListingPhoto } from "@/lib/listing-media";
 import { richFieldLabel, richValueLabel } from "@/lib/listing-labels";
 
@@ -51,9 +52,10 @@ export function Partes({ items, tipo, photos }: { items: Parte[]; tipo: "flaw" |
   return (
     <ul className="mt-3 grid gap-2">
       {items.map((item) => {
-        const categoria = richValueLabel("category", item.category, tipo);
+        const traducida = richValueLabel("category", item.category, tipo);
+        const categoria = traducida === item.category && item.category in PART_LABEL ? PART_LABEL[item.category as PartCategory] : traducida;
         const nombre = item.name ?? item.title;
-        const texto = [nombre && nombre !== categoria && nombre !== "Otro" ? nombre : "", item.description ?? ""].filter(Boolean).join(". ");
+        const texto = [nombre && nombre !== categoria && nombre !== "Otro" && !Object.values(PART_LABEL).includes(nombre) ? nombre : "", item.description ?? ""].filter(Boolean).join(". ");
         const foto = item.photo_id ? photos.find((photo) => photo.id === item.photo_id)?.signedUrl : null;
         return (
           <li key={item.id} className="flex gap-3 rounded-[0.75rem] border border-linea bg-tarjeta p-3.5">
