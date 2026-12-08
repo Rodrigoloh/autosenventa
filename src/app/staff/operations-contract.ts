@@ -1,4 +1,5 @@
-export type AppRole = "user" | "staff" | "admin";
+export type { AppRole } from "@/lib/constants";
+import type { AppRole } from "@/lib/constants";
 
 export type StaffOperationError =
   | "AUTH_REQUIRED" | "FORBIDDEN" | "INVALID" | "NOT_FOUND" | "LAST_ADMIN" | "UNKNOWN";

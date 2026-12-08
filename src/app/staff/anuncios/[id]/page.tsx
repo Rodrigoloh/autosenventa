@@ -1,3 +1,4 @@
+import { hasRequiredRole } from "@/lib/auth-policy";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { z } from "zod";
@@ -69,8 +70,9 @@ export default async function ReviewListingPage({ params, searchParams }: { para
   ]);
   const { data: receipts } = await supabase.from('listing_service_receipts').select('service_id').eq('listing_id', id);
   const attestation = submission.data;
+  const mayReviewListing = listing.owner_id !== viewer.id || hasRequiredRole(viewer, ["superadmin"]);
   const reviewControl = listing.status === "submitted"
-    ? <ClaimReviewForm listingId={id} />
+    ? (mayReviewListing ? <ClaimReviewForm listingId={id} /> : null)
     : listing.status === "in_review" && listing.reviewer_id === viewer.id
       ? <p role="status" className="font-bold text-hueso">Revisión asignada a tu cuenta. En revisión desde {listing.review_started_at ? formatDate(listing.review_started_at) : "fecha desconocida"}</p>
       : listing.status === "in_review"
@@ -94,7 +96,7 @@ export default async function ReviewListingPage({ params, searchParams }: { para
         <div className="mt-6">{reviewControl}</div>
       </header>
       {listing.status === "published" || listing.status === "paused" ? <ListingPublicationControls listingId={id} status={listing.status} returnView={returnView} /> : null}
-      {listing.status === "in_review" && (listing.reviewer_id === viewer.id || viewer.role === "admin") ? <ReviewDecisionForm listingId={id} returnView={returnView} /> : null}
+      {mayReviewListing && listing.status === "in_review" && (listing.reviewer_id === viewer.id || hasRequiredRole(viewer, ["admin"])) ? <ReviewDecisionForm listingId={id} returnView={returnView} /> : null}
       {listing.status === "published" ? <Link href={`/autos/${id}`} className="mt-6 inline-flex bg-hueso px-5 py-3 text-sm font-bold text-noche rounded-full">Ver publicación pública</Link> : null}
       <div className="mt-8"><ListingPhotoGallery photos={photos} /></div>
       <dl className="mt-8 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
