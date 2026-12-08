@@ -143,7 +143,7 @@ export default async function ReviewListingPage({ params, searchParams }: { para
         <Seccion titulo="Videos">
           {(richVideos.data ?? []).length ? <ul className="mt-3 grid gap-2">{(richVideos.data ?? []).map((item) => (
             <li key={item.id}>{typeof item.external_url === "string" && /^https:\/\/(www\.)?(youtube\.com|youtu\.be|vimeo\.com)\//i.test(item.external_url)
-              ? <a href={item.external_url} target="_blank" rel="noopener noreferrer" className="break-all text-nota text-hueso underline underline-offset-4">{richValueLabel("video_type", item.video_type)}: {item.external_url}</a>
+              ? <a href={item.external_url} target="_blank" rel="noopener noreferrer" className="break-all text-nota text-hueso underline underline-offset-4">Ver video: {richValueLabel("video_type", item.type)} · {item.external_url}</a>
               : <span className="text-nota text-arena">Enlace no válido</span>}</li>
           ))}</ul> : <p className="mt-2 text-nota text-arena">Sin datos.</p>}
         </Seccion>
