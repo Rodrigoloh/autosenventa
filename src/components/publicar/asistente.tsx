@@ -22,6 +22,7 @@ import { listingActionErrorText } from "@/lib/seller-access";
 import { cn } from "@/lib/utils";
 import { botonPrimario, botonTexto } from "./piezas";
 import { TarjetaBasico, TarjetaCuenta, TarjetaEntendimos, TarjetaHola, TarjetaTecnica } from "./tarjetas-auto";
+import { FichaLateral } from "./ficha-lateral";
 import { TarjetaEtiquetar, TarjetaFotos } from "./tarjetas-fotos";
 import { TarjetaEquipo, TarjetaEstado, TarjetaHistoria, TarjetaPapeles, TarjetaRevisar, TarjetaServicios } from "./tarjetas-ficha";
 import type { Asistente, Guardado } from "./tipos";
@@ -299,7 +300,9 @@ export function AsistentePublicar({ data, tarjetaInicial }: { data: WizardData; 
 
   return (
     <div data-asistente className="cromo-privado min-h-dvh bg-noche text-hueso">
-      <div className="mx-auto flex min-h-dvh max-w-[32.5rem] flex-col pb-[calc(6rem+env(safe-area-inset-bottom))]">
+      {/* Móvil: una columna. Escritorio (≥1024 px): tarjeta de ~600 px a la izquierda y «Tu ficha» fija a la derecha. */}
+      <div className="mx-auto min-h-dvh max-w-[32.5rem] pb-[calc(6rem+env(safe-area-inset-bottom))] lg:grid lg:max-w-[78rem] lg:grid-cols-[37.5rem_minmax(0,1fr)] lg:gap-12 lg:px-8">
+      <div className="flex min-h-dvh flex-col lg:min-h-0">
         <header className="sticky top-0 z-30 lg:top-19 bg-linear-to-b from-noche from-78% to-noche/0 px-4.5 pt-[calc(0.625rem+env(safe-area-inset-top))] pb-3.5">
           <div className="flex items-center gap-2.5">
             <button type="button" onClick={atras} aria-label="Atrás" className={cn("grid size-10 place-items-center rounded-full text-arena hover:text-hueso", focusRing, !previa && "invisible")}>
@@ -314,7 +317,7 @@ export function AsistentePublicar({ data, tarjetaInicial }: { data: WizardData; 
               <X className="size-5" aria-hidden="true" />
             </button>
           </div>
-          <MiniFicha ctx={ctx} onClick={() => mover("revisar")} />
+          <div className="lg:hidden"><MiniFicha ctx={ctx} onClick={() => mover("revisar")} /></div>
           <p className="ayuda mt-1.5 text-right" role="status" aria-live="polite">{textoGuardado(guardado)}</p>
         </header>
 
@@ -336,15 +339,21 @@ export function AsistentePublicar({ data, tarjetaInicial }: { data: WizardData; 
           </div>
         </main>
       </div>
+      <div className="hidden lg:block">
+        <div className="sticky top-24 pt-4 pb-8"><FichaLateral ctx={ctx} /></div>
+      </div>
+      </div>
 
       <div className="fixed inset-x-0 bottom-0 z-40 bg-linear-to-b from-noche/0 to-noche to-30% px-4.5 pt-5.5 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-        <div className="mx-auto flex max-w-[30.25rem] items-center gap-2.5">
+        <div className="mx-auto max-w-[30.25rem] lg:max-w-[78rem] lg:px-8">
+        <div className="flex items-center gap-2.5 lg:w-[37.5rem] lg:px-5.5">
           {def.saltar ? <button type="button" onClick={saltar} className={botonTexto}>{def.saltar}</button> : null}
           <button type="button" onClick={principal} disabled={!sigHabilitado || (actual === "revisar" && enviando)}
             aria-describedby={actual === "revisar" && !evaluation.canSubmit ? "faltan-titulo" : undefined}
             className={cn(botonPrimario, "flex-1", actual === "revisar" && !evaluation.canSubmit && "opacity-60")}>
             {textoBoton}
           </button>
+        </div>
         </div>
       </div>
 
