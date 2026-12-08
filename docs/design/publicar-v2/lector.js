@@ -76,7 +76,7 @@
     'Suzuki': { a: ['suzuki'], m: { 'Swift': ['swift'], 'Jimny': ['jimny*'], 'Samurai': ['samurai*'], 'Vitara': ['vitara*'], 'Ignis': ['ignis'] } },
     'Tesla': { a: ['tesla'], m: { 'Model 3': ['model 3'], 'Model S': ['model s'], 'Model Y': ['model y'], 'Model X': ['model x'] } },
     'Toyota': { a: ['toyota'], m: { 'Supra': ['supra*'], 'Celica': ['celica*'], 'MR2': ['mr2*', 'mr-2*'], 'GR86': ['gr86*', 'gr 86', '86'], 'Corolla': ['corolla*'], 'Camry': ['camry*'], 'Tacoma': ['tacoma*'], 'Hilux': ['hilux*'], 'Land Cruiser': ['land cruiser*', 'fj40*', 'fj60', 'fj62', 'fj80'], 'FJ Cruiser': ['fj cruiser*'], '4Runner': ['4runner*', '4 runner'], 'Tundra': ['tundra*'], 'Yaris': ['yaris*'], 'Prius': ['prius*'], 'Sienna': ['sienna'], 'RAV4': ['rav4*', 'rav 4'], 'GR Yaris': ['gr yaris*'] } },
-    'Volkswagen': { a: ['volkswagen', 'vw', 'volks'], m: { 'Sedán': ['vocho*', 'sedan', 'escarabajo*', 'beetle clasico', 'bocho*'], 'Beetle': ['beetle', 'new beetle*', 'beatle'], 'Golf': ['golf'], 'GTI': ['gti'], 'Jetta': ['jetta*', 'bora*', 'clasico'], 'Passat': ['passat*'], 'Corrado': ['corrado*'], 'Scirocco': ['scirocco*'], 'Combi': ['combi*', 'kombi*', 'transporter', 'vanagon*'], 'Caribe': ['caribe*'], 'Atlantic': ['atlantic*'], 'Safari': ['safari'], 'Brasilia': ['brasilia*'], 'Polo': ['polo'], 'Vento': ['vento*'], 'Pointer': ['pointer*'], 'Golf R': ['golf r'], 'Amarok': ['amarok*'], 'Tiguan': ['tiguan*'], 'Karmann Ghia': ['karmann ghia*', 'karman ghia*', 'karmann*'] } },
+    'Volkswagen': { a: ['volkswagen', 'vw', 'volks'], m: { 'Sedán': ['vocho*', 'sedan', 'escarabajo*', 'beetle clasico', 'bocho*'], 'Beetle': ['beetle', 'new beetle*', 'beatle'], 'Golf': ['golf*', 'caribe golf'], 'GTI': ['gti'], 'Jetta': ['jetta*', 'bora*', 'clasico'], 'Passat': ['passat*'], 'Corrado': ['corrado*'], 'Scirocco': ['scirocco*'], 'Combi': ['combi*', 'kombi*', 'transporter', 'vanagon*'], 'Caribe': ['caribe*'], 'Atlantic': ['atlantic*'], 'Safari': ['safari'], 'Brasilia': ['brasilia*'], 'Polo': ['polo'], 'Vento': ['vento*'], 'Pointer': ['pointer*'], 'Golf R': ['golf r'], 'Amarok': ['amarok*'], 'Tiguan': ['tiguan*'], 'Karmann Ghia': ['karmann ghia*', 'karman ghia*', 'karmann*'] } },
     'Volvo': { a: ['volvo'], m: { '240': ['240'], 'XC90': ['xc90*'], 'XC60': ['xc60*'], 'V60': ['v60'], 'S60': ['s60'], 'C30': ['c30'], 'P1800': ['p1800*'] } },
     'Triumph': { a: ['triumph'], m: { 'Spitfire': ['spitfire*'], 'TR6': ['tr6*'], 'TR4': ['tr4*'], 'GT6': ['gt6*'] } },
   };
@@ -88,7 +88,7 @@
   }
   MODELOS.sort((x, y) => y.alias.length - x.alias.length);
 
-  const VERSIONES = ['type r', 'type s', 'type-r', 'si', 'gti', 'gli', 'glx', 'gls', 'gt', 'gts', 'gt3', 'gt3 rs', 'gt2', 'gt500', 'gt350', 'rs', 'r', 'ss', 'srt', 'srt8', 'srt-8', 'srt4', 'srt-4', 'hellcat', 'scat pack', 'r/t', 'rt', 'sxt', 'shelby', 'mach 1', 'boss 302', 'bullitt', 'sti', 'wrx', 'nismo', 'amg', 'm sport', 'm-sport', 'turbo s', 'turbo', 'carrera 4s', 'carrera s', 'carrera 4', 'carrera', 'targa', 'speedster', 'spyder', 'gt4', 'limited', 'premium', 'highline', 'comfortline', 'trendline', 'sportline', 'exclusive', 'gli', 'cupra', 'fr', 'touring', 'sport', 'base', 'le', 'se', 'xle', 'xse', 'sr5', 'trd', 'trd pro', 'raptor', 'z28', 'z/28', 'ls', 'lt', 'ltz', 'zl1', 'z06', 'grand sport', 'stingray', 'rs6', 'evo', 'evolution', 'club', 'club sport', 'mazdaspeed', 'red sport', 'v-spec', 'vspec', 'competition', 'cs', 'csl', 'jcw', 'john cooper works', 's line', 'quattro', 'fox', 'hb', 'luxury', 'platinum', 'king ranch', 'lariat', 'xlt', 'denali', 'rubicon', 'sahara', 'trailhawk', 'overland', 'summit'];
+  const VERSIONES = ['mk1', 'mk2', 'mk3', 'mk4', 'mk5', 'mk6', 'mk7', 'mk8', 'cabriolet', 'type r', 'type s', 'type-r', 'si', 'gti', 'gli', 'glx', 'gls', 'gt', 'gts', 'gt3', 'gt3 rs', 'gt2', 'gt500', 'gt350', 'rs', 'r', 'ss', 'srt', 'srt8', 'srt-8', 'srt4', 'srt-4', 'hellcat', 'scat pack', 'r/t', 'rt', 'sxt', 'shelby', 'mach 1', 'boss 302', 'bullitt', 'sti', 'wrx', 'nismo', 'amg', 'm sport', 'm-sport', 'turbo s', 'turbo', 'carrera 4s', 'carrera s', 'carrera 4', 'carrera', 'targa', 'speedster', 'spyder', 'gt4', 'limited', 'premium', 'highline', 'comfortline', 'trendline', 'sportline', 'exclusive', 'gli', 'cupra', 'fr', 'touring', 'sport', 'base', 'le', 'se', 'xle', 'xse', 'sr5', 'trd', 'trd pro', 'raptor', 'z28', 'z/28', 'ls', 'lt', 'ltz', 'zl1', 'z06', 'grand sport', 'stingray', 'rs6', 'evo', 'evolution', 'club', 'club sport', 'mazdaspeed', 'red sport', 'v-spec', 'vspec', 'competition', 'cs', 'csl', 'jcw', 'john cooper works', 's line', 'quattro', 'fox', 'hb', 'luxury', 'platinum', 'king ranch', 'lariat', 'xlt', 'denali', 'rubicon', 'sahara', 'trailhawk', 'overland', 'summit'];
   VERSIONES.sort((a, b) => b.length - a.length);
 
   const ESTADOS = {
@@ -233,7 +233,7 @@
       const m = rx(`${B}${esc(v)}${E}`, 'g'); m.lastIndex = desde; const r = m.exec(cab);
       if (r && !usados.some(([a, b]) => r.index < b && r.index + v.length > a) && !(modelo && normalizar(modelo) === v)) { vs.push([r.index, v]); usados.push([r.index, r.index + v.length]); }
     }
-    if (vs.length) { const txt = vs.sort((a, b) => a[0] - b[0]).map(x => x[1]).join(' '); const vv = txt.replace(/\b([a-z])/g, c => c.toUpperCase()).replace(/\b(\d[a-z])\b/g, s => s.toUpperCase()).replace(/\b(Gti|Gli|Gt|Gts|Gt3|Rs|Ss|Srt|Srt8|Sti|Wrx|Amg|Jcw|Le|Se|Xle|Xse|Sr5|Trd|Ls|Lt|Ltz|Zl1|Z06|Z28|Sxt|Rt|Glx|Gls|Si|Fr|Hb|Cs|Csl|Xlt|Gt4|Gt2|Gt500|Gt350)\b/g, s => s.toUpperCase()); version = version ? version + ' ' + vv : vv; }
+    if (vs.length) { const txt = vs.sort((a, b) => a[0] - b[0]).map(x => x[1]).join(' '); const vv = txt.replace(/\b([a-z])/g, c => c.toUpperCase()).replace(/\b(\d[a-z])\b/g, s => s.toUpperCase()).replace(/\bMk(\d)/g, "MK$1").replace(/\b(Gti|Gli|Gt|Gts|Gt3|Rs|Ss|Srt|Srt8|Sti|Wrx|Amg|Jcw|Le|Se|Xle|Xse|Sr5|Trd|Ls|Lt|Ltz|Zl1|Z06|Z28|Sxt|Rt|Glx|Gls|Si|Fr|Hb|Cs|Csl|Xlt|Gt4|Gt2|Gt500|Gt350)\b/g, s => s.toUpperCase()); version = version ? version + ' ' + vv : vv; }
     if (version) set('version', version, desde > 0 ? desde : -1, 10);
 
     // --- año ---
@@ -272,6 +272,7 @@
     if ((m = primero(/(?<![a-z0-9])(?:[li]([3-6])|([3-6])\s*(?:cil\.?|cilindros)?\s*en linea)(?![a-z0-9])/g))) { set('cilindros', +(m[1] || m[2]), m.index, m[0].length); set('config', 'L', m.index, m[0].length); }
     if ((m = primero(/(?<![a-z])(boxer|bóxer|plano|flat ?[46])(?![a-z])/g))) set('config', 'boxer', m.index, m[0].length);
     if ((m = primero(/(?<![a-z])(rotativo|rotary|wankel|13b|20b)(?![a-z])/g))) { set('config', 'rotativo', m.index, m[0].length); }
+    if ((m = primero(/(?<![\d.,$])(\d\.\d)t(?![a-z])/g))) { set('litros', parseFloat(m[1]), m.index, m[0].length); set('aspiracion', 'turbo', m.index, m[0].length); }
     if ((m = primero(/(?<![\d.,$])(\d\.\d)\s*(?:l|lt|lts|litros)(?![a-z])/g)) || (m = primero(/motor\s*(?:de\s*)?(\d\.\d)(?!\d)/g)) || (m = primero(/(?<![\d.,$])(\d\.\d)\s*(?=turbo|v\d|tfsi|tsi|fsi|vtec|i-vtec)/g))) { const l = parseFloat(m[1]); if (l >= 0.6 && l <= 8.5) set('litros', l, m.index, m[0].length); }
     else if ((m = primero(/(?:motor\s*(?:de\s*)?|(?<![\d$.,]))(\d{3,4})\s*(?:cc|c\.c\.|centimetros)(?![a-z])/g)) || (m = primero(/motor\s*(?:de\s*)?(1[0-9]00|[5-9]00|2[0-9]00)(?!\d)/g))) { const l = Math.round(+m[1] / 100) / 10; if (l >= 0.5 && l <= 8.5) set('litros', l, m.index, m[0].length); }
     if ((m = primero(/(?<![a-z])(biturbo|bi-turbo|bi turbo|twin ?-?turbo|doble turbo)(?![a-z])/g))) set('aspiracion', 'biturbo', m.index, m[0].length);
@@ -318,13 +319,17 @@
         if (/(placas?|emplacad[oa]|empadronad[oa])\s*(de|del|en)?\s*$/.test(ant)) continue;
         if (k === 'Durango' && marca === 'Dodge' && modelo === 'Durango') continue;
         if (k === 'León' && /seat/.test(N)) continue;
-        const sc = (/(ubicad[oa]|ubicacion|en|zona|entrego en|cdad|ciudad)\s*:?\s*$/.test(ant) ? 2 : 0) + a.length / 50;
+        const antL = N.slice(Math.max(0, r.index - 60), r.index);
+        let sc = (/(ubicad[oa]|ubicacion|en|zona|entrego en|cdad|ciudad)\s*:?\s*$/.test(ant) ? 2 : 0) + a.length / 50;
+        if (/(ahora|actualmente|hoy|la tengo|lo tengo|esta en|se encuentra|ubicad[oa]|entrego|para verlo|disponible en)[^.]{0,30}$/.test(antL)) sc += 4;
+        if (/(encontre|compre|traje|consegui|venia|era de|vivia|abandonad[oa]|origen|nacio|lo trajeron|vino de)[^.]{0,40}$/.test(antL)) sc -= 4;
         if (!ciu || sc > ciu.sc) ciu = { k, i: r.index, len: a.length, sc };
         break;
       }
     }
+    if (ciu && ciu.sc <= -3) ciu = null;
     if (ciu) { set('ciudad', ciu.k, ciu.i, ciu.len); if (CIUDAD_ESTADO[ciu.k]) set('estado', CIUDAD_ESTADO[ciu.k], ciu.i, ciu.len); }
-    if (!out.campos.estado) for (const [k, a] of EST) { if (a.length < 3) continue; const r = primero(rx(`${B}${esc(a)}${E}`, 'g')); if (r) { const ant = N.slice(Math.max(0, r.index - 24), r.index); if (/(placas?|emplacad[oa])\s*(de|del|en)?\s*$/.test(ant)) continue; set('estado', k, r.index, a.length); break; } }
+    if (!out.campos.estado) { let mejorE = null; for (const [k, a] of EST) { if (a.length < 3) continue; for (const r of todos(rx(`${B}${esc(a)}${E}`, 'g'))) { const ant = N.slice(Math.max(0, r.index - 24), r.index); if (/(placas?|emplacad[oa])\s*(de|del|en)?\s*$/.test(ant)) continue; const antL = N.slice(Math.max(0, r.index - 60), r.index); let sc = 0; if (/(ahora|actualmente|la tengo|lo tengo|esta en|se encuentra|ubicad[oa]|entrego)[^.]{0,30}$/.test(antL)) sc += 4; if (/(encontre|compre|traje|consegui|venia|era de|abandonad[oa]|origen|vino de)[^.]{0,40}$/.test(antL)) sc -= 4; if (!mejorE || sc > mejorE.sc) mejorE = { k, i: r.index, len: a.length, sc }; } } if (mejorE && mejorE.sc > -4) set('estado', mejorE.k, mejorE.i, mejorE.len); }
 
     // --- oraciones para servicios, problemas, mods ---
     const oraciones = [];
@@ -341,7 +346,6 @@
     const tipoDe = s => /(motor|aceite|junta|compresion|turbo|admision|intake|chip|repro|stage|intercooler|downpipe|bujias|swap)/.test(s) ? 'Motor' : /(suspension|amortiguador|buje|coilover|rebajad|levantad|lift)/.test(s) ? 'Suspensión' : /(freno|balata|disco|bbk|brembo)/.test(s) ? 'Frenos' : /(rin|llanta)/.test(s) ? 'Rines y llantas' : /(escape|silenciador|cat ?back|headers|mofle)/.test(s) ? 'Escape' : /(golpe|rayon|pintura|despint|oxido|abollad|defensa|cofre|puerta|parabrisas|estrellad|aleron|body ?kit|wrap|vinil|polarizad|faro)/.test(s) ? 'Carrocería' : /(asiento|vestidura|tablero|cielo|techo interior|alfombra|volante|consola)/.test(s) ? 'Interior' : /(estereo|pantalla|bocina|electric|clima|aire|a\/c|ac|vidrio|foco|testigo|check engine|alarma|sensor|led)/.test(s) ? 'Electrónica' : /(clutch|embrague|transmision|caja|diferencial|cardan|flecha|homocinetica)/.test(s) ? 'Tren motriz' : 'Otro';
     for (const o of oraciones) {
       const s = o.n;
-      if (s.length > 220) continue;
       if (SERV.test(s) && !/(necesita|requiere|le falta|pendiente)/.test(s)) {
         let fecha = null; const f1 = /(ene(?:ro)?|feb(?:rero)?|mar(?:zo)?|abr(?:il)?|may(?:o)?|jun(?:io)?|jul(?:io)?|ago(?:sto)?|sep(?:t(?:iembre)?)?|oct(?:ubre)?|nov(?:iembre)?|dic(?:iembre)?)\.?\s*(?:de\s*|del\s*)?(20\d{2})/.exec(s); const f2 = /(?<!\d)(\d{1,2})[/-](20\d{2})(?!\d)/.exec(s); const f3 = /(?:en|del|desde)\s*(20\d{2})/.exec(s);
         if (f1) fecha = `${f1[2]}-${String(MESES[f1[1]] || MESES[f1[1].slice(0, 3)] || 1).padStart(2, '0')}-01`; else if (f2 && +f2[1] >= 1 && +f2[1] <= 12) fecha = `${f2[2]}-${String(+f2[1]).padStart(2, '0')}-01`; else if (f3) fecha = `${f3[1]}-01-01`;
@@ -351,6 +355,7 @@
       }
       for (const c of clausulas(o)) {
         const q = c.n;
+        if (q.length > 220) continue;
         if (PROB_NO.test(q)) { if (out.problemas.tiene === null) { out.problemas.tiene = false; out.problemas.s = c.t; } }
         else if (PROB_SI.test(q) && !/(sin|cero|ningun|no tiene)\s+\w*\s*(detalle|falla|golpe|problema)/.test(q) && !SERV.test(q)) { out.problemas.tiene = true; out.problemas.items.push({ tipo: tipoDe(q), descripcion: c.t.slice(0, 200) }); out.problemas.s = out.problemas.s || c.t; }
         if (MOD_NO.test(q) && !MOD_SI.test(q)) { if (out.mods.tiene === null) { out.mods.tiene = false; out.mods.s = c.t; } }

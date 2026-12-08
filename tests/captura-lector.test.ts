@@ -4,7 +4,7 @@ import test from "node:test";
 import { leer, marcas, modelos } from "../src/lib/captura/lector";
 
 type Caso = { texto: string; esperado: Record<string, string | number>; problemas: boolean | null; mods: boolean | null; servicios: number };
-const casos: Caso[] = JSON.parse(readFileSync("docs/design/captura/lector.casos.json", "utf8"));
+const casos: Caso[] = JSON.parse(readFileSync("docs/design/publicar-v2/lector.casos.json", "utf8"));
 
 casos.forEach((caso, index) => {
   test(`caso ${index + 1}: ${caso.texto.split("\n")[0]}`, () => {

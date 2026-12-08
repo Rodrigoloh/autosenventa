@@ -5,7 +5,7 @@ import { emptyPublishDraft } from "../src/lib/br28-draft";
 import { lecturaABorrador } from "../src/lib/captura/a-br28";
 import { leer } from "../src/lib/captura/lector";
 
-const casos: { texto: string }[] = JSON.parse(readFileSync("docs/design/captura/lector.casos.json", "utf8"));
+const casos: { texto: string }[] = JSON.parse(readFileSync("docs/design/publicar-v2/lector.casos.json", "utf8"));
 const taxonomy = { brands: [{ id: 7, name: "Volkswagen" }, { id: 9, name: "Mazda" }], models: [{ id: 70, name: "Golf", brand_id: 7 }, { id: 90, name: "MX-5", brand_id: 9 }] };
 
 test("el Golf GTI llena la ficha con los valores de BR-28", () => {
@@ -51,4 +51,9 @@ test("las velocidades van a transmission_speeds (3–10) y no pisan lo escrito",
   assert.equal(escrito.patch.transmissionSpeeds, undefined);
   const vocho = lecturaABorrador(leer("Vocho 1992, 4 velocidades"), emptyPublishDraft(), taxonomy);
   assert.equal(vocho.patch.transmissionSpeeds, 4);
+});
+
+test("ubicación: cuenta dónde está ahora, no dónde lo encontró", () => {
+  const { patch } = lecturaABorrador(leer("Golf 1990. Lo encontré en edomex y ahora lo tengo en queretaro queretaro"), emptyPublishDraft(), taxonomy);
+  assert.deepEqual([patch.city, patch.stateRegion], ["Querétaro", "Querétaro"]);
 });
