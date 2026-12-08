@@ -284,9 +284,7 @@ function Rejilla({ ctx, onFoto, guardar }: { ctx: Asistente; onFoto: (id: string
         <li key={item.id} className={cn("relative aspect-square overflow-hidden rounded-xl bg-tarjeta", item.state !== "error" && "foto-cargando")}>
           <img src={item.preview} alt="" className={cn("size-full object-cover", item.state === "error" ? "opacity-30" : "opacity-60")} />
           {item.state === "error" ? (
-            <button type="button" onClick={() => uploads.retry(item.id)} className={cn("absolute inset-0 grid place-items-center content-center gap-1 bg-noche/55 text-center text-[0.75rem] text-hueso", focusRing)}>
-              <span className="text-peligro">No se subió</span><span className="underline underline-offset-4">Reintentar</span>
-            </button>
+            <span className="absolute inset-0 grid place-items-center bg-noche/55 text-center text-[0.75rem] text-peligro">No se subió</span>
           ) : (
             <span className="absolute inset-x-1.5 bottom-1.5 grid gap-1">
               <span className="etiqueta text-[0.625rem] text-hueso">{ETAPA[item.state] ?? "Subiendo"}{item.state === "subiendo" ? ` ${item.progress ?? 0} %` : ""}</span>
