@@ -10,8 +10,9 @@ import { getFoundingSeller } from "@/lib/seller-access-server";
 import { buildListingDetail, EMPTY_RICH, type RichListingData } from "@/lib/listing-detail";
 import { detailListingDates } from "@/lib/listing-dates";
 import { formatMxn } from "@/lib/listing-display";
-import { getPublicListing } from "@/lib/public-listing-detail";
 import { COMPLETE_BADGE_SCORE } from "@/lib/br28-draft";
+import { getSignedListingVideo } from "@/lib/listing-video";
+import { getPublicListing } from "@/lib/public-listing-detail";
 import { getPublicListingPhotos } from "@/lib/listing-media";
 import { createClient } from "@/lib/supabase/server";
 
@@ -23,9 +24,8 @@ export default async function AutoPage({ params }: { params: Promise<{ slug: str
   const supabase = await createClient();
   const listing = await getPublicListing(id, supabase);
   if (!listing) notFound();
-  const [photos, viewer, richResult, commentsResult, scoreResult] = await Promise.all([getPublicListingPhotos(id), getViewer(), supabase.rpc("get_public_listing_rich", { target_listing_id: id }), supabase.rpc("get_public_listing_comments", { target_listing_id: id }), supabase.rpc("get_public_listing_scores", { target_ids: [id] })]);
-  // BR-28: mismo puntaje que la tarjeta. Si falta, no se muestra el distintivo (no se inventa 0).
-  const completenessScore = (scoreResult.data as Array<{ listing_id: string; score: number }> | null)?.find((row) => row.listing_id === id)?.score;
+  const [photos, viewer, richResult, commentsResult, videoUrl, scores] = await Promise.all([getPublicListingPhotos(id), getViewer(), supabase.rpc("get_public_listing_rich", { target_listing_id: id }), supabase.rpc("get_public_listing_comments", { target_listing_id: id }), getSignedListingVideo(id), supabase.rpc("get_public_listing_scores", { target_ids: [id] })]);
+  const publicScore = (scores.data as { listing_id: string; score: number }[] | null)?.find(row => row.listing_id === id)?.score;
   if (!photos) notFound();
 
   const founder = await getFoundingSeller(listing.owner_username);
@@ -38,13 +38,13 @@ export default async function AutoPage({ params }: { params: Promise<{ slug: str
 
   return (
     <ListingDetailBody
-      detail={detail}
+      detail={{ ...detail, videos: videoUrl ? [...detail.videos, { id: "uploaded", embed: videoUrl, title: "Video del anuncio", uploaded: true }] : detail.videos }}
       photos={visiblePhotos}
+      completeBadge={typeof publicScore === "number" && publicScore >= COMPLETE_BADGE_SCORE}
       price={price}
       founder={founder}
       dates={detailListingDates(listing.publishedAt, listing.updatedAt)}
-      completeBadge={completenessScore !== undefined && completenessScore >= COMPLETE_BADGE_SCORE}
-      banner={viewer && ["staff", "admin"].includes(viewer.role) ? (
+      banner={viewer && ["staff", "admin", "superadmin"].includes(viewer.role) ? (
         <aside aria-label="Navegación staff" className="mx-5 mb-5 flex flex-wrap items-center justify-between gap-3 rounded-panel border border-linea px-4 py-3 text-nota sm:mx-0">
           <span className="text-arena">Vista pública</span>
           <Link href={`/staff/anuncios/${listing.id}`} className={bannerLink}>Abrir en staff</Link>

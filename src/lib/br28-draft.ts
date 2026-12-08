@@ -196,6 +196,7 @@ export function wizardSuggestions(completeness: ListingCompleteness): WizardSugg
 export type EvaluationContext = {
   /** Fotos finalizadas, sin las que están en proceso de eliminarse. */
   photoCount: number;
+  hasVerifiedVideo?: boolean;
   shots?: readonly (string|null)[];
   /** Sin username público el servidor no acepta el envío. */
   hasPublicUsername?: boolean;
@@ -233,7 +234,7 @@ export function draftReadiness(draft: PublishDraft, context: EvaluationContext):
   if (draft.hasMods) required("modificationsRows", "Modificaciones", draft.mods.length > 0, "Describe al menos una modificación.");
   required("attestations", "Declaraciones", ATTESTATIONS.every(([key]) => draft.attestations[key]), "Acepta las cuatro declaraciones.");
   if (context.hasPublicUsername === false) required("publicUsername", "Nombre de usuario", false, "Elige tu nombre de usuario público en tu perfil.");
-  return { canSubmit: items.every((item) => item.satisfied), items };
+  return { canSubmit: items.every((item) => item.key === "publicUsername" || item.satisfied), items };
 }
 
 export const DEFAULT_RECOMMENDED_WEIGHTS = {
@@ -297,7 +298,7 @@ export function draftCompleteness(draft: PublishDraft, context: EvaluationContex
   const recommendedPhotos = recomendadas;
   breakdown.push(
     component("datedServices", "Servicios con fecha", weights.datedServices, (distinct >= 2 ? weights.datedServices : distinct === 1 ? Math.floor(weights.datedServices * 2 / 3) : 0), "Agrega servicios con fecha y descripción."),
-    component("serviceReceipts", "Comprobantes de servicio", weights.serviceReceipts, Math.floor(weights.serviceReceipts * (valid.some((service) => service.hasProof) ? 10 : 0) / 10), "Indica si tienes comprobante de algún servicio."),
+    component("serviceReceipts", "Comprobantes de servicio", weights.serviceReceipts + weights.video, Math.floor((weights.serviceReceipts + weights.video) * (valid.some((service) => service.hasProof) ? 10 : 0) / 10), "Indica si tienes comprobante de algún servicio."),
     component("legalStatus", "Situación legal", weights.legalStatus, Math.floor(weights.legalStatus * (legal * 2) / 10), "Completa factura, origen, emplacado, tenencias y verificación."),
     component("documents", "Documentación declarada", weights.documents, Math.floor(weights.documents * ((answered(draft.circulationCard) ? 5 : 0) + (answered(draft.insurance) ? 5 : 0)) / 10), "Indica tarjeta de circulación y seguro."),
     component("engine", "Motor", weights.engine, Math.floor(weights.engine * (filled(draft.engine) ? 10 : 0) / 10), "Describe el motor."),
@@ -305,11 +306,11 @@ export function draftCompleteness(draft: PublishDraft, context: EvaluationContex
     component("colors", "Colores", weights.colors, Math.floor(weights.colors * ((filled(draft.exteriorColor) ? 3 : 0) + (filled(draft.interiorColor) ? 2 : 0)) / 5), "Agrega los colores."),
     component("photos", "Tomas clave", 8, keyPhotos ? 8 : 0, "Etiqueta las seis tomas clave."),
     component("extraShots", "Tomas recomendadas", 2, keyPhotos && recommendedPhotos >= 4 ? 2 : 0, "Agrega cuatro tomas recomendadas distintas."),
-    component("video", "Video", weights.video, (draft.videos.some(video => /^https:\/\/(www\.)?(youtube\.com|youtu\.be|vimeo\.com)\//i.test(video.url)) ? weights.video : 0), "Agrega un video."),
-    component("defects", "Detalle de problemas", weights.defects, (draft.hasIssues && cardsComplete(draft.flaws) && (draft.flaws.length >= 2 || draft.flaws.some(flaw => flaw.photoId)) ? weights.defects : 0), "Responde y detalla los problemas conocidos."),
-    component("modifications", "Detalle de modificaciones", weights.modifications, (draft.hasMods && cardsComplete(draft.mods) ? weights.modifications : 0), "Responde y detalla las modificaciones."),
+    component("video", "Video adicional", weights.video, context.hasVerifiedVideo ? weights.video : 0, "Sube un video para sumar puntos extra."),
+    component("defects", "Detalle de problemas", weights.defects, (draft.hasIssues === false || (draft.hasIssues === true && cardsComplete(draft.flaws)) ? weights.defects : 0), "Responde y detalla los problemas conocidos."),
+    component("modifications", "Detalle de modificaciones", weights.modifications, (draft.hasMods === false || (draft.hasMods === true && cardsComplete(draft.mods)) ? weights.modifications : 0), "Responde y detalla las modificaciones."),
   );
-  return { score: breakdown.reduce((sum, item) => sum + item.earned, 0), breakdown };
+  return { score: Math.min(100, breakdown.reduce((sum, item) => sum + item.earned, 0)), breakdown };
 }
 
 export function evaluatePublishDraft(draft: PublishDraft, context: EvaluationContext) {

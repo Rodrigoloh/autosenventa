@@ -187,7 +187,7 @@ export function buildListingDetail(listing: PublicListing, rich: RichListingData
     includedItems: rich.includedItems,
     videos: rich.videos.flatMap((video) => {
       const embed = video.external_url ? videoEmbed(video.external_url) : null;
-      return embed ? [{ id: video.id, embed, title: `Video: ${VIDEO_TYPE_LABELS[video.type] ?? video.type}` }] : [];
+      return embed ? [{ id: video.id, embed, title: `Video: ${VIDEO_TYPE_LABELS[video.type] ?? video.type}`, uploaded: false }] : [];
     }),
     seller: {
       username: listing.owner_username,
