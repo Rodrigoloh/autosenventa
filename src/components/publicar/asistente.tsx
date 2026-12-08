@@ -95,8 +95,8 @@ export function AsistentePublicar({ data, tarjetaInicial }: { data: WizardData; 
     return { brand, model };
   }, [draft.customBrand, draft.customModel, draft.brandId, draft.modelId, data.brands, data.models]);
   const evaluation = useMemo(
-    () => evaluatePublishDraft(draft, { photoCount, shots, hasPublicUsername: data.hasPublicUsername, weights: data.weights, taxonomy }),
-    [draft, photoCount, shots, data.hasPublicUsername, data.weights, taxonomy],
+    () => evaluatePublishDraft(draft, { photoCount, shots, hasPublicUsername: data.hasPublicUsername, weights: data.weights, taxonomy, hasVerifiedVideo: data.video?.status === "ready" }),
+    [draft, photoCount, shots, data.hasPublicUsername, data.weights, taxonomy, data.video],
   );
 
   /** Guarda si hay cambios. Si la red falla, reintenta solo cada 5 s. */

@@ -1,8 +1,14 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- fotos firmadas del anuncio y vistas previas locales */
 
-import { Camera, Check, ChevronLeft, ChevronRight, Image as ImageIcon, Plus, Video, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Camera, Check, ChevronLeft, ChevronRight, Image as ImageIcon, Plus, Video } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode, type RefObject } from "react";
+import { finalizeListingVideoAction, removeListingVideoAction } from "@/app/cuenta/anuncios/video-actions";
+import { getListingVideoUrlAction } from "@/app/cuenta/anuncios/video-url-action";
+import { getPublicEnv } from "@/lib/env";
+import { MAX_LISTING_VIDEO_BYTES, MAX_LISTING_VIDEO_MB } from "@/lib/listing-video-limits";
+import { createClient } from "@/lib/supabase/client";
 import { deleteListingPhotoAction, setListingPhotoLayoutAction } from "@/app/cuenta/anuncios/photo-actions";
 import type { WizardPhoto } from "@/components/publish/types";
 import { PendingPhotoUploads } from "@/components/pending-photo-uploads";
@@ -409,68 +415,120 @@ export function TarjetaEtiquetar({ ctx }: { ctx: Asistente }) {
 }
 
 const VIDEO_MAX_SEGUNDOS = 60;
+const VIDEO_TIPOS = ["video/mp4", "video/quicktime"];
+const VIDEO_LIMITE = `Máximo ${VIDEO_MAX_SEGUNDOS} segundos y ${MAX_LISTING_VIDEO_MB} MB; graba en 720p si es muy pesado.`;
 
 /** Duración de un video local, leyendo solo sus metadatos. */
-function duracionDe(url: string) {
+function duracionDe(file: File) {
+  const url = URL.createObjectURL(file);
   return new Promise<number>((resolve) => {
     const video = document.createElement("video");
     video.preload = "metadata";
-    video.onloadedmetadata = () => resolve(video.duration);
-    video.onerror = () => resolve(Number.NaN);
+    video.onloadedmetadata = () => { resolve(video.duration); URL.revokeObjectURL(url); };
+    video.onerror = () => { resolve(Number.NaN); URL.revokeObjectURL(url); };
     video.src = url;
   });
 }
 
+/** Sube al bucket privado `listing-videos` con la sesión del dueño (BR-33), con progreso. */
+async function subirVideo(path: string, file: File, onProgress: (ratio: number) => void) {
+  const supabase = createClient();
+  const { data } = await supabase.auth.getSession();
+  const env = getPublicEnv();
+  await new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/listing-videos/${path.split("/").map(encodeURIComponent).join("/")}`);
+    xhr.setRequestHeader("Authorization", `Bearer ${data.session?.access_token ?? ""}`);
+    xhr.setRequestHeader("apikey", env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
+    xhr.setRequestHeader("Content-Type", file.type);
+    xhr.setRequestHeader("x-upsert", "false");
+    xhr.upload.onprogress = (event) => { if (event.lengthComputable) onProgress(event.loaded / event.total); };
+    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(String(xhr.status))));
+    xhr.onerror = () => reject(new Error("network"));
+    xhr.send(file);
+  });
+}
+
 /**
- * «Agregar video»: grabar con la cámara o elegir de la galería; un video de hasta 60 s.
- * TODO(BR-33): subirlo con el circuito de medios de video cuando Codex lo entregue. Hoy el video se queda en esta
- * pantalla (vista previa local) y no se guarda ni cuenta para el puntaje. Los enlaces que ya existían se conservan
- * y solo se pueden quitar.
+ * «Agregar video» (BR-33): grabar o elegir de la galería; un MP4 o MOV de hasta 60 s y 50 MB, validado aquí antes de
+ * reservar. Sube con progreso, el servidor verifica tipo y tamaño, y suma hasta 4 puntos. Los enlaces antiguos solo se leen.
  */
 function Videos({ ctx }: { ctx: Asistente }) {
-  const { draft, set } = ctx;
+  const { draft, data } = ctx;
+  const router = useRouter();
   const grabar = useRef<HTMLInputElement>(null);
   const galeria = useRef<HTMLInputElement>(null);
-  const [local, setLocal] = useState<{ url: string; nombre: string; segundos: number } | null>(null);
+  const [progreso, setProgreso] = useState<number | null>(null);
+  const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState("");
-  useEffect(() => () => { if (local) URL.revokeObjectURL(local.url); }, [local]);
+  const [ocupado, start] = useTransition();
+  const video = data.video;
+
   const recibir = async (file: File | undefined) => {
     setError("");
     if (!file) return;
-    if (!file.type.startsWith("video/")) { setError("Ese archivo no es un video."); return; }
-    const url = URL.createObjectURL(file);
-    const segundos = await duracionDe(url);
-    if (!Number.isFinite(segundos)) { URL.revokeObjectURL(url); setError("No pudimos abrir ese video. Prueba con otro."); return; }
-    if (segundos > VIDEO_MAX_SEGUNDOS + 0.5) { URL.revokeObjectURL(url); setError(`Dura ${Math.round(segundos)} s; el máximo es ${VIDEO_MAX_SEGUNDOS} s. Recórtalo y vuelve a elegirlo.`); return; }
-    setLocal({ url, nombre: file.name, segundos: Math.round(segundos) });
+    if (!VIDEO_TIPOS.includes(file.type)) { setError(`Ese archivo no es MP4 ni MOV. ${VIDEO_LIMITE}`); return; }
+    if (file.size < 1 || file.size > MAX_LISTING_VIDEO_BYTES) { setError(`Pesa ${(file.size / 1_000_000).toFixed(0)} MB. ${VIDEO_LIMITE}`); return; }
+    const segundos = await duracionDe(file);
+    if (!Number.isFinite(segundos) || segundos <= 0) { setError("No pudimos leer la duración de ese video. Prueba con otro."); return; }
+    if (segundos > VIDEO_MAX_SEGUNDOS) { setError(`Dura ${Math.round(segundos)} s. ${VIDEO_LIMITE}`); return; }
+    setProgreso(0);
+    try {
+      const supabase = createClient();
+      const reserva = await supabase.rpc("reserve_listing_video", { target_listing_id: data.listingId, target_mime: file.type }).single<{ video_id: string; object_path: string }>();
+      if (reserva.error || !reserva.data) throw new Error("reserva");
+      try { await subirVideo(reserva.data.object_path, file, setProgreso); }
+      catch { await removeListingVideoAction(data.listingId).catch(() => undefined); throw new Error("subida"); }
+      setProgreso(1);
+      await finalizeListingVideoAction(reserva.data.video_id);
+      router.refresh();
+    } catch {
+      setError("No pudimos subir el video. Revisa tu conexión e inténtalo de nuevo.");
+      router.refresh();
+    } finally { setProgreso(null); }
   };
+  const ver = () => start(async () => { setError(""); const firmado = await getListingVideoUrlAction(data.listingId); if (firmado) setUrl(firmado); else setError("No pudimos abrir el video."); });
+  const quitar = () => start(async () => {
+    setError(""); setUrl(null);
+    try { await removeListingVideoAction(data.listingId); } catch { setError("No pudimos quitar el video. Inténtalo de nuevo."); }
+    router.refresh();
+  });
+  const verificar = () => start(async () => {
+    setError("");
+    try { await finalizeListingVideoAction(video!.id); } catch { setError("El video no pasó la verificación. Quítalo y súbelo de nuevo."); }
+    router.refresh();
+  });
   const entrada = (ref: RefObject<HTMLInputElement | null>, capture?: boolean) => (
-    <input ref={ref} type="file" accept="video/*" {...(capture ? { capture: "environment" as const } : {})} className="sr-only" tabIndex={-1} aria-hidden="true"
+    <input ref={ref} type="file" accept="video/mp4,video/quicktime,.mp4,.mov" {...(capture ? { capture: "environment" as const } : {})} className="sr-only" tabIndex={-1} aria-hidden="true"
       onChange={(event) => { void recibir(event.target.files?.[0]); event.target.value = ""; }} />
   );
   return (
     <section aria-labelledby="f-videos" className="mt-6">
-      <h3 id="f-videos" className="text-sm text-arena">Video <span className="text-arena">· opcional</span></h3>
-      <p className="ayuda mt-0.5">Un video de hasta {VIDEO_MAX_SEGUNDOS} s. Un arranque en frío ayuda mucho.</p>
+      <h3 id="f-videos" className="text-sm text-arena">Video <span className="text-arena">· opcional, suma hasta 4 puntos</span></h3>
+      <p className="ayuda mt-0.5">{VIDEO_LIMITE} Un arranque en frío ayuda mucho.</p>
       {draft.videos.length ? (
         <ul className="mt-2.5 grid gap-2">
-          {draft.videos.map((video) => (
-            <li key={video.id} className="flex items-center gap-2 rounded-[0.875rem] border border-linea bg-[#171512] py-1 pr-1 pl-3.5 text-nota">
-              <span className="min-w-0 flex-1 truncate text-arena">{VIDEO_TYPE_LABELS[video.type] ?? "Video"} · enlace anterior</span>
-              <button type="button" aria-label="Quitar video" onClick={() => set({ videos: draft.videos.filter((item) => item.id !== video.id) })}
-                className={cn("grid size-11 shrink-0 place-items-center rounded-full text-arena hover:text-hueso", focusRing)}><X className="size-5" aria-hidden="true" /></button>
-            </li>
+          {draft.videos.map((item) => (
+            <li key={item.id} className="truncate rounded-[0.875rem] border border-linea bg-[#171512] px-3.5 py-3 text-nota text-arena">{VIDEO_TYPE_LABELS[item.type] ?? "Video"} · enlace anterior</li>
           ))}
         </ul>
       ) : null}
-      {local ? (
-        <figure className="mt-2.5 overflow-hidden rounded-[0.875rem] border border-linea bg-[#171512]">
-          <video src={local.url} controls playsInline className="aspect-video w-full bg-noche" />
-          <figcaption className="flex items-center gap-2 py-1 pr-1 pl-3.5 text-nota">
-            <span className="min-w-0 flex-1 truncate text-arena">{local.segundos} s · aún no se guarda</span>
-            <button type="button" onClick={() => setLocal(null)} className={cn("min-h-11 px-3 text-hueso underline underline-offset-4", focusRing)}>Quitar</button>
-          </figcaption>
-        </figure>
+      {progreso !== null ? (
+        <div className="mt-2.5 rounded-[0.875rem] border border-linea bg-[#171512] p-3.5" role="status" aria-live="polite">
+          <p className="flex justify-between text-nota text-hueso"><span>{progreso >= 1 ? "Verificando video…" : "Subiendo video"}</span><span className="text-arena">{Math.round(progreso * 100)} %</span></p>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-linea"><div className="h-full rounded-full bg-acento transition-[width] duration-300" style={{ width: `${Math.round(progreso * 100)}%` }} /></div>
+        </div>
+      ) : video ? (
+        <div className="mt-2.5 overflow-hidden rounded-[0.875rem] border border-linea bg-[#171512]">
+          {url ? <video src={url} controls playsInline preload="metadata" aria-label="Video del anuncio" className="aspect-video w-full bg-noche" /> : null}
+          <div className="flex items-center gap-2 py-1 pr-1 pl-3.5 text-nota">
+            <span className="min-w-0 flex-1 truncate text-hueso">{video.status === "ready" ? "Video guardado" : "Video sin verificar"}</span>
+            {video.status === "ready"
+              ? (url ? null : <button type="button" disabled={ocupado} onClick={ver} className={cn("min-h-11 px-3 text-hueso underline underline-offset-4 disabled:opacity-50", focusRing)}>Ver</button>)
+              : <button type="button" disabled={ocupado} onClick={verificar} className={cn("min-h-11 px-3 text-hueso underline underline-offset-4 disabled:opacity-50", focusRing)}>Reintentar</button>}
+            <button type="button" disabled={ocupado} onClick={quitar} className={cn("min-h-11 px-3 text-peligro underline underline-offset-4 disabled:opacity-50", focusRing)}>Quitar</button>
+          </div>
+        </div>
       ) : (
         <div className="mt-2.5 grid grid-cols-2 gap-2.5">
           <button type="button" onClick={() => grabar.current?.click()} className={cn(botonSecundario, "w-full")}><Video className="size-5" aria-hidden="true" />Grabar</button>

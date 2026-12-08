@@ -8,7 +8,8 @@ test('BR32 recommended views award exactly two points while the default weights 
  const one=draftCompleteness(draft,{photoCount:9,shots:[...key,'frente','cajuela','rines']});
  const both=draftCompleteness(draft,{photoCount:10,shots:[...key,'frente','cajuela','rines','abajo']});
  assert.equal(both.score-one.score,2);
- assert.equal(both.breakdown.reduce((n,x)=>n+x.points,0),100);
+ // BR-33: base 100 más el bonus de video subido (4); el puntaje se topa en 100.
+ assert.equal(both.breakdown.reduce((n,x)=>n+x.points,0),104);
  assert.equal(both.breakdown.find(x=>x.key==='photos')?.earned,8);
 });
 test('BR31 enum inputs reject invalid values and omitted fields remain omitted',()=>{

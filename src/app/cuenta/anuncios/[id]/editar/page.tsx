@@ -76,7 +76,7 @@ export default async function EditListingPage({ params, searchParams }: { params
 
   const draft = draftFromRows(data, {
     ownership: ownership.data, documentation: documentation.data, equipment: equipment.data ?? [], modifications: modifications.data ?? [],
-    flaws: flaws.data ?? [], services: services.data ?? [], videos: videos.data ?? [],
+    flaws: flaws.data ?? [], services: services.data ?? [], videos: (videos.data ?? []).filter((row) => !row.storage_path),
     receipts: (receipts.data ?? []).map((row) => String(row.service_id)),
     detailPhotos: detailPhotos.data ?? [],
   });
@@ -104,6 +104,7 @@ export default async function EditListingPage({ params, searchParams }: { params
       hasPublicUsername: Boolean(viewer.username),
       canDelete: DELETABLE_LISTING_STATUSES.includes(status as (typeof DELETABLE_LISTING_STATUSES)[number]),
       reviewNote: (decision.data as { message?: string | null } | null)?.message ?? null,
+      video: (() => { const row = (videos.data ?? []).find((item) => item.storage_path); return row ? { id: String(row.id), status: String(row.status) } : null; })(),
     }} />
   );
 }

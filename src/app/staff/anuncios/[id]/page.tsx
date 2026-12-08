@@ -15,6 +15,7 @@ import { richValueLabel, ORIGINALITY_LABELS } from "@/lib/listing-labels";
 import { getStaffListingPhotos } from "@/lib/listing-media";
 import { createClient } from "@/lib/supabase/server";
 import { StatusLabel } from "@/components/status-label";
+import { VideoRevision } from "@/components/staff/video-revision";
 import { normalizeStaffListingSearch, parseStaffListingView, STAFF_LISTING_VIEW_COPY, staffListingViewHref } from "@/lib/staff-listing-views";
 
 const visibleStatuses = ["submitted", "in_review", "changes_requested", "approved", "rejected", "published", "paused", "archived"];
@@ -69,6 +70,9 @@ export default async function ReviewListingPage({ params, searchParams }: { para
   ]);
   const { data: receipts } = await supabase.from('listing_service_receipts').select('service_id').eq('listing_id', id);
   const attestation = submission.data;
+  // BR-33: el video subido (con `storage_path`) se revisa aparte de los enlaces antiguos.
+  const subido = (richVideos.data ?? []).find((item) => item.storage_path);
+  const enlaces = (richVideos.data ?? []).filter((item) => !item.storage_path);
   const reviewControl = listing.status === "submitted"
     ? <ClaimReviewForm listingId={id} />
     : listing.status === "in_review" && listing.reviewer_id === viewer.id
@@ -141,11 +145,12 @@ export default async function ReviewListingPage({ params, searchParams }: { para
         </Seccion>
         <Seccion titulo="Incluido con la venta"><Chips items={(richIncluded.data ?? []).map((item) => [item.name, item.description].filter(Boolean).join(": "))} /></Seccion>
         <Seccion titulo="Videos">
-          {(richVideos.data ?? []).length ? <ul className="mt-3 grid gap-2">{(richVideos.data ?? []).map((item) => (
+          {subido ? <VideoRevision listingId={id} status={String(subido.status)} /> : null}
+          {enlaces.length ? <ul className="mt-3 grid gap-2">{enlaces.map((item) => (
             <li key={item.id}>{typeof item.external_url === "string" && /^https:\/\/(www\.)?(youtube\.com|youtu\.be|vimeo\.com)\//i.test(item.external_url)
               ? <a href={item.external_url} target="_blank" rel="noopener noreferrer" className="break-all text-nota text-hueso underline underline-offset-4">Ver video: {richValueLabel("video_type", item.type)} · {item.external_url}</a>
               : <span className="text-nota text-arena">Enlace no válido</span>}</li>
-          ))}</ul> : <p className="mt-2 text-nota text-arena">Sin datos.</p>}
+          ))}</ul> : subido ? null : <p className="mt-2 text-nota text-arena">Sin datos.</p>}
         </Seccion>
       </section>
       <section className="mt-10 border-t border-linea pt-7">

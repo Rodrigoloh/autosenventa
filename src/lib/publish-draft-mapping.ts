@@ -222,8 +222,6 @@ export function richPayload(listingId: string, draft: PublishDraft, keep: { docu
       document_available: service.hasProof,
       sort_order,
     })),
-    listing_videos: draft.videos.filter((video) => video.url.trim()).slice(0, 3).map((video, sort_order) => ({
-      listing_id: listingId, type: video.type || "other", external_url: video.url.trim(), sort_order, status: "ready",
-    })),
+    // `listing_videos` se omite (BR-33): el video subido va por su propio circuito y los enlaces antiguos se conservan.
   };
 }

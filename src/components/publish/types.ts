@@ -28,6 +28,8 @@ export type WizardData = {
   canDelete: boolean;
   /** Mensaje del equipo cuando el anuncio volvió con cambios solicitados. */
   reviewNote: string | null;
+  /** Video subido del anuncio (BR-33): uno por anuncio; `ready` cuando el servidor ya verificó tipo y tamaño. */
+  video: { id: string; status: string } | null;
 };
 
 export type WizardContext = WizardData & {

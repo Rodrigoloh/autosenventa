@@ -38,7 +38,8 @@ test("marca y modelo valen según las taxonomías cargadas", () => {
 test("el puntaje usa los pesos del servidor: mínimos 40 y recomendados 60", () => {
   const recommended = Object.values(DEFAULT_RECOMMENDED_WEIGHTS).reduce((sum, value) => sum + value, 0);
   assert.equal(recommended, 60);
-  assert.equal(draftCompleteness(minimal(), { photoCount: MIN_PHOTOS, taxonomy: valid }).score, 40);
+  // BR-33: responder «no» a problemas y modificaciones da el mismo crédito que el detalle completo (3 + 3).
+  assert.equal(draftCompleteness(minimal(), { photoCount: MIN_PHOTOS, taxonomy: valid }).score, 46);
   const heavier = draftCompleteness({ ...minimal(), engine: "1.8 L" }, { photoCount: MIN_PHOTOS, taxonomy: valid, weights: { engine: 9 } });
   assert.equal(heavier.breakdown.find((item) => item.key === "engine")?.earned, 9);
 });
@@ -46,7 +47,8 @@ test("el puntaje usa los pesos del servidor: mínimos 40 y recomendados 60", () 
 test("las sugerencias del asistente son solo lo recomendado y dicen cuánto suman", () => {
   const all = wizardSuggestions(draftCompleteness(minimal(), { photoCount: MIN_PHOTOS, taxonomy: valid }));
   const recommended = all.filter((item) => item.key in SCORE_TARGETS);
-  assert.equal(recommended.reduce((sum, item) => sum + item.points, 0), 60);
+  // 60 recomendados − 6 ya ganados por responder «no» + 4 del video subido (bonus de BR-33).
+  assert.equal(recommended.reduce((sum, item) => sum + item.points, 0), 58);
   assert.ok(recommended.every((item) => item.label.startsWith(`+${item.points} si `)));
   assert.equal(recommended[0].points, Math.max(...Object.values(DEFAULT_RECOMMENDED_WEIGHTS)));
 });
