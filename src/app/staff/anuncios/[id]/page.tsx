@@ -76,8 +76,11 @@ export default async function ReviewListingPage({ params, searchParams }: { para
   const enlaces = (richVideos.data ?? []).filter((item) => !item.storage_path);
   // Staff y admin no revisan su propio anuncio; superadmin sí (y además puede autoaprobarlo).
   const mayReviewListing = listing.owner_id !== viewer.id || hasRequiredRole(viewer, ["superadmin"]);
-  const reviewControl = listing.status === "submitted"
-    ? (mayReviewListing ? <ClaimReviewForm listingId={id} /> : null)
+  const propio = <p role="status" className="text-nota font-medium text-arena">Otra persona de staff debe revisar tu anuncio.</p>;
+  const reviewControl = !mayReviewListing && (listing.status === "submitted" || listing.status === "in_review")
+    ? propio
+    : listing.status === "submitted"
+    ? <ClaimReviewForm listingId={id} />
     : listing.status === "in_review" && listing.reviewer_id === viewer.id
       ? <p role="status" className="text-nota font-medium text-hueso">Revisión asignada a tu cuenta. En revisión desde {listing.review_started_at ? formatDate(listing.review_started_at) : "fecha desconocida"}</p>
       : listing.status === "in_review"
