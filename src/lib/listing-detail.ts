@@ -22,13 +22,14 @@ export type PublicListing = {
 };
 
 export type RichListingData = {
+  ownership_history?: string | null; sale_reason?: string | null; usage_history?: string | null;
   ownership: null | { ownedSinceMonth: number | null; ownedSinceYear: number | null; knownOwnerCount: string; ownershipNotes: string | null; originalityStatus: string; vinMasked: string | null };
   documentation: null | Record<string, string | number | boolean | null>;
   equipment: Array<{ id: string; name: string; category: string | null }>;
-  modifications: Array<{ id: string; category: string; name: string; description: string | null }>;
-  flaws: Array<{ id: string; category: string; title: string; description: string; photo_id: string | null }>;
+  modifications: Array<{ id: string; category: string; name: string; description: string | null; photo_ids?: string[] }>;
+  flaws: Array<{ id: string; category: string; title: string; description: string; photo_id: string | null; photo_ids?: string[] }>;
   serviceRecords: Array<{ id: string; service_date: string | null; mileage_km: number | null; description: string; document_available: boolean }>;
-  includedItems: Array<{ id: string; name: string; description: string | null }>;
+  includedItems: Array<{ id: string; name: string; description: string | null; photo_ids?: string[] }>;
   videos: Array<{ id: string; type: string; external_url: string | null; duration_seconds: number | null }>;
 };
 
