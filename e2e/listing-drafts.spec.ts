@@ -110,7 +110,7 @@ test.describe("Borrador de anuncio del propietario", () => {
 
     // Un ?paso= explícito abre esa tarjeta aunque la última visitada sea Revisar.
     await page.goto(`/cuenta/anuncios/${listingId}/editar?paso=3`);
-    await titulo(page, "Así quedaría su historia");
+    await titulo(page, "¿Cuál es su historia?");
     await expect(page.getByRole("textbox", { name: /^Historia/ })).toHaveValue(story);
 
     // Cerrar sesión y volver: «Continuar donde te quedaste» abre Revisar, donde se quedó, con lo guardado.
