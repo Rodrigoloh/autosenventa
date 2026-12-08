@@ -77,7 +77,10 @@ function useEntradas(ctx: Asistente) {
   const galeria = useRef<HTMLInputElement>(null);
   const camara = useRef<HTMLInputElement>(null);
   const destino = useRef<Etiqueta | null>(null);
-  const restantes = Math.max(0, Math.min(ctx.data.availablePhotoSlots, MAX_LISTING_PHOTOS) - ctx.visibles.length - ctx.uploads.items.filter((item) => item.state !== "lista" && item.state !== "error").length);
+  // Cupo: 20 menos las de la galería y las que van subiendo. `availablePhotoSlots` ya descuenta las de la galería:
+  // restarlas otra vez dejaba el tope en 10. El servidor sigue siendo quien rechaza la 21.
+  const enCurso = ctx.uploads.items.filter((item) => item.state !== "lista" && item.state !== "error").length;
+  const restantes = ctx.data.availablePhotoSlots <= 0 ? 0 : Math.max(0, MAX_LISTING_PHOTOS - ctx.visibles.length - enCurso);
   const recibir = (lista: FileList | null) => {
     const todas = Array.from(lista ?? []).filter((file) => file.type.startsWith("image/") || /\.(heic|heif)$/i.test(file.name));
     if (!todas.length) return;
