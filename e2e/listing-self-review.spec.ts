@@ -31,15 +31,15 @@ for (const role of ["staff", "admin"] as const) {
       await expect(page).toHaveURL(/\/staff$/);
 
       await page.goto(`/staff/anuncios/${submitted!.id}`);
-      await page.getByRole("button", { name: "Revisar anuncio" }).click();
+      await page.getByRole("button", { name: "Tomar revisión" }).first().click();
       await expect(page.getByText(message, { exact: true })).toBeVisible();
 
       await page.goto(`/staff/anuncios/${legacy!.id}`);
-      await page.getByRole("button", { name: "Aprobar y publicar" }).click();
+      await page.getByRole("button", { name: "Aprobar y publicar" }).first().click();
       await expect(page.getByText(message, { exact: true })).toBeVisible();
       await page.reload();
       await page.getByLabel("Mensaje para el propietario").fill("Este motivo de moderación tiene más de veinte caracteres.");
-      await page.getByRole("button", { name: "Rechazar" }).click();
+      await page.getByRole("button", { name: "Rechazar" }).first().click();
       await expect(page.getByText(message, { exact: true })).toBeVisible();
 
       const { data: statuses } = await admin.from("listings").select("id,status").in("id", listingIds);

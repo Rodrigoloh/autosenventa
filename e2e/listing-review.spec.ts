@@ -113,8 +113,8 @@ test("propietario envía un anuncio completo y sólo un staff toma la revisión"
     const staffPages = await Promise.all(contexts.map((context) => context.newPage()));
     await Promise.all([login(staffPages[0], staffA.email, staffA.password), login(staffPages[1], staffB.email, staffB.password)]);
     await Promise.all(staffPages.map((staffPage) => staffPage.goto(`/staff/anuncios/${listingId}`)));
-    await Promise.all(staffPages.map((staffPage) => expect(staffPage.getByRole("button", { name: "Revisar anuncio" })).toBeVisible()));
-    await Promise.all(staffPages.map((staffPage) => staffPage.getByRole("button", { name: "Revisar anuncio" }).click()));
+    await Promise.all(staffPages.map((staffPage) => expect(staffPage.getByRole("button", { name: "Tomar revisión" }).first()).toBeVisible()));
+    await Promise.all(staffPages.map((staffPage) => staffPage.getByRole("button", { name: "Tomar revisión" }).first().click()));
     await expect.poll(async () => (await admin.from("listings").select("status").eq("id", listingId).single()).data?.status).toBe("in_review");
     const winner = await admin.from("listings").select("status,reviewer_id").eq("id", listingId).single();
     const winnerIndex = winner.data?.reviewer_id === staffA.id ? 0 : 1;
@@ -122,11 +122,11 @@ test("propietario envía un anuncio completo y sólo un staff toma la revisión"
     expect([staffA.id, staffB.id]).toContain(winner.data?.reviewer_id);
     await expect(staffPages[winnerIndex].getByText("Revisión asignada a tu cuenta.", { exact: false })).toBeVisible({ timeout: 60_000 });
     await expect(staffPages[loserIndex].getByText("Otro miembro de staff tomó esta revisión.", { exact: false })).toBeVisible({ timeout: 60_000 });
-    await expect(staffPages[loserIndex].getByRole("button", { name: "Revisar anuncio" })).toHaveCount(0, { timeout: 60_000 });
+    await expect(staffPages[loserIndex].getByRole("button", { name: "Tomar revisión" })).toHaveCount(0, { timeout: 60_000 });
     expect((await admin.from("listing_status_history").select("id").eq("listing_id", listingId).eq("to_status", "in_review")).data).toHaveLength(1);
 
     await staffPages[winnerIndex].getByLabel("Mensaje para el propietario").fill("Actualiza la historia de mantenimiento con información verificable.");
-    await staffPages[winnerIndex].getByRole("button", { name: "Solicitar cambios" }).click();
+    await staffPages[winnerIndex].getByRole("button", { name: "Pedir cambios" }).first().click();
     await expect(staffPages[winnerIndex].getByText("Cambios solicitados al propietario.")).toBeVisible({ timeout: 60_000 });
     await expect.poll(async () => (await admin.from("listings").select("status").eq("id", listingId).single()).data?.status).toBe("changes_requested");
     await Promise.all(contexts.map((context) => context.close()));

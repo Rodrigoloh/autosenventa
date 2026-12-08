@@ -122,17 +122,17 @@ test("staff identifica propietario y registra decisiones definitivas", async ({ 
     await expect(page.getByRole("link", { name: "Ver usuario en staff" })).toHaveAttribute("href", `/staff/usuarios/${owner.id}`);
     await expect(page.getByRole("link", { name: "Ver perfil público" })).toHaveAttribute("href", `/u/${owner.username}`);
     await page.getByLabel("Mensaje para el propietario").fill("Corrige la descripción y documenta claramente el mantenimiento.");
-    await page.getByRole("button", { name: "Solicitar cambios" }).click();
+    await page.getByRole("button", { name: "Pedir cambios" }).first().click();
     await expect(page.getByText("Cambios solicitados al propietario.")).toBeVisible();
     expect((await admin.from("listings").select("status").eq("id", changesId).single()).data?.status).toBe("changes_requested");
 
     await page.goto(`/staff/anuncios/${rejectId}`);
     await page.getByLabel("Mensaje para el propietario").fill("El vehículo no cumple los criterios mínimos del marketplace.");
-    await page.getByRole("button", { name: "Rechazar" }).click();
+    await page.getByRole("button", { name: "Rechazar" }).first().click();
     await expect(page.getByText("Anuncio rechazado.")).toBeVisible({ timeout: 30_000 });
 
     await page.goto(`/staff/anuncios/${approveId}`);
-    await page.getByRole("button", { name: "Aprobar y publicar" }).click();
+    await page.getByRole("button", { name: "Aprobar y publicar" }).first().click();
     await expect(page.getByText("Anuncio aprobado y publicado.")).toBeVisible({ timeout: 30_000 });
     const approved = await admin.from("listings").select("status,published_at").eq("id", approveId).single();
     expect(approved.data?.status).toBe("published");

@@ -78,3 +78,7 @@ export const FOTOS_POR_TARJETA = 4;
 
 /** TODO(BR-32): encender cuando exista el RPC de autoaprobación. */
 export const SUPERADMIN_AUTOAPROBACION = false;
+
+/** «Publicar (autoaprobación)»: superadmin y anuncio propio (BR-32). Staff y admin nunca lo ven. */
+export const puedeAutoaprobar = (viewer: { id: string; role: string }, ownerId: string) =>
+  SUPERADMIN_AUTOAPROBACION && viewer.role === "superadmin" && viewer.id === ownerId;

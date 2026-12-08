@@ -31,7 +31,7 @@ export function StaffNav({ groups }: { groups: { title: string; items: StaffNavI
 }
 
 /** Pantallas anteriores al panel en Cromo: conservan su fondo claro dentro de una hoja hasta migrarlas. */
-const CROMO = /^\/staff(\/(roles|editorial|vendedores|perfiles)(\/.*)?)?$/;
+const CROMO = /^\/staff(\/(roles|editorial|vendedores|perfiles|anuncios\/[^/]+)(\/.*)?)?$/;
 
 export function StaffContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

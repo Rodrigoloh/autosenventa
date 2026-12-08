@@ -1,14 +1,17 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { z } from "zod";
-import { ClaimReviewForm } from "@/components/claim-review-form";
-import { ReviewDecisionForm } from "@/components/review-decision-form";
+import { CLAIM_FORM_ID, ClaimReviewForm } from "@/components/claim-review-form";
+import { DECISION_FORM_ID, DecisionButtons, ReviewDecisionForm } from "@/components/review-decision-form";
+import { Autoaprobacion } from "@/components/staff/autoaprobacion";
+import { camposDeFila, Chips, Datos, Partes, Seccion } from "@/components/staff/revision-ficha";
+import { puedeAutoaprobar } from "@/lib/captura/contrato-br32";
 import { ListingPhotoGallery } from "@/components/listing-photo-gallery";
 import { ListingPublicationControls } from "@/components/listing-publication-controls";
 import { requireRole } from "@/lib/auth";
 import type { ListingStatus } from "@/lib/constants";
 import { formatDate, formatMxn, LISTING_STATUS_LABELS } from "@/lib/listing-display";
-import { richFieldLabel, richValueLabel, ORIGINALITY_LABELS } from "@/lib/listing-labels";
+import { richValueLabel, ORIGINALITY_LABELS } from "@/lib/listing-labels";
 import { getStaffListingPhotos } from "@/lib/listing-media";
 import { createClient } from "@/lib/supabase/server";
 import { StatusLabel } from "@/components/status-label";
@@ -36,10 +39,6 @@ type PublicationEvent = {
   id: number; action: "paused" | "resumed" | "returned_to_review"; reason: string | null; created_at: string;
   actor: { display_name: string | null; username: string | null } | null;
 };
-
-function Detail({ label, value }: { label: string; value: React.ReactNode }) {
-  return <div className="border-t border-linea py-3"><dt className="etiqueta text-meta text-tabaco">{label}</dt><dd className="mt-1 whitespace-pre-wrap text-cuerpo text-hueso">{value || "Sin especificar"}</dd></div>;
-}
 
 export default async function ReviewListingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const viewer = await requireRole(["staff", "admin"]);
@@ -77,12 +76,18 @@ export default async function ReviewListingPage({ params, searchParams }: { para
         ? <p role="alert" className="text-nota font-medium text-arena">Otro miembro de staff tomó esta revisión. Asignada a {listing.reviewer?.username ? `@${listing.reviewer.username}` : listing.reviewer?.display_name || "otro miembro de staff"}.</p>
         : <p className="text-nota font-medium">Esta revisión ya terminó con estado {LISTING_STATUS_LABELS[listing.status]}.</p>;
 
+  const decide = listing.status === "in_review" && (listing.reviewer_id === viewer.id || viewer.role === "admin");
+  const barra = listing.status === "submitted"
+    ? <button type="submit" form={CLAIM_FORM_ID} className="min-h-11 rounded-full bg-hueso px-5 text-sm font-bold text-noche hover:bg-hueso/90">Tomar revisión</button>
+    : decide ? <><DecisionButtons form={DECISION_FORM_ID} /><a href="#decision" className="text-nota text-arena underline underline-offset-4">Escribir mensaje</a></> : null;
+  const autoaprobar = puedeAutoaprobar(viewer, listing.owner_id) && ["submitted", "in_review", "changes_requested"].includes(listing.status);
+
   return (
-    <article>
+    <article className="text-hueso">
       <Link href={staffListingViewHref(returnView, returnSearch)} className="mb-5 inline-flex min-h-11 items-center text-nota text-arena underline underline-offset-4 hover:text-hueso">← Volver a {returnSearch ? `resultados de “${returnSearch}”` : STAFF_LISTING_VIEW_COPY[returnView].title}</Link>
       {result === "published" ? <p role="status" className="mb-5 rounded-[0.75rem] border border-linea bg-tarjeta p-4 text-nota font-medium text-hueso">Anuncio aprobado y publicado.</p> : result === "paused" ? <p role="status" className="mb-5 rounded-[0.75rem] border border-linea bg-tarjeta p-4 text-nota font-medium text-arena">Publicación pausada.</p> : result === "resumed" ? <p role="status" className="mb-5 rounded-[0.75rem] border border-linea bg-tarjeta p-4 text-nota font-medium text-hueso">Publicación reanudada.</p> : result === "returned_to_review" ? <p role="status" className="mb-5 rounded-[0.75rem] border border-linea bg-tarjeta p-4 text-nota font-medium text-arena">El anuncio regresó a revisión y quedó asignado a tu cuenta.</p> : result === "changes_requested" ? <p role="status" className="mb-5 rounded-[0.75rem] border border-linea bg-tarjeta p-4 text-nota font-medium text-arena">Cambios solicitados al propietario.</p> : result === "rejected" ? <p role="status" className="mb-5 rounded-[0.75rem] border border-peligro/40 bg-peligro-suave p-4 text-nota font-medium text-peligro">Anuncio rechazado.</p> : null}
       {receipts?.length ? <section className="mb-6 space-y-2 rounded-[0.75rem] bg-tarjeta p-4">
-        <h2 className="etiqueta text-meta text-tabaco">Comprobantes privados de servicio</h2>
+        <h2 className="etiqueta text-meta text-arena">Comprobantes privados de servicio</h2>
         {receipts.map(({ service_id }) => <p key={service_id} className="text-nota">
           <a className="underline underline-offset-4" href={`/api/account/service-receipt/${service_id}`}>Descargar comprobante {richService.data?.find(record => record.id === service_id)?.description}</a>
         </p>)}
@@ -90,39 +95,65 @@ export default async function ReviewListingPage({ params, searchParams }: { para
       <header className="border-b border-linea pb-7">
         <StatusLabel status={listing.status} />
         <h1 className="mt-3 titulo text-titulo-s md:text-titulo-m">{listing.title}</h1>
-        <div className="mt-4 rounded-[0.75rem] bg-tarjeta p-4"><p className="etiqueta text-meta text-tabaco">Propietario</p><p className="mt-1 font-medium">{listing.owner?.username ? `@${listing.owner.username}` : "Usuario sin username"}</p>{listing.owner?.display_name ? <p>{listing.owner.display_name}</p> : null}<div className="mt-2 flex flex-wrap gap-3 text-nota"><Link href={`/staff/usuarios/${listing.owner_id}`} className="underline underline-offset-4">Ver usuario en staff</Link>{listing.owner?.username ? <Link href={`/u/${listing.owner.username}`} className="underline underline-offset-4">Ver perfil público</Link> : null}</div></div>
-        <div className="mt-6">{reviewControl}</div>
+        <div className="mt-4 rounded-[0.75rem] bg-tarjeta p-4"><p className="etiqueta text-meta text-arena">Propietario</p><p className="mt-1 font-medium">{listing.owner?.username ? `@${listing.owner.username}` : "Usuario sin username"}</p>{listing.owner?.display_name ? <p>{listing.owner.display_name}</p> : null}<div className="mt-2 flex flex-wrap gap-3 text-nota"><Link href={`/staff/usuarios/${listing.owner_id}`} className="underline underline-offset-4">Ver usuario en staff</Link>{listing.owner?.username ? <Link href={`/u/${listing.owner.username}`} className="underline underline-offset-4">Ver perfil público</Link> : null}</div></div>
+        <div className="mt-6 flex flex-wrap items-center gap-3">{reviewControl}{autoaprobar ? <Autoaprobacion /> : null}</div>
       </header>
       {listing.status === "published" || listing.status === "paused" ? <ListingPublicationControls listingId={id} status={listing.status} returnView={returnView} /> : null}
       {listing.status === "in_review" && (listing.reviewer_id === viewer.id || viewer.role === "admin") ? <ReviewDecisionForm listingId={id} returnView={returnView} /> : null}
       {listing.status === "published" ? <Link href={`/autos/${id}`} className="mt-6 inline-flex min-h-12 items-center rounded-full bg-hueso px-5 text-nota font-medium text-noche">Ver publicación pública</Link> : null}
       <div className="mt-8"><ListingPhotoGallery photos={photos} /></div>
-      <dl className="mt-8 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
-        <Detail label="Marca" value={listing.brands?.name} /><Detail label="Modelo" value={listing.models?.name} />
-        <Detail label="Variante" value={listing.variant} /><Detail label="Año" value={listing.year} />
-        <Detail label="Precio" value={formatMxn(listing.price_mxn)} /><Detail label="Kilometraje" value={listing.mileage_km === null ? null : `${listing.mileage_km} km`} />
-        <Detail label="Ubicación" value={[listing.city, listing.state_region].filter(Boolean).join(", ")} /><Detail label="Color exterior" value={listing.exterior_color} />
-        <Detail label="Color interior" value={listing.interior_color} /><Detail label="Carrocería" value={listing.body_style} />
-        <Detail label="Transmisión" value={listing.transmission} /><Detail label="Tracción" value={listing.drivetrain} />
-        <Detail label="Combustible" value={listing.fuel_type} /><Detail label="Motor" value={listing.engine} />
-      </dl>
-      <dl className="mt-8">
-        <Detail label="Descripción general" value={listing.owner_description} /><Detail label="Historia de propiedad" value={listing.ownership_history} />
-        <Detail label="Mantenimiento" value={listing.maintenance_history} /><Detail label="Modificaciones" value={listing.modifications} />
-        <Detail label="Problemas conocidos" value={listing.known_issues} /><Detail label="Motivo de venta" value={listing.sale_reason} />
-      </dl>
-      <section className="mt-10 border-t border-linea pt-7"><h2 className="text-guia font-medium">Ficha enriquecida</h2><dl className="mt-5 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3"><Detail label="VIN/NIV completo (staff)" value={richOwnership.data?.vin}/><Detail label="Desde" value={[richOwnership.data?.owned_since_month,richOwnership.data?.owned_since_year].filter(Boolean).join("/")}/><Detail label="Propietarios conocidos" value={richOwnership.data?.known_owner_count==="unknown"?null:richOwnership.data?.known_owner_count}/><Detail label="Originalidad" value={ORIGINALITY_LABELS[richOwnership.data?.originality_status] ?? richOwnership.data?.originality_status}/><Detail label="Documento" value={richValueLabel("document_type",richDocumentation.data?.document_type)}/><Detail label="Llaves" value={richValueLabel("keys_count",richDocumentation.data?.keys_count)}/><Detail label="Seguro" value={richValueLabel("insurance_current",richDocumentation.data?.insurance_current)}/><Detail label="Historial de servicio" value={richValueLabel("service_history_level",richDocumentation.data?.service_history_level)}/></dl><div className="mt-6 space-y-6">
-        <Detail label="Notas de propiedad" value={richOwnership.data?.ownership_notes}/>
-        <dl>{Object.entries(richDocumentation.data ?? {}).filter(([key])=>!["listing_id","updated_at"].includes(key)).map(([key,value])=><Detail key={key} label={richFieldLabel(key)} value={richValueLabel(key,value)}/>)}</dl>
-        {[{label:"Equipamiento",items:richEquipment.data},{label:"Modificaciones",items:richMods.data,categoryOf:"modification" as const},{label:"Defectos",items:richFlaws.data,categoryOf:"flaw" as const},{label:"Servicios",items:richService.data},{label:"Incluido con la venta",items:richIncluded.data},{label:"Videos",items:richVideos.data}].map(({label,items,categoryOf})=><section key={label}><h3 className="text-cuerpo font-medium">{label}</h3>{items?.length?<ul className="mt-3 space-y-3">{items.map(item=><li key={item.id} className="rounded-[0.75rem] bg-tarjeta p-4"><dl>{Object.entries(item).filter(([key])=>!["id","listing_id","storage_path","created_at"].includes(key)).map(([key,value])=><Detail key={key} label={richFieldLabel(key)} value={key==="external_url" && typeof value==="string" && /^https:\/\/(www\.)?(youtube\.com|youtu\.be|vimeo\.com)\//i.test(value)?<a href={value} target="_blank" rel="noopener noreferrer" className="break-all underline">Ver video: {value}</a>:key==="photo_id" && value?<a href={photos.find(photo=>photo.id===value)?.signedUrl ?? undefined} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">Ver foto del defecto</a>:richValueLabel(key,value,categoryOf)}/>)}</dl></li>)}</ul>:<p className="text-tabaco">Sin registros.</p>}</section>)}
-      </div></section>
+      <section className="mt-10 border-t border-linea pt-7">
+        <h2 className="text-guia font-medium text-hueso">El auto</h2>
+        <div className="mt-3"><Datos campos={[
+          ["Marca", listing.brands?.name], ["Modelo", listing.models?.name], ["Variante", listing.variant], ["Año", listing.year],
+          ["Precio", listing.price_mxn === null ? null : formatMxn(listing.price_mxn)], ["Kilometraje", listing.mileage_km === null ? null : `${listing.mileage_km.toLocaleString("es-MX")} km`],
+          ["Ubicación", [listing.city, listing.state_region].filter(Boolean).join(", ")], ["Color exterior", listing.exterior_color], ["Color interior", listing.interior_color],
+          ["Carrocería", listing.body_style], ["Transmisión", listing.transmission], ["Tracción", listing.drivetrain], ["Combustible", listing.fuel_type], ["Motor", listing.engine],
+        ]} /></div>
+      </section>
+      <section className="mt-10 border-t border-linea pt-7">
+        <h2 className="text-guia font-medium text-hueso">Historia</h2>
+        <div className="mt-3"><Datos columnas={false} campos={[
+          ["Descripción", listing.owner_description], ["Cómo llegó a su dueño", listing.ownership_history], ["Motivo de venta", listing.sale_reason], ["Mantenimiento", listing.maintenance_history],
+        ]} /></div>
+      </section>
+      <section className="mt-10 border-t border-linea pt-7">
+        <h2 className="text-guia font-medium text-hueso">Ficha enriquecida</h2>
+        <div className="mt-3"><Datos campos={[
+          ["VIN/NIV completo (staff)", richOwnership.data?.vin],
+          ["Suyo desde", [richOwnership.data?.owned_since_month, richOwnership.data?.owned_since_year].filter(Boolean).join("/")],
+          ["Dueños conocidos", richOwnership.data?.known_owner_count === "unknown" ? null : richOwnership.data?.known_owner_count === "nose" ? "No sabe" : richOwnership.data?.known_owner_count],
+          ["Originalidad", richOwnership.data?.originality_status === "unknown" ? null : ORIGINALITY_LABELS[richOwnership.data?.originality_status] ?? richOwnership.data?.originality_status],
+          ["Notas de propiedad", richOwnership.data?.ownership_notes],
+          ...camposDeFila(richDocumentation.data),
+        ]} /></div>
+        <Seccion titulo="Equipamiento"><Chips items={(richEquipment.data ?? []).sort((x, y) => x.sort_order - y.sort_order).map((item) => String(item.name))} /></Seccion>
+        <Seccion titulo="Modificaciones"><Partes items={richMods.data ?? []} tipo="modification" photos={photos} /></Seccion>
+        <Seccion titulo="Defectos"><Partes items={richFlaws.data ?? []} tipo="flaw" photos={photos} /></Seccion>
+        <Seccion titulo="Servicios">
+          {(richService.data ?? []).length ? <ul className="mt-3 grid gap-2">{(richService.data ?? []).map((item) => (
+            <li key={item.id} className="rounded-[0.75rem] border border-linea bg-tarjeta p-3.5">
+              <p className="text-cuerpo text-hueso">{item.description}</p>
+              <p className="etiqueta mt-1 text-meta text-arena">{[item.service_date ? formatDate(item.service_date) : "Sin fecha", item.mileage_km ? `${Number(item.mileage_km).toLocaleString("es-MX")} km` : "", item.document_available ? "Con comprobante" : ""].filter(Boolean).join(" · ")}</p>
+            </li>
+          ))}</ul> : <p className="mt-2 text-nota text-arena">Sin datos.</p>}
+        </Seccion>
+        <Seccion titulo="Incluido con la venta"><Chips items={(richIncluded.data ?? []).map((item) => [item.name, item.description].filter(Boolean).join(": "))} /></Seccion>
+        <Seccion titulo="Videos">
+          {(richVideos.data ?? []).length ? <ul className="mt-3 grid gap-2">{(richVideos.data ?? []).map((item) => (
+            <li key={item.id}>{typeof item.external_url === "string" && /^https:\/\/(www\.)?(youtube\.com|youtu\.be|vimeo\.com)\//i.test(item.external_url)
+              ? <a href={item.external_url} target="_blank" rel="noopener noreferrer" className="break-all text-nota text-hueso underline underline-offset-4">{richValueLabel("video_type", item.video_type)}: {item.external_url}</a>
+              : <span className="text-nota text-arena">Enlace no válido</span>}</li>
+          ))}</ul> : <p className="mt-2 text-nota text-arena">Sin datos.</p>}
+        </Seccion>
+      </section>
       <section className="mt-10 border-t border-linea pt-7">
         <h2 className="text-guia font-medium">Decisiones</h2>
-        {(decisions.data ?? []).length ? <ol className="mt-4 space-y-3">{(decisions.data ?? []).map((item) => { const reviewer = item.reviewer as unknown as { display_name: string | null; username: string | null } | null; return <li key={item.id} className="border-l-2 border-acento pl-4"><strong>{item.decision === "approved" ? "Aprobado y publicado" : LISTING_STATUS_LABELS[item.decision as ListingStatus]}</strong>{item.message ? <p className="mt-1 whitespace-pre-wrap">{item.message}</p> : null}<p className="etiqueta mt-1 text-meta text-tabaco">{reviewer?.username ? `@${reviewer.username}` : reviewer?.display_name || "Staff"} · {formatDate(item.created_at)}</p></li>; })}</ol> : <p className="mt-3 text-arena">Sin decisiones todavía.</p>}
+        {(decisions.data ?? []).length ? <ol className="mt-4 space-y-3">{(decisions.data ?? []).map((item) => { const reviewer = item.reviewer as unknown as { display_name: string | null; username: string | null } | null; return <li key={item.id} className="border-l-2 border-acento pl-4"><strong>{item.decision === "approved" ? "Aprobado y publicado" : LISTING_STATUS_LABELS[item.decision as ListingStatus]}</strong>{item.message ? <p className="mt-1 whitespace-pre-wrap">{item.message}</p> : null}<p className="etiqueta mt-1 text-meta text-arena">{reviewer?.username ? `@${reviewer.username}` : reviewer?.display_name || "Staff"} · {formatDate(item.created_at)}</p></li>; })}</ol> : <p className="mt-3 text-arena">Sin decisiones todavía.</p>}
       </section>
       <section className="mt-10 border-t border-linea pt-7">
         <h2 className="text-guia font-medium">Declaraciones</h2>
-        {attestation ? <ul className="mt-4 space-y-2 text-nota"><li>✓ Propietario o autorizado para vender</li><li>✓ Información veraz</li><li>✓ Modificaciones y problemas declarados</li><li>✓ Documentación legal disponible</li><li className="text-tabaco">Versión {attestation.attestation_version} · {formatDate(attestation.created_at)}</li></ul> : <p className="mt-3 text-peligro">No se encontró la instantánea de envío.</p>}
+        {attestation ? <ul className="mt-4 space-y-2 text-nota"><li>✓ Propietario o autorizado para vender</li><li>✓ Información veraz</li><li>✓ Modificaciones y problemas declarados</li><li>✓ Documentación legal disponible</li><li className="text-arena">Versión {attestation.attestation_version} · {formatDate(attestation.created_at)}</li></ul> : <p className="mt-3 text-peligro">No se encontró la instantánea de envío.</p>}
       </section>
       <section className="mt-10 border-t border-linea pt-7">
         <h2 className="text-guia font-medium">Auditoría post-publicación</h2>
@@ -132,6 +163,11 @@ export default async function ReviewListingPage({ params, searchParams }: { para
         <h2 className="text-guia font-medium">Historial de estados</h2>
         <ol className="mt-4 space-y-3">{((history.data ?? []) as unknown as HistoryItem[]).map((item) => <li key={item.id} className="border-l-2 border-linea pl-4 text-nota"><strong>{LISTING_STATUS_LABELS[item.from_status as ListingStatus] ?? item.from_status} → {LISTING_STATUS_LABELS[item.to_status as ListingStatus] ?? item.to_status}</strong><br /><span className="text-arena">{item.actor?.display_name || "Usuario"} · {formatDate(item.created_at)}</span></li>)}</ol>
       </section>
+      {barra ? (
+        <div className="sticky bottom-0 z-30 -mx-5 mt-10 border-t border-linea bg-noche/95 px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:mx-0 md:rounded-t-[1rem] md:border-x">
+          <div className="flex flex-wrap items-center gap-3">{barra}</div>
+        </div>
+      ) : null}
     </article>
   );
 }
