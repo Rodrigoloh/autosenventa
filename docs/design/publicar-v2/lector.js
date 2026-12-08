@@ -143,7 +143,7 @@
     const KM = rx(`${B}${NUM}\\s*(mil|k)?\\s*(kms?|kilometros|kilometraje|km\\.|mi|millas)${E}`, 'g');
     const KM2 = rx(`(kilometraje|recorrido|odometro|kms?)\\s*[:=-]?\\s*${NUM}\\s*(mil|k)?\\s*(millas|mi)?`, 'g');
     let kmM = null, kmV = null, kmU = 'km';
-    for (const m of todos(KM)) { if (enTel(m.index)) continue; const v = num(m[1], m[2]); if (v !== null && v >= 0 && v < 2000000) { kmM = m; kmV = v; kmU = /mi/.test(m[3]) ? 'millas' : 'km'; break; } }
+    for (const m of todos(KM)) { if (enTel(m.index)) continue; if (/(a los|cuando tenia|al llegar a|a sus)\s*$/.test(N.slice(Math.max(0, m.index - 14), m.index))) continue; const v = num(m[1], m[2]); if (v !== null && v >= 0 && v < 2000000) { kmM = m; kmV = v; kmU = /mi/.test(m[3]) ? 'millas' : 'km'; break; } }
     if (kmM === null) for (const m of todos(KM2)) { const v = num(m[2], m[3]); if (v !== null && v < 2000000) { kmM = m; kmV = v; kmU = m[4] ? 'millas' : 'km'; break; } }
     const zonasKm = [];
     if (kmM) { set('km', kmV, kmM.index, kmM[0].length); out.campos.unidad = { v: kmU, s: null }; zonasKm.push([kmM.index, kmM.index + kmM[0].length]); }
@@ -153,14 +153,16 @@
     // --- precio ---
     const usd = /(usd|dlls?|dolares|dls|us\$|u\$s)/;
     const cands = [];
-    const P1 = rx(`\\$\\s*${NUM}\\s*(mil|k|millones|millon|mdp|mm)?${E}`, 'g');
+    const P1 = rx(`\\$\\s*${NUM}\\s*(mil|k|millones|millon|mdp|mm|m)?${E}`, 'g');
     const P2 = rx(`(precio|lo dejo en|remato en|pido|a la venta en|vendo en|costo|valor|en venta por)\\s*(?:de|:|=|-)?\\s*\\$?\\s*${NUM}\\s*(mil|k|millones|millon|mdp)?`, 'g');
     const P3 = rx(`${B}${NUM}\\s*(mil|k|millones|millon|mdp)?\\s*(pesos|mxn|m\\.?n\\.?)${E}`, 'g');
+    const P5 = rx(`${B}${NUM}\\s*(millones|millon|mdp|mm)${E}`, 'g');
     const P4 = rx(`${B}${NUM}\\s*(mil|k)${E}(?!\\s*(kms?|kilo|mi${E}|millas|recorrid))`, 'g');
     for (const m of todos(P1)) cands.push({ i: m.index, len: m[0].length, v: num(m[1], m[2]), p: 3 });
     for (const m of todos(P2)) cands.push({ i: m.index, len: m[0].length, v: num(m[2], m[3]), p: 4 });
     for (const m of todos(P3)) cands.push({ i: m.index, len: m[0].length, v: num(m[1], m[2]), p: 3 });
     for (const m of todos(P4)) cands.push({ i: m.index, len: m[0].length, v: num(m[1], m[2]), p: 1 });
+    for (const m of todos(P5)) cands.push({ i: m.index, len: m[0].length, v: num(m[1], m[2]), p: 2 });
     const okP = cands.filter(c => c.v && c.v >= 10000 && c.v <= 80000000 && !enKm(c.i) && !enTel(c.i)).sort((a, b) => b.p - a.p || a.i - b.i);
     if (okP.length) {
       const c = okP[0]; const cerca = N.slice(Math.max(0, c.i - 15), c.i + c.len + 15);
@@ -338,7 +340,7 @@
     const clausulas = o => o.t.split(/,\s*/).map(t => ({ t: t.trim(), n: normalizar(t.trim()) })).filter(c => c.t.length > 2);
     const MESES = { ene: 1, enero: 1, feb: 2, febrero: 2, mar: 3, marzo: 3, abr: 4, abril: 4, may: 5, mayo: 5, jun: 6, junio: 6, jul: 7, julio: 7, ago: 8, agosto: 8, sep: 9, sept: 9, septiembre: 9, oct: 10, octubre: 10, nov: 11, noviembre: 11, dic: 12, diciembre: 12 };
     const comprobanteGlobal = /(con (?:sus )?(?:facturas|comprobantes|notas)|bitacora|historial de (?:agencia|servicios)|libro de servicios|servicios (?:de|en) agencia (?:documentados|comprobables))/.test(N);
-    const SERV = /(servicio|afinacion|cambio de aceite|aceite nuevo|banda|cadena de distribucion|distribucion nueva|clutch nuevo|embrague nuevo|bomba de agua|frenos nuevos|balatas|discos nuevos|llantas nuevas|bateria nueva|mantenimiento|amortiguadores nuevos|suspension nueva|rectificad|ajuste de motor|motor ajustado|anticongelante|bujias)/;
+    const SERV = /(servicio|afinacion|cambio de (?:aceite|clutch|embrague|banda|frenos|balatas|llantas|bateria|bomba|amortiguadores|distribucion)|aceite nuevo|banda|cadena de distribucion|distribucion nueva|clutch nuevo|embrague nuevo|bomba de agua|frenos nuevos|balatas|discos nuevos|llantas nuevas|bateria nueva|mantenimiento|amortiguadores nuevos|suspension nueva|rectificad|ajuste de motor|motor ajustado|anticongelante|bujias)/;
     const PROB_NO = /((sin|cero|ningun|nada de|no tiene)\s+(detalles?|fallas?|problemas?|golpes?)|impecable|nada que hacerle|no necesita nada|listo para (usarse|viajar|rodar)|todo funciona|todo jala)/;
     const PROB_SI = /(detalle|detallito|falla|no (sirve|funciona|prende|enfria|jala|abre|cierra)|necesita|requiere|le falta|pendiente|golpe|rayon|rayones|oxido|fuga|tira aceite|consume aceite|truena|zumba|vibra|check engine|testigo|despintad|abollad|estrellad)/;
     const MOD_NO = /((todo|100%|completamente|totalmente) (original|stock|de fabrica)|sin modificaciones|nunca modificado|de agencia sin modificar|stock)/;
@@ -346,16 +348,26 @@
     const tipoDe = s => /(motor|aceite|junta|compresion|turbo|admision|intake|chip|repro|stage|intercooler|downpipe|bujias|swap)/.test(s) ? 'Motor' : /(suspension|amortiguador|buje|coilover|rebajad|levantad|lift)/.test(s) ? 'Suspensión' : /(freno|balata|disco|bbk|brembo)/.test(s) ? 'Frenos' : /(rin|llanta)/.test(s) ? 'Rines y llantas' : /(escape|silenciador|cat ?back|headers|mofle)/.test(s) ? 'Escape' : /(golpe|rayon|pintura|despint|oxido|abollad|defensa|cofre|puerta|parabrisas|estrellad|aleron|body ?kit|wrap|vinil|polarizad|faro)/.test(s) ? 'Carrocería' : /(asiento|vestidura|tablero|cielo|techo interior|alfombra|volante|consola)/.test(s) ? 'Interior' : /(estereo|pantalla|bocina|electric|clima|aire|a\/c|ac|vidrio|foco|testigo|check engine|alarma|sensor|led)/.test(s) ? 'Electrónica' : /(clutch|embrague|transmision|caja|diferencial|cardan|flecha|homocinetica)/.test(s) ? 'Tren motriz' : 'Otro';
     for (const o of oraciones) {
       const s = o.n;
-      if (SERV.test(s) && !/(necesita|requiere|le falta|pendiente)/.test(s)) {
-        let fecha = null; const f1 = /(ene(?:ro)?|feb(?:rero)?|mar(?:zo)?|abr(?:il)?|may(?:o)?|jun(?:io)?|jul(?:io)?|ago(?:sto)?|sep(?:t(?:iembre)?)?|oct(?:ubre)?|nov(?:iembre)?|dic(?:iembre)?)\.?\s*(?:de\s*|del\s*)?(20\d{2})/.exec(s); const f2 = /(?<!\d)(\d{1,2})[/-](20\d{2})(?!\d)/.exec(s); const f3 = /(?:en|del|desde)\s*(20\d{2})/.exec(s);
-        if (f1) fecha = `${f1[2]}-${String(MESES[f1[1]] || MESES[f1[1].slice(0, 3)] || 1).padStart(2, '0')}-01`; else if (f2 && +f2[1] >= 1 && +f2[1] <= 12) fecha = `${f2[2]}-${String(+f2[1]).padStart(2, '0')}-01`; else if (f3) fecha = `${f3[1]}-01-01`;
-        const od = rx(`(?:a los|a|en)\\s*${NUM}\\s*(mil|k)?\\s*(kms?|kilometros|millas|mi)${E}`, '').exec(s);
-        out.servicios.push({ fecha, odometro: od ? num(od[1], od[2]) : null, descripcion: o.t.slice(0, 200), comprobante: comprobanteGlobal ? true : null });
-        continue;
-      }
       for (const c of clausulas(o)) {
         const q = c.n;
         if (q.length > 220) continue;
+        if (out.servicios.length && /^(y\s+)?(el|la)\s+(ultim[oa]|mas recient[ea])/.test(q)) {
+          const ult = out.servicios[out.servicios.length - 1];
+          const f1 = /(ene(?:ro)?|feb(?:rero)?|mar(?:zo)?|abr(?:il)?|may(?:o)?|jun(?:io)?|jul(?:io)?|ago(?:sto)?|sep(?:t(?:iembre)?)?|oct(?:ubre)?|nov(?:iembre)?|dic(?:iembre)?)\.?\s*(?:de\s*|del\s*)?(20\d{2})/.exec(q);
+          if (f1 && !ult.fecha) ult.fecha = `${f1[2]}-${String(MESES[f1[1]] || MESES[f1[1].slice(0, 3)] || 1).padStart(2, '0')}-01`;
+          const od = rx(`(?:a los|a|en)\\s*${NUM}\\s*(mil|k)?\\s*(kms?|kilometros|millas|mi)${E}`, '').exec(q);
+          if (od && !ult.odometro) ult.odometro = num(od[1], od[2]);
+          continue;
+        }
+        if (SERV.test(q) && !/(necesita|requiere|le falta|pendiente)/.test(q)) {
+          if (q.length > 140) continue;
+          const sF = SERV.test(q) ? q : s;
+          let fecha = null; const f1 = /(ene(?:ro)?|feb(?:rero)?|mar(?:zo)?|abr(?:il)?|may(?:o)?|jun(?:io)?|jul(?:io)?|ago(?:sto)?|sep(?:t(?:iembre)?)?|oct(?:ubre)?|nov(?:iembre)?|dic(?:iembre)?)\.?\s*(?:de\s*|del\s*)?(20\d{2})/.exec(sF); const f2 = /(?<!\d)(\d{1,2})[/-](20\d{2})(?!\d)/.exec(sF); const f3 = /(?:en|del|desde)\s*(20\d{2})/.exec(sF);
+          if (f1) fecha = `${f1[2]}-${String(MESES[f1[1]] || MESES[f1[1].slice(0, 3)] || 1).padStart(2, '0')}-01`; else if (f2 && +f2[1] >= 1 && +f2[1] <= 12) fecha = `${f2[2]}-${String(+f2[1]).padStart(2, '0')}-01`; else if (f3) fecha = `${f3[1]}-01-01`;
+          const od = rx(`(?:a los|a|en)\\s*${NUM}\\s*(mil|k)?\\s*(kms?|kilometros|millas|mi)${E}`, '').exec(sF);
+          out.servicios.push({ fecha, odometro: od ? num(od[1], od[2]) : null, descripcion: c.t.charAt(0).toUpperCase() + c.t.slice(1), comprobante: comprobanteGlobal ? true : null });
+          continue;
+        }
         if (PROB_NO.test(q)) { if (out.problemas.tiene === null) { out.problemas.tiene = false; out.problemas.s = c.t; } }
         else if (PROB_SI.test(q) && !/(sin|cero|ningun|no tiene)\s+\w*\s*(detalle|falla|golpe|problema)/.test(q) && !SERV.test(q)) { out.problemas.tiene = true; out.problemas.items.push({ tipo: tipoDe(q), descripcion: c.t.slice(0, 200) }); out.problemas.s = out.problemas.s || c.t; }
         if (MOD_NO.test(q) && !MOD_SI.test(q)) { if (out.mods.tiene === null) { out.mods.tiene = false; out.mods.s = c.t; } }

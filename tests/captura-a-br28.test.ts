@@ -18,7 +18,9 @@ test("el Golf GTI llena la ficha con los valores de BR-28", () => {
   assert.equal(patch.hasIssues, true);
   assert.equal(patch.flaws?.[0].category, "body");
   assert.equal(patch.hasMods, true);
-  assert.equal(patch.services?.length, 1);
+  // Servicios por frase: «el último» toma su fecha y sus km, que no son los del auto (85 000).
+  assert.equal(patch.services?.length, 2);
+  assert.deepEqual([patch.services?.[1].date, patch.services?.[1].mileage], ["2026-03-01", 82000]);
   assert.ok(detectados.price?.fragmento?.includes("385,000"));
 });
 

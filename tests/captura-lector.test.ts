@@ -52,3 +52,15 @@ test("texto en mayúsculas: historia en texto normal con marcas y siglas bien es
   assert.deepEqual([r.campos.marca?.v, r.campos.modelo?.v, r.campos.version?.v, r.campos.velocidades?.v], ["Volkswagen", "Golf", "GTI", 6]);
   assert.ok(marcas().includes("Volkswagen") && modelos("Volkswagen").includes("Golf"));
 });
+
+test("precio en millones: $1M, 1.2 millones y 2 mdp", () => {
+  assert.equal(leer("Vendo Porsche 911 1998, $1M a tratar").campos.precio?.v, 1000000);
+  assert.equal(leer("Vendo Porsche 911 1998 en 1.2 millones").campos.precio?.v, 1200000);
+  assert.equal(leer("Vendo Porsche 911 1998, 2 mdp").campos.precio?.v, 2000000);
+});
+
+test("los km de un servicio no se toman como kilometraje del auto", () => {
+  const r = leer("Vendo Mazda 3 2018 con 60 mil km. Cambio de clutch a los 45 mil km en mayo 2024.");
+  assert.equal(r.campos.km?.v, 60000);
+  assert.deepEqual([r.servicios[0]?.fecha, r.servicios[0]?.odometro], ["2024-05-01", 45000]);
+});
