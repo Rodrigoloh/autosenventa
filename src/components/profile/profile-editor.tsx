@@ -7,7 +7,7 @@ import type { MunicipalitySuggestion } from "@/lib/marketplace-location";
 import { ImageCropper } from "./image-cropper";
 import { BIO_MAX, checkProfileImage, mockProfileOwner, normalizeInstagram, validateProfileFields, type ProfileImageKind, type ProfileOwnerAdapter } from "@/lib/public-profile";
 
-const ERROR_TEXT = {
+export const ERROR_TEXT = {
   AUTH_REQUIRED: "Tu sesión terminó. Vuelve a entrar.",
   INVALID: "Revisa los campos marcados.",
   TOO_LARGE: "La imagen recortada pesa más de 4 MB. Prueba con una foto más ligera.",
@@ -19,7 +19,7 @@ const ERROR_TEXT = {
   UNKNOWN: "No pudimos guardar. Intenta de nuevo.",
 } as const;
 
-const IMAGE = {
+export const IMAGE = {
   avatar: { title: "Foto de perfil", aspect: 1, outputWidth: 400, hint: "Cuadrada. Se muestra en círculo." },
   cover: { title: "Portada", aspect: 3, outputWidth: 2400, hint: "Horizontal, 3:1. Si no subes una, usamos la foto de tu anuncio más reciente." },
 } as const;
@@ -34,8 +34,10 @@ export type ProfileEditorInitial = {
 };
 const VACIO: ProfileEditorInitial = { avatar: null, cover: null, bio: "", instagram: "", city: null };
 
-export function ProfileEditor({ username, adapter = mockProfileOwner, initial = VACIO, onSaved, showPublicLink = true }: {
+export function ProfileEditor({ username, adapter = mockProfileOwner, initial = VACIO, onSaved, showPublicLink = true, showImages = true }: {
   username: string; adapter?: ProfileOwnerAdapter; initial?: ProfileEditorInitial;
+  /** Mi cuenta edita foto y portada sobre las imágenes mismas (lápiz y lightbox), no aquí. */
+  showImages?: boolean;
   /** Después de cada cambio guardado (p. ej. para refrescar la vista del perfil). */
   onSaved?: () => void; showPublicLink?: boolean;
 }) {
@@ -46,8 +48,8 @@ export function ProfileEditor({ username, adapter = mockProfileOwner, initial = 
           Vista previa: esta pantalla todavía no guarda cambios.
         </p>
       ) : null}
-      <ImageField kind="avatar" adapter={adapter} current={initial.avatar} onSaved={onSaved} />
-      <ImageField kind="cover" adapter={adapter} current={initial.cover} onSaved={onSaved} />
+      {showImages ? <ImageField kind="avatar" adapter={adapter} current={initial.avatar} onSaved={onSaved} /> : null}
+      {showImages ? <ImageField kind="cover" adapter={adapter} current={initial.cover} onSaved={onSaved} /> : null}
       <FieldsForm adapter={adapter} initial={initial} onSaved={onSaved} />
       {showPublicLink ? <a href={`/u/${username}`} className="text-sm font-semibold underline underline-offset-4">Ver mi perfil público</a> : null}
     </div>

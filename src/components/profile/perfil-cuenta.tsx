@@ -11,6 +11,7 @@ import { focusRing } from "@/components/ui/styles";
 import type { PublicProfile } from "@/lib/public-profile";
 import { cn } from "@/lib/utils";
 import { ProfileAvatar } from "./profile-avatar";
+import { ImagenEditable } from "./imagen-editable";
 import { ProfileEditor, type ProfileEditorInitial } from "./profile-editor";
 
 const adapter = { uploadImage, removeImage, updateFields };
@@ -28,16 +29,22 @@ export function PerfilCuenta({ profile, cover, editInitial, startEditing = false
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState(startEditing);
+  const refresh = () => router.refresh();
 
   return (
     <section aria-labelledby="perfil-nombre" className="-mx-5 md:mx-0">
-      <div className="relative aspect-[3/1] min-h-32 overflow-hidden bg-[linear-gradient(160deg,var(--color-nivel-inventario),var(--color-noche))] md:rounded-[1.25rem]">
-        {cover ? <img src={cover} alt="" className={cn("size-full object-cover", !profile.cover && "opacity-70")} /> : null}
-        <div aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-noche via-noche/30 to-transparent" />
-      </div>
+      <ImagenEditable kind="cover" adapter={adapter} own={editInitial.cover} shown={cover} onSaved={refresh}
+        className="w-full overflow-hidden md:rounded-[1.25rem]">
+        <span className="relative block aspect-[3/1] min-h-32 overflow-hidden bg-[linear-gradient(160deg,var(--color-nivel-inventario),var(--color-noche))]">
+          {cover ? <img src={cover} alt="" className={cn("size-full object-cover", !profile.cover && "opacity-70")} /> : null}
+          <span aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-noche via-noche/30 to-transparent" />
+        </span>
+      </ImagenEditable>
       <div className="px-5 md:px-6">
         <header className="relative -mt-12 flex flex-col gap-4 sm:flex-row sm:items-end sm:gap-6">
-          <ProfileAvatar profile={profile} size={112} />
+          <ImagenEditable kind="avatar" adapter={adapter} own={editInitial.avatar} shown={editInitial.avatar} onSaved={refresh} className="self-start rounded-full">
+            <ProfileAvatar profile={profile} size={112} />
+          </ImagenEditable>
           <div className="min-w-0 flex-1 sm:pb-1">
             <h1 id="perfil-nombre" className="titulo text-[clamp(1.75rem,6vw,2.5rem)] leading-[1.05] tracking-[-0.04em] [overflow-wrap:anywhere]">
               {profile.displayName ?? `@${profile.username}`}
@@ -58,7 +65,7 @@ export function PerfilCuenta({ profile, cover, editInitial, startEditing = false
               <h2 className="text-guia text-hueso">Editar perfil</h2>
               <button type="button" onClick={() => { setEditing(false); router.refresh(); }} className={cn("min-h-11 rounded-full bg-hueso px-5 text-sm font-bold text-noche", focusRing)}>Listo</button>
             </div>
-            <ProfileEditor username={profile.username} adapter={adapter} initial={editInitial} showPublicLink={false} onSaved={() => router.refresh()} />
+            <ProfileEditor username={profile.username} adapter={adapter} initial={editInitial} showPublicLink={false} showImages={false} onSaved={refresh} />
           </div>
         ) : (
           <div className="mt-5 max-w-2xl space-y-3">

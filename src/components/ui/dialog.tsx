@@ -84,3 +84,8 @@ export function Sheet(props: DialogProps) {
     />
   );
 }
+
+/** Imagen en grande con sus acciones (p. ej. foto de perfil y portada en Mi cuenta). */
+export function Lightbox(props: DialogProps) {
+  return <DialogBase {...props} className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-4xl rounded-panel" />;
+}
