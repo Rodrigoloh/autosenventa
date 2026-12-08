@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(18);
 insert into auth.users(id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
 select id,'00000000-0000-0000-0000-000000000000','authenticated','authenticated',username||'@example.test','x',now(),'{}',jsonb_build_object('username',username),now(),now()
 from(values
@@ -46,7 +46,9 @@ select ok(not has_function_privilege('anon','public.get_editorial_admin_state()'
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','e6000000-0000-4000-8000-000000000003',true);
-select is(public.get_editorial_admin_state()->>'code','FORBIDDEN','ordinary admins cannot edit editorial schedules');
+select is(public.get_editorial_admin_state()->>'ok','true','ordinary admin can load the Editorial panel');
+select is(public.get_editorial_admin_state()->'data'->>'canEdit','false','ordinary admin panel is read-only');
+select is(public.update_editorial_selection(0,null,null,null,null,null,null)->>'code','FORBIDDEN','ordinary admin cannot edit Editorial without operator membership');
 select set_config('request.jwt.claim.sub','e6000000-0000-4000-8000-000000000002',true);
 insert into editor_results values('admin',public.update_editorial_selection(0,'premium',array[(select id from editor_fixture where n=11)],now()-interval '1 minute',now()+interval '1 day',null,null));
 select is((select data->'data'->>'revision' from editor_results where label='admin'),'1','explicit operator creates a schedule');

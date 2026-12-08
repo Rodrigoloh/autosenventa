@@ -1,3 +1,4 @@
+import { hasRequiredRole } from "@/lib/auth-policy";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { z } from "zod";
@@ -73,16 +74,18 @@ export default async function ReviewListingPage({ params, searchParams }: { para
   // BR-33: el video subido (con `storage_path`) se revisa aparte de los enlaces antiguos.
   const subido = (richVideos.data ?? []).find((item) => item.storage_path);
   const enlaces = (richVideos.data ?? []).filter((item) => !item.storage_path);
+  // Staff y admin no revisan su propio anuncio; superadmin sí (y además puede autoaprobarlo).
+  const mayReviewListing = listing.owner_id !== viewer.id || hasRequiredRole(viewer, ["superadmin"]);
   const reviewControl = listing.status === "submitted"
-    ? <ClaimReviewForm listingId={id} />
+    ? (mayReviewListing ? <ClaimReviewForm listingId={id} /> : null)
     : listing.status === "in_review" && listing.reviewer_id === viewer.id
       ? <p role="status" className="text-nota font-medium text-hueso">Revisión asignada a tu cuenta. En revisión desde {listing.review_started_at ? formatDate(listing.review_started_at) : "fecha desconocida"}</p>
       : listing.status === "in_review"
         ? <p role="alert" className="text-nota font-medium text-arena">Otro miembro de staff tomó esta revisión. Asignada a {listing.reviewer?.username ? `@${listing.reviewer.username}` : listing.reviewer?.display_name || "otro miembro de staff"}.</p>
         : <p className="text-nota font-medium">Esta revisión ya terminó con estado {LISTING_STATUS_LABELS[listing.status]}.</p>;
 
-  const decide = listing.status === "in_review" && (listing.reviewer_id === viewer.id || ["admin", "superadmin"].includes(viewer.role));
-  const barra = listing.status === "submitted"
+  const decide = mayReviewListing && listing.status === "in_review" && (listing.reviewer_id === viewer.id || hasRequiredRole(viewer, ["admin"]));
+  const barra = listing.status === "submitted" && mayReviewListing
     ? <button type="submit" form={CLAIM_FORM_ID} className="min-h-11 rounded-full bg-hueso px-5 text-sm font-bold text-noche hover:bg-hueso/90">Tomar revisión</button>
     : decide ? <><DecisionButtons form={DECISION_FORM_ID} /><a href="#decision" className="text-nota text-arena underline underline-offset-4">Escribir mensaje</a></> : null;
   const autoaprobar = puedeAutoaprobar(viewer, listing.owner_id) && (listing.status === "submitted" || (listing.status === "in_review" && listing.reviewer_id === viewer.id));
@@ -104,7 +107,7 @@ export default async function ReviewListingPage({ params, searchParams }: { para
         <div className="mt-6 flex flex-wrap items-center gap-3">{reviewControl}{autoaprobar ? <Autoaprobacion listingId={id} /> : null}</div>
       </header>
       {listing.status === "published" || listing.status === "paused" ? <ListingPublicationControls listingId={id} status={listing.status} returnView={returnView} /> : null}
-      {listing.status === "in_review" && (listing.reviewer_id === viewer.id || ["admin", "superadmin"].includes(viewer.role)) ? <ReviewDecisionForm listingId={id} returnView={returnView} /> : null}
+      {decide ? <ReviewDecisionForm listingId={id} returnView={returnView} /> : null}
       {listing.status === "published" ? <Link href={`/autos/${id}`} className="mt-6 inline-flex min-h-12 items-center rounded-full bg-hueso px-5 text-nota font-medium text-noche">Ver publicación pública</Link> : null}
       <div className="mt-8"><ListingPhotoGallery photos={photos} /></div>
       <section className="mt-10 border-t border-linea pt-7">

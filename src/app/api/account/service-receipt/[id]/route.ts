@@ -17,9 +17,13 @@ async function access(id:string,write:boolean){
  const client=await createClient();const {data:{user}}=await client.auth.getUser();if(!user)return null;
  const {data:service}=await client.from("listing_service_records").select("listing_id").eq("id",id).maybeSingle();if(!service)return null;
  const {data:listing}=await client.from("listings").select("id,owner_id,status,deletion_started_at").eq("id",service.listing_id).maybeSingle();
- const {data:profile}=await client.from("profiles").select("role").eq("id",user.id).maybeSingle();
+
  if(!listing||listing.deletion_started_at)return null;
- if(write ? listing.owner_id!==user.id||!["draft","changes_requested"].includes(listing.status) : listing.owner_id!==user.id&&!["staff","admin"].includes(profile?.role??""))return null;
+ if(write && (listing.owner_id!==user.id || !["draft","changes_requested"].includes(listing.status)))return null;
+ if(!write && listing.owner_id!==user.id){
+  const {data:isStaff}=await client.rpc("is_staff");
+  if(isStaff!==true)return null;
+ }
  return {actor:user.id,listingId:listing.id};
 }
 export async function GET(_request:NextRequest,{params}:{params:Promise<{id:string}>}){

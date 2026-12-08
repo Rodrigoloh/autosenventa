@@ -1,3 +1,4 @@
+import { hasRequiredRole } from "@/lib/auth-policy";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -44,7 +45,7 @@ export default async function AutoPage({ params }: { params: Promise<{ slug: str
       price={price}
       founder={founder}
       dates={detailListingDates(listing.publishedAt, listing.updatedAt)}
-      banner={viewer && ["staff", "admin", "superadmin"].includes(viewer.role) ? (
+      banner={viewer && hasRequiredRole(viewer, ["staff", "admin"]) ? (
         <aside aria-label="Navegación staff" className="mx-5 mb-5 flex flex-wrap items-center justify-between gap-3 rounded-panel border border-linea px-4 py-3 text-nota sm:mx-0">
           <span className="text-arena">Vista pública</span>
           <Link href={`/staff/anuncios/${listing.id}`} className={bannerLink}>Abrir en staff</Link>
