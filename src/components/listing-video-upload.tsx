@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { finalizeListingVideoAction, removeListingVideoAction } from "@/app/cuenta/anuncios/video-actions";
 import { getListingVideoUrlAction } from "@/app/cuenta/anuncios/video-url-action";
+import { MAX_LISTING_VIDEO_BYTES, MAX_LISTING_VIDEO_MB } from "@/lib/listing-video-limits";
 import { createClient } from "@/lib/supabase/client";
 
 export function ListingVideoUpload({ listingId, existing }: {
@@ -26,8 +27,8 @@ export function ListingVideoUpload({ listingId, existing }: {
   }
 
   function upload() {
-    if (!file || !["video/mp4", "video/quicktime"].includes(file.type) || file.size > 200_000_000) {
-      setMessage("Selecciona un MP4 o MOV de hasta 200 MB.");
+    if (!file || !["video/mp4", "video/quicktime"].includes(file.type) || (file.size < 1 || file.size > MAX_LISTING_VIDEO_BYTES)) {
+      setMessage(`Selecciona un MP4 o MOV de hasta ${MAX_LISTING_VIDEO_MB} MB.`);
       return;
     }
     run(async () => {
@@ -56,7 +57,7 @@ export function ListingVideoUpload({ listingId, existing }: {
         })}>Quitar video</button>
       </div>
     ) : <>
-      <label className="block">MP4 o MOV, hasta 60 segundos y 200 MB
+      <label className="block">MP4 o MOV, hasta 60 segundos y {MAX_LISTING_VIDEO_MB} MB
         <input className="block" type="file" accept="video/mp4,video/quicktime,.mp4,.mov" onChange={event => setFile(event.target.files?.[0])} />
       </label>
       <button type="button" disabled={busy || !file} onClick={upload}>Subir video</button>

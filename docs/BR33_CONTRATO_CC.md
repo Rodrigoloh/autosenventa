@@ -19,14 +19,16 @@ La galería permite 20 fotos. Reserva/finalización cuentan las 20 plazas y Stor
 
 ## Video
 
-- Un archivo nuevo por anuncio. MP4 (`video/mp4`) o MOV (`video/quicktime`), hasta 60 segundos y 200 000 000 bytes. Se conservan los links heredados únicamente de lectura.
-- Dueño de un borrador editable: `rpc("reserve_listing_video", {target_listing_id: id, target_mime: file.type})` devuelve una fila `{video_id, object_path}`. Subir al bucket privado `listing-videos`, ruta `object_path`, con la sesión del dueño y `upsert:false`. Para archivos grandes usar una subida resumible de Storage con la misma ruta y tipo. La configuración global de Storage del entorno debe permitir al menos 200 MB.
-- Llamar `finalizeListingVideoAction(video_id)` tras subir. El servidor comprueba los bytes y llama a ffprobe para validar el contenedor, la pista de video y la duración antes del RPC exclusivo de servicio `finalize_listing_video(target_video_id, requester_id, verified_duration)`. El runtime debe tener ffprobe instalado o indicar su ruta en `DRVN_FFPROBE_PATH`, almacenamiento temporal y tiempo de ejecución suficiente.
+- Un archivo nuevo por anuncio. MP4 (`video/mp4`) o MOV (`video/quicktime`), hasta 60 segundos según el cliente y 50 000 000 bytes. Se conservan los links heredados únicamente de lectura.
+- Dueño de un borrador editable: `rpc("reserve_listing_video", {target_listing_id: id, target_mime: file.type})` devuelve una fila `{video_id, object_path}`. Subir al bucket privado `listing-videos`, ruta `object_path`, con la sesión del dueño y `upsert:false`. Para archivos grandes usar una subida resumible de Storage con la misma ruta y tipo. Staging tiene un límite global de 52 428 800 bytes (50 MiB). El límite de la aplicación es 50 MB decimales.
+- Antes de reservar, CC lee la duración con los metadatos del elemento de video y acepta únicamente `0 < duration <= 60`. Tras subir, llama `finalizeListingVideoAction(video_id)`. El RPC de servicio `finalize_listing_video(target_video_id, requester_id)` solo comprueba el MIME y el tamaño registrados en Storage, además de los permisos de edición. La duración no se valida ni se guarda en el servidor. Staff revisa el video antes de aprobar la publicación.
+- Al pasar a Pro, subir el límite global de Storage del proyecto y actualizar `MAX_LISTING_VIDEO_BYTES` en `src/lib/listing-video-limits.ts`, el límite del bucket mediante migración y `storage.file_size_limit` en la configuración local. Para 200 MB usar 200 000 000 bytes.
 - Quitar: `removeListingVideoAction(listingId)` desvincula y elimina el archivo. La desvinculación retira el acceso a nuevas URLs de inmediato. URLs ya firmadas vencen a los 120 segundos. Retirar una reserva pendiente usa la misma acción.
 - Leer: `getListingVideoUrlAction(listingId)` devuelve una URL firmada de 120 s o null. Dueño y staff pueden ver videos finalizados antes de publicar. La ficha pública firma únicamente si el anuncio está publicado y la última presentación tiene una decisión aprobada. Reproducir con `<video controls>`. MOV puede depender de los codecs del navegador.
 - Omitir `listing_videos` de `save_listing_rich`. Si un cliente legado lo envía, los enlaces existentes se conservan y los enlaces nuevos se rechazan.
 
 ```ts
+// Validar antes los metadatos: 0 < duration <= 60.
 const { data: reservation, error } = await supabase
   .rpc("reserve_listing_video", { target_listing_id: listingId, target_mime: file.type })
   .single();

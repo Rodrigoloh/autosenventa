@@ -11,7 +11,7 @@ insert into public.listings(id,owner_id,title) values
  ('e3310000-0000-4000-8000-000000000001','e3300000-0000-4000-8000-000000000001','BR33');
 insert into public.listing_videos(listing_id,type,external_url) values
  ('e3310000-0000-4000-8000-000000000001','walkaround','https://youtu.be/legacy');
-select is((select file_size_limit from storage.buckets where id='listing-videos'),200000000::bigint,'bucket caps bytes');
+select is((select file_size_limit from storage.buckets where id='listing-videos'),50000000::bigint,'bucket caps bytes');
 select is((select public from storage.buckets where id='listing-videos'),false,'bucket private');
 create temp table reserved_video(video_id uuid,object_path text);
 grant select,insert on reserved_video to authenticated;
@@ -23,11 +23,15 @@ select ok((select public.can_upload_listing_video(object_path) from reserved_vid
 select throws_ok($$select public.reserve_listing_video('e3310000-0000-4000-8000-000000000001','video/mp4')$$,'23505',null,'only one upload per listing');
 select throws_ok($$insert into public.listing_videos(listing_id,type,external_url) values('e3310000-0000-4000-8000-000000000001','walkaround','https://youtu.be/new')$$,'42501',null,'no direct new links');
 select throws_ok($$select public.save_listing_rich('e3310000-0000-4000-8000-000000000001','{"listing_videos":[{"external_url":"https://youtu.be/new"}]}')$$,'P0001','External video links are read-only','rich save rejects new links');
-select ok(not has_function_privilege('authenticated','public.finalize_listing_video(uuid,uuid,numeric)','EXECUTE'),'duration confirmation only trusted server');
+select ok(not has_function_privilege('authenticated','public.finalize_listing_video(uuid,uuid)','EXECUTE'),'finalization only trusted server');
 reset role;
-insert into storage.objects(bucket_id,name,metadata) select 'listing-videos',object_path,'{"size":100,"mimetype":"video/quicktime"}' from reserved_video;
-select throws_ok($$select public.finalize_listing_video(video_id,'e3300000-0000-4000-8000-000000000001',60.001) from reserved_video$$,'P0001','Invalid video duration','over 60 seconds rejected');
-select lives_ok($$select public.finalize_listing_video(video_id,'e3300000-0000-4000-8000-000000000001',60) from reserved_video$$,'60 seconds accepted');
+insert into storage.objects(bucket_id,name,metadata) select 'listing-videos',object_path,'{"size":50000001,"mimetype":"video/quicktime"}' from reserved_video;
+select throws_ok($$select public.finalize_listing_video(video_id,'e3300000-0000-4000-8000-000000000001') from reserved_video$$,'P0001','Verified video object missing','over 50 MB rejected');
+update storage.objects set metadata='{"size":50000000,"mimetype":"video/mp4"}' where bucket_id='listing-videos' and name=(select object_path from reserved_video);
+select throws_ok($$select public.finalize_listing_video(video_id,'e3300000-0000-4000-8000-000000000001') from reserved_video$$,'P0001','Verified video object missing','MIME must match reserved container');
+update storage.objects set metadata='{"size":50000000,"mimetype":"video/quicktime"}' where bucket_id='listing-videos' and name=(select object_path from reserved_video);
+select lives_ok($$select public.finalize_listing_video(video_id,'e3300000-0000-4000-8000-000000000001') from reserved_video$$,'exactly 50 MB accepted without client duration');
+select is((select duration_seconds from public.listing_videos where id=(select video_id from reserved_video)),null::integer,'server does not record duration as verified');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','e3300000-0000-4000-8000-000000000002',true);
 select is(public.get_listing_video_path('e3310000-0000-4000-8000-000000000001'),(select object_path from reserved_video),'staff can read draft video');
