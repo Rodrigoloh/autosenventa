@@ -33,7 +33,7 @@ export default async function StaffPage() {
       </dl>
 
       <div className="grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <StaffSection title="Requiere atención" aside={<span className="etiqueta text-meta text-tabaco">Más de 48 h</span>}>
+        <StaffSection title="Requiere atención" aside={<span className="etiqueta text-meta text-arena">Más de 48 h</span>}>
           {attention.length ? (
             <ol className="grid gap-2">
               {attention.map((item) => (
@@ -41,7 +41,7 @@ export default async function StaffPage() {
                   <Link href={item.href} className={cn("group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-[0.75rem] bg-tarjeta p-3.5 hover:bg-linea", focusRing)}>
                     <span className="etiqueta rounded-full bg-aviso-suave px-2 py-1 text-meta text-aviso">{item.since ? waitingLabel(item.since) : "Pendiente"}</span>
                     <span className="min-w-0">
-                      <span className="etiqueta block text-meta text-tabaco">{KIND[item.kind]}</span>
+                      <span className="etiqueta block text-meta text-arena">{KIND[item.kind]}</span>
                       <span className="block truncate text-nota">{item.title}</span>
                     </span>
                     <ArrowUpRight aria-hidden="true" className="size-4 text-arena group-hover:text-hueso" />
@@ -60,7 +60,7 @@ export default async function StaffPage() {
                   <span className="text-arena">{item.actor}</span> {item.action}{" "}
                   {item.href ? <Link href={item.href} className={cn("underline underline-offset-4", focusRing)}>{item.target}</Link> : item.target}
                 </p>
-                <time dateTime={item.at} className="etiqueta text-meta text-tabaco">{time.format(new Date(item.at))}</time>
+                <time dateTime={item.at} className="etiqueta text-meta text-arena">{time.format(new Date(item.at))}</time>
               </li>
             ))}
           </ol> : <p className="text-nota text-arena">Todavía no hay acciones del equipo.</p>}

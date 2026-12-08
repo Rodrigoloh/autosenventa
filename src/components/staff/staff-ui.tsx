@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 export function StaffHeading({ eyebrow, title, children }: { eyebrow: string; title: string; children?: React.ReactNode }) {
   return (
     <header className="grid gap-2">
-      <p className="etiqueta text-meta text-tabaco">{eyebrow}</p>
+      <p className="etiqueta text-meta text-arena">{eyebrow}</p>
       <h1 className="titulo text-titulo-s md:text-titulo-m">{title}</h1>
       {children ? <div className="max-w-2xl text-nota text-arena">{children}</div> : null}
     </header>
@@ -24,5 +24,5 @@ export function StaffSection({ title, aside, className, children }: { title: str
 
 /** Aviso fijo mientras BR-27 use el adaptador simulado. */
 export function MockNotice() {
-  return <p className="etiqueta rounded-full border border-dashed border-punteado px-3 py-1.5 text-meta text-tabaco">Datos simulados · BR-27</p>;
+  return <p className="etiqueta rounded-full border border-dashed border-punteado px-3 py-1.5 text-meta text-arena">Datos simulados · BR-27</p>;
 }

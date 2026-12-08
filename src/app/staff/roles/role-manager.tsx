@@ -59,9 +59,9 @@ export function RoleManager({ users: initial, viewerId, query }: { users: StaffU
               <p className="truncate text-nota text-arena">{u.displayName ?? "Sin nombre"} · alta {date.format(new Date(u.createdAt))} · {u.listings} anuncios</p>
             </div>
             <span className={cn("etiqueta justify-self-start rounded-full px-2.5 py-1 text-meta max-sm:col-start-1 max-sm:row-start-2",
-              u.role === "admin" || u.role === "superadmin" ? "bg-acento/15 text-acento" : u.role === "staff" ? "bg-hueso/10 text-hueso" : "text-tabaco")}>{ROLE_LABEL[u.role]}</span>
+              u.role === "admin" || u.role === "superadmin" ? "bg-acento/15 text-acento" : u.role === "staff" ? "bg-hueso/10 text-hueso" : "text-arena")}>{ROLE_LABEL[u.role]}</span>
             {u.id === viewerId
-              ? <span className="text-nota text-tabaco max-sm:row-span-2">Tu cuenta</span>
+              ? <span className="text-nota text-arena max-sm:row-span-2">Tu cuenta</span>
               : <Button variant="secondary" className="max-sm:row-span-2" onClick={() => open(u)} aria-label={`Cambiar rol de ${name(u)}`}>Cambiar rol</Button>}
           </li>
         ))}

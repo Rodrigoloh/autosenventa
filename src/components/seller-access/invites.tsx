@@ -64,7 +64,7 @@ export function MyInvites({ invites: initialInvites, allowance }: { invites: Sel
                 <li key={invite.id} className="grid gap-2.5 py-3.5 text-sm">
                   <span className="flex flex-wrap items-center justify-between gap-3">
                     <span>Emitida el {date(invite.issuedAt)}{state === "usada" ? ` · usada el ${date(invite.redeemedAt!)}` : ` · vence el ${date(invite.expiresAt)}`}</span>
-                    <span className={state === "disponible" ? "font-bold text-hueso" : "text-tabaco"}>{STATE_TEXT[state]}</span>
+                    <span className={state === "disponible" ? "font-bold text-hueso" : "text-arena"}>{STATE_TEXT[state]}</span>
                   </span>
                   {state === "disponible" && invite.code ? <CopyLink code={invite.code} /> : null}
                 </li>

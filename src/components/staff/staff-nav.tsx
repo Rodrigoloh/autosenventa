@@ -15,7 +15,7 @@ export function StaffNav({ groups }: { groups: { title: string; items: StaffNavI
     <nav aria-label="Panel" className="sin-barra -mx-5 flex gap-6 overflow-x-auto px-5 md:mx-0 md:flex-col md:gap-7 md:overflow-visible md:px-0">
       {groups.map((group) => (
         <div key={group.title} className="flex shrink-0 items-center gap-1 md:flex-col md:items-stretch">
-          <p className="etiqueta hidden pb-2 text-meta text-tabaco md:block">{group.title}</p>
+          <p className="etiqueta hidden pb-2 text-meta text-arena md:block">{group.title}</p>
           {group.items.map((item) => (
             <Link key={item.href} href={item.href} aria-current={current(item.href) ? "page" : undefined}
               className={cn("whitespace-nowrap rounded-full px-3.5 py-2 text-nota text-arena hover:text-hueso md:rounded-none md:border-l md:border-linea md:px-4",
@@ -30,11 +30,7 @@ export function StaffNav({ groups }: { groups: { title: string; items: StaffNavI
   );
 }
 
-/** Pantallas anteriores al panel en Cromo: conservan su fondo claro dentro de una hoja hasta migrarlas. */
-const CROMO = /^\/staff(\/(roles|editorial|vendedores|perfiles|anuncios\/[^/]+)(\/.*)?)?$/;
-
+/** Todo /staff va en Cromo oscura: sin hoja clara; texto hueso sobre noche (AA). */
 export function StaffContent({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
-  if (CROMO.test(pathname)) return <>{children}</>;
-  return <div className="rounded-[1.25rem] bg-[#f5f2ec] p-5 text-stone-950 md:p-8">{children}</div>;
+  return <>{children}</>;
 }

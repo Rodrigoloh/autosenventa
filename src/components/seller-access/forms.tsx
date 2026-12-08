@@ -9,8 +9,8 @@ import { APPLICATION_LIMITS, SELLER_ERROR_TEXT, type SellerError } from "@/lib/s
 import { sellerActions } from "@/lib/seller-access-actions";
 import { cn } from "@/lib/utils";
 
-const label = "etiqueta mb-2 block text-meta text-tabaco";
-const field = "h-11 w-full rounded-[0.625rem] border border-hueso/14 bg-carbon px-3.5 text-cuerpo text-hueso placeholder:text-tabaco focus:border-hueso/40 focus:outline-none";
+const label = "etiqueta mb-2 block text-meta text-arena";
+const field = "h-11 w-full rounded-[0.625rem] border border-hueso/14 bg-carbon px-3.5 text-cuerpo text-hueso placeholder:text-arena focus:border-hueso/40 focus:outline-none";
 
 /** Estado después de enviar o cuando ya hay una solicitud en revisión. */
 export function ApplicationPending() {
@@ -53,7 +53,7 @@ export function ApplicationForm() {
         <span className="flex items-center gap-4">
           <span className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-[0.75rem] border border-dashed border-hueso/20 bg-carbon">
             {/* eslint-disable-next-line @next/next/no-img-element -- vista previa local */}
-            {preview ? <img src={preview} alt="" className="size-full object-cover" /> : <span className="etiqueta text-meta text-tabaco">Foto</span>}
+            {preview ? <img src={preview} alt="" className="size-full object-cover" /> : <span className="etiqueta text-meta text-arena">Foto</span>}
           </span>
           {/* Botón propio: el control nativo muestra su texto en el idioma del navegador. */}
           <input name="photo" type="file" required accept="image/jpeg,image/png,image/webp" className="peer sr-only"
@@ -63,14 +63,14 @@ export function ApplicationForm() {
           </span>
           {photoName ? <span className="min-w-0 truncate text-nota text-arena">{photoName}</span> : null}
         </span>
-        <span className="mt-2 block text-nota text-tabaco">JPG, PNG o WebP de hasta 4 MB.</span>
+        <span className="mt-2 block text-nota text-arena">JPG, PNG o WebP de hasta 4 MB.</span>
       </label>
       <label>
         <span className={label}>Por qué es especial</span>
         <textarea name="description" required rows={4} maxLength={APPLICATION_LIMITS.descriptionMax} value={description} onChange={(event) => setDescription(event.target.value)}
           placeholder="Su historia, lo que se le ha hecho y por qué vale la pena."
           className={cn(field, "h-auto py-3")} />
-        <span className={cn("mt-2 block text-nota", description.trim().length < APPLICATION_LIMITS.descriptionMin ? "text-tabaco" : "text-arena")}>
+        <span className={cn("mt-2 block text-nota", description.trim().length < APPLICATION_LIMITS.descriptionMin ? "text-arena" : "text-arena")}>
           {description.trim().length < APPLICATION_LIMITS.descriptionMin ? `Mínimo ${APPLICATION_LIMITS.descriptionMin} caracteres.` : `${description.length} / ${APPLICATION_LIMITS.descriptionMax}`}
         </span>
       </label>

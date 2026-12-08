@@ -41,10 +41,10 @@ function ApplicationCard({ item, decided, onDecide }: {
   return (
     <li className="grid gap-5 border p-5 md:grid-cols-[14rem_minmax(0,1fr)]">
       <div className="aspect-[4/3] overflow-hidden bg-linea">
-        {item.photoUrl ? <img src={item.photoUrl} alt={`Foto enviada: ${item.brand} ${item.model}`} className="size-full object-cover" /> : <span className="grid size-full place-items-center text-xs text-tabaco">Sin foto disponible</span>}
+        {item.photoUrl ? <img src={item.photoUrl} alt={`Foto enviada: ${item.brand} ${item.model}`} className="size-full object-cover" /> : <span className="grid size-full place-items-center text-xs text-arena">Sin foto disponible</span>}
       </div>
       <div className="min-w-0">
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-tabaco">{item.username ? `@${item.username}` : "Sin usuario"} · {date(item.submittedAt)}</p>
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-arena">{item.username ? `@${item.username}` : "Sin usuario"} · {date(item.submittedAt)}</p>
         <h3 className="mt-1 text-2xl titulo">{item.year} {item.brand} {item.model}</h3>
         <p className="text-sm text-arena">{item.city}</p>
         <p className="mt-3 max-w-[65ch] whitespace-pre-wrap [overflow-wrap:anywhere]">{item.description}</p>

@@ -48,16 +48,16 @@ export function EditorialManager({ initial, options }: { initial: EditorialAdmin
     <div className="grid gap-10">
       {message ? <Notice role={message.tone === "danger" ? "alert" : "status"} tone={message.tone} title={message.text} /> : null}
 
-      <StaffSection title="En la home ahora" aside={<span className="etiqueta text-meta text-tabaco">Revisión {state.revision}</span>}>
+      <StaffSection title="En la home ahora" aside={<span className="etiqueta text-meta text-arena">Revisión {state.revision}</span>}>
         <dl className="grid gap-2 sm:grid-cols-2">
           <div className="rounded-[0.75rem] bg-tarjeta p-4">
-            <dt className="etiqueta text-meta text-tabaco">Auto de la semana · {weekly?.source === "manual" ? "Editorial" : "Automático"}</dt>
+            <dt className="etiqueta text-meta text-arena">Auto de la semana · {weekly?.source === "manual" ? "Editorial" : "Automático"}</dt>
             <dd className="mt-2 text-nota">{weekly ? <>{name(weekly.listing.id)}<span className="block text-arena">{range(weekly)}</span></> : "Sin auto elegible"}</dd>
           </div>
           <div className="rounded-[0.75rem] bg-tarjeta p-4">
-            <dt className="etiqueta text-meta text-tabaco">Premium · {premium.length}/4</dt>
+            <dt className="etiqueta text-meta text-arena">Premium · {premium.length}/4</dt>
             <dd className="mt-2 grid gap-1 text-nota">{premium.length ? premium.map((p) => (
-              <span key={p.listing.id}>{name(p.listing.id)} <span className="etiqueta text-meta text-tabaco">{p.source === "manual" ? "Editorial" : "Auto"}</span></span>
+              <span key={p.listing.id}>{name(p.listing.id)} <span className="etiqueta text-meta text-arena">{p.source === "manual" ? "Editorial" : "Auto"}</span></span>
             )) : "Sin autos premium"}</dd>
           </div>
         </dl>
@@ -84,7 +84,7 @@ function ScheduleRow({ schedule: s, name, pending, onCancel }: { schedule: Edito
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-[0.75rem] bg-tarjeta p-4">
       <div className="min-w-0">
-        <p className="etiqueta text-meta text-tabaco">{s.kind === "weekly" ? "Auto de la semana" : "Premium"} · {range(s)}</p>
+        <p className="etiqueta text-meta text-arena">{s.kind === "weekly" ? "Auto de la semana" : "Premium"} · {range(s)}</p>
         <p className="mt-1 truncate text-nota">{s.listingIds.map(name).join(", ")}</p>
         {s.quote ? <p className="mt-1 truncate text-nota text-arena">«{s.quote}»</p> : null}
       </div>
@@ -146,7 +146,7 @@ function PremiumForm({ options, pending, onSubmit }: { options: Option[]; pendin
   const [error, setError] = useState("");
   const toggle = (id: string) => setIds((list) => (list.includes(id) ? list.filter((x) => x !== id) : list.length < 4 ? [...list, id] : list));
   return (
-    <StaffSection title="Premium" aside={<span className="etiqueta text-meta text-tabaco">{ids.length}/4</span>}>
+    <StaffSection title="Premium" aside={<span className="etiqueta text-meta text-arena">{ids.length}/4</span>}>
       <form className="grid gap-5" onSubmit={(e) => {
         e.preventDefault();
         const p = periodOrError(period);

@@ -87,7 +87,7 @@ export default async function ReviewQueuePage({ searchParams }: { searchParams: 
       {view !== "all" ? <input type="hidden" name="view" value={view} /> : null}
       <label className="flex-1 text-nota text-arena">Buscar anuncios
         <input name="q" defaultValue={search} maxLength={100} placeholder="Username, marca, modelo, título o ID"
-          className="mt-2 min-h-12 w-full rounded-full border border-borde-control bg-campo px-4 text-base text-hueso placeholder:text-tabaco focus-visible:outline-2 focus-visible:outline-hueso" />
+          className="mt-2 min-h-12 w-full rounded-full border border-borde-control bg-campo px-4 text-base text-hueso placeholder:text-arena focus-visible:outline-2 focus-visible:outline-hueso" />
       </label>
       <button className={cn("min-h-12 rounded-full bg-hueso px-6 text-nota font-medium text-noche", focusRing)}>Buscar</button>
       {search ? <Link href={staffListingViewHref(view)} className={cn("inline-flex min-h-12 items-center justify-center px-3 text-nota underline underline-offset-4", focusRing)}>Limpiar búsqueda</Link> : null}
@@ -102,7 +102,7 @@ export default async function ReviewQueuePage({ searchParams }: { searchParams: 
                 <StatusLabel status={item.status} label={itemBadge(item, viewer.id)} />
                 <h2 className="mt-2.5 truncate text-guia font-medium">{item.title}</h2>
                 <p className="mt-1 text-nota text-arena">{[item.year, item.brands?.name, item.models?.name].filter(Boolean).join(" · ")} · {[item.city, item.state_region].filter(Boolean).join(", ")}</p>
-                <p className="etiqueta mt-2 text-meta text-tabaco">{formatMxn(item.price_mxn)} · {item.listing_media[0]?.count ?? 0} fotos · {item.submitted_at ? `Enviado ${formatDate(item.submitted_at)}` : `Actualizado ${formatDate(item.updated_at)}`}</p>
+                <p className="etiqueta mt-2 text-meta text-arena">{formatMxn(item.price_mxn)} · {item.listing_media[0]?.count ?? 0} fotos · {item.submitted_at ? `Enviado ${formatDate(item.submitted_at)}` : `Actualizado ${formatDate(item.updated_at)}`}</p>
               </div>
               <Link href={staffListingDetailHref(item.id, view, search)} className={cn("inline-flex min-h-11 items-center justify-center rounded-full border border-borde-control px-5 text-nota hover:border-hueso", focusRing)}>
                 {item.status === "submitted" ? "Revisar anuncio" : item.status === "published" ? "Ver publicación" : "Abrir anuncio"}

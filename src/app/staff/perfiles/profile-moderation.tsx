@@ -60,7 +60,7 @@ export function ProfileModeration({ initial }: { initial: ProfileReport[] }) {
               </p>
               {r.excerpt ? <p className="mt-1.5 line-clamp-2 text-nota text-arena">«{r.excerpt}»</p> : null}
               {r.reason ? <p className="mt-1.5 text-nota">Motivo: {r.reason}</p> : null}
-              <p className="etiqueta mt-1.5 text-meta text-tabaco">{r.moderatedAt ? `Moderado ${when.format(new Date(r.moderatedAt))}` : "Sin moderación"}</p>
+              <p className="etiqueta mt-1.5 text-meta text-arena">{r.moderatedAt ? `Moderado ${when.format(new Date(r.moderatedAt))}` : "Sin moderación"}</p>
             </div>
             <Button variant={r.hidden ? "secondary" : "danger"} className="justify-self-start"
               onClick={() => { setTarget(r); setReason(""); setError(""); }}>
