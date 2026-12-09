@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { HeroCover } from "@/components/home/hero-cover";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
@@ -89,7 +90,7 @@ export function HeroRotator({ weekly, premium, badge = "Destacado" }: { weekly: 
                 <div className={cn("grid h-[clamp(20rem,calc(100svh-24rem),32rem)] gap-1.5", mosaic(listing) ? "grid-cols-[minmax(0,2fr)_minmax(0,1fr)] grid-rows-2" : "grid-cols-1")}>
                   <Link href={href} tabIndex={-1} aria-hidden="true" className={cn("relative overflow-hidden bg-grafito", mosaic(listing) ? "row-span-2 rounded-l-[0.875rem]" : "rounded-[0.875rem]")}>
                     {photos[0]?.url
-                      ? <Image src={photos[0].url} alt="" fill loading="lazy" fetchPriority={index === 0 ? "high" : undefined} unoptimized sizes="60vw" className="object-cover" />
+                      ? (index === 0 ? <HeroCover src={photos[0].url} alt="" para="escritorio" /> : <Image src={photos[0].url} alt="" fill loading="lazy" unoptimized sizes="60vw" className="object-cover" />)
                       : <span className="etiqueta absolute inset-0 grid place-items-center text-meta text-arena">Fotografía pendiente</span>}
                     {/* Degradado solo en el tercio inferior: el texto no tapa más que eso. */}
                     <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-noche/85 to-transparent" />

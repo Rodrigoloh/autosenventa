@@ -1,9 +1,12 @@
 import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { randomUUID } from "node:crypto";
 import { adminClient, createConfirmedUser, deleteUsers } from "./support";
 
 // Ningún anuncio llega al puntaje editorial (sin fotos ni detalles): Destacados no desaparece,
 // se completa con publicados sin repetir el hero y sin badge «Destacado».
-test("inicio: Destacados con relleno, numeración 01–04 y una sola portada precargada por vista", async ({ page }) => {
+test("inicio: Destacados con relleno, numeración 01–04 sin repetir el hero", async ({ page }) => {
   test.setTimeout(300_000);
   const admin = adminClient();
   const owner = await createConfirmedUser(admin, "home-destacados");
@@ -33,11 +36,55 @@ test("inicio: Destacados con relleno, numeración 01–04 y una sola portada pre
       await page.screenshot({ path: `docs/design/capturas/destacados/${width}-inicio.png`, fullPage: true });
     }
     await expect(page.getByText("04 · Recién publicados")).toHaveCount(1);
-    const preloads = await page.locator("link[rel='preload'][as='image']").evaluateAll((links) => links.map((link) => link.getAttribute("media")));
-    expect(preloads.every((media) => media === "(min-width: 64rem)" || media === "(max-width: 63.99rem)")).toBe(true);
-    expect(preloads.length).toBeLessThanOrEqual(2);
   } finally {
     await admin.from("listings").delete().in("id", inserted.data!.map((row) => row.id));
+    await deleteUsers(admin, [owner.id]);
+  }
+});
+
+// La portada del hero es el LCP: eager y prioridad alta, y en cada ancho solo se descarga la versión visible
+// (la otra resuelve a un GIF en línea por <source media>).
+test("inicio: la portada del hero carga con prioridad y una sola vez por ancho", async ({ browser }) => {
+  test.setTimeout(300_000);
+  const admin = adminClient();
+  const owner = await createConfirmedUser(admin, "home-hero-lcp");
+  const model = (await admin.from("models").select("id,brand_id").eq("active", true).limit(1).single()).data!;
+  const created = await admin.from("listings").insert({
+    owner_id: owner.id, status: "published", published_at: new Date().toISOString(), is_featured: true,
+    year: 1999, brand_id: model.brand_id, model_id: model.id, variant: "Portada LCP", price_mxn: 450000, title: "ignorado",
+  }).select("id").single();
+  expect(created.error).toBeNull();
+  const listingId = created.data!.id;
+  const image = Buffer.from((await readFile(join(process.cwd(), "e2e", "fixtures", "pixel.png.base64"), "utf8")).trim(), "base64");
+  const storagePath = `${listingId}/${randomUUID()}.png`;
+  expect((await admin.storage.from("listing-media").upload(storagePath, image, { contentType: "image/png" })).error).toBeNull();
+  expect((await admin.from("listing_media").insert({
+    listing_id: listingId, storage_path: storagePath, media_type: "image", mime_type: "image/png", file_size_bytes: image.length,
+    width: 1, height: 1, uploaded_by: owner.id, sort_order: 0, is_cover: true,
+  })).error).toBeNull();
+
+  try {
+    for (const [width, visible, oculta] of [[1440, "escritorio", "movil"], [390, "movil", "escritorio"]] as const) {
+      const context = await browser.newContext({ viewport: { width, height: 900 } });
+      const page = await context.newPage();
+      const descargas: string[] = [];
+      page.on("request", (request) => { if (request.resourceType() === "image") descargas.push(request.url()); });
+      await page.goto("/");
+      const portada = page.locator(`img[data-hero-portada='${visible}']`);
+      await expect(portada).toHaveAttribute("loading", "eager");
+      await expect(portada).toHaveAttribute("fetchpriority", "high");
+      await expect.poll(() => portada.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+      const real = await portada.evaluate((img: HTMLImageElement) => img.currentSrc);
+      expect(real).not.toMatch(/^data:/);
+      // La portada del otro ancho no pide su foto.
+      const otra = page.locator(`img[data-hero-portada='${oculta}']`);
+      if (await otra.count()) expect(await otra.evaluate((img: HTMLImageElement) => img.currentSrc)).toMatch(/^data:/);
+      expect(descargas.filter((url) => url === real)).toHaveLength(1);
+      await context.close();
+    }
+  } finally {
+    await admin.storage.from("listing-media").remove([storagePath]);
+    await admin.from("listings").delete().eq("id", listingId);
     await deleteUsers(admin, [owner.id]);
   }
 });

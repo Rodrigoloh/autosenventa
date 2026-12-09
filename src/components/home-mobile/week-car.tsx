@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { HeroCover } from "@/components/home/hero-cover";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
@@ -40,7 +41,7 @@ export function WeekCar({ listing, badge = "Auto de la semana" }: { listing: Pub
               <li key={photo.id} className="relative h-full w-full flex-none snap-start snap-always">
                 <Link href={href} tabIndex={index ? -1 : undefined} aria-label={index ? undefined : `Ver el anuncio: ${alt}`}
                   className={cn("absolute inset-0", focusRing, "focus-visible:-outline-offset-4")}>
-                  <Image src={photo.url!} alt={index ? "" : alt} fill loading="lazy" fetchPriority={index === 0 ? "high" : undefined} unoptimized sizes="100vw" className="object-cover" />
+                  {index === 0 ? <HeroCover src={photo.url!} alt={alt} para="movil" /> : <Image src={photo.url!} alt="" fill loading="lazy" unoptimized sizes="100vw" className="object-cover" />}
                 </Link>
               </li>
             ))}
