@@ -1,10 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import type { ExploreTab } from "@/components/home-mobile/explore-levels";
 import { focusRing } from "@/components/ui/styles";
+import { ExploreImage } from "@/components/home-mobile/explore-image";
 import { cn } from "@/lib/utils";
 
 const MAX_COLUMNS = 6;
@@ -19,7 +19,7 @@ const ERA_SHORT: Record<string, string> = {
 };
 
 /**
- * Tarjeta-categoría. Estilo: vertical 3:4 con la foto oscurecida y el nombre grande. Presupuesto: el rango
+ * Tarjeta-categoría. Todas 4:3. Estilo: la foto oscurecida y el nombre grande. Presupuesto: el rango
  * en números grandes con una foto tenue (4:3, para que la fila no crezca de más). Época: la década enorme con un auto de esa época detrás.
  * Hover: zoom leve de la foto (1.04) y raya naranja bajo el nombre. El conteo va en DM Mono.
  */
@@ -28,8 +28,8 @@ function CategoryCard({ tab, row }: { tab: ExploreTab["key"]; row: ExploreTab["r
   const dim = tab === "estilo" ? "opacity-55" : tab === "presupuesto" ? "opacity-25" : "opacity-35";
   return (
     <Link href={row.href} aria-label={`${row.label}: ${row.count} ${row.count === 1 ? "auto" : "autos"}`}
-      className={cn("group relative block overflow-hidden", tab === "estilo" ? "aspect-[3/4]" : "aspect-[4/3]", " rounded-[1rem] border border-hueso/7 bg-tarjeta transition-colors hover:border-hueso/20", focusRing)}>
-      {row.photo ? <Image src={row.photo} alt="" fill unoptimized sizes="20vw" className={cn("object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]", dim)} /> : null}
+      className={cn("group relative block overflow-hidden", "aspect-[4/3] rounded-[1rem] border border-hueso/7 bg-tarjeta transition-colors hover:border-hueso/20", focusRing)}>
+      <ExploreImage src={row.image} fallback={row.photo} sizes="20vw" className={cn("transition-transform duration-500 ease-out group-hover:scale-[1.04]", dim)} />
       <span aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-noche/90 via-noche/30 to-transparent" />
       {big ? (
         <span aria-hidden="true" className={cn("titulo absolute inset-x-4 top-1/2 -translate-y-1/2 leading-none font-light tracking-[-0.05em] text-hueso",
@@ -67,7 +67,7 @@ export function ExploreGrid({ tabs }: { tabs: ExploreTab[] }) {
 
   return (
     <section aria-labelledby="explorar-escritorio-titulo" data-nivel="inventario"
-      className="bg-[linear-gradient(180deg,var(--color-nivel-seleccion)_0px,var(--section-bg)_10rem)] py-16">
+      className="bg-[linear-gradient(180deg,var(--color-nivel-seleccion)_0px,var(--section-bg)_10rem)] ritmo-home">
       <div className="mx-auto max-w-7xl px-8">
         <p className="antetitulo pb-2.5 text-acento">03 · Inventario</p>
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">

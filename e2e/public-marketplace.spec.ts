@@ -49,7 +49,7 @@ test("marketplace público descubre únicamente publicaciones y conserva el fluj
     await expect(recent.locator(`[data-listing-id="${searchable.id}"]`)).toBeVisible();
     await expect(page.locator(`[data-listing-id="${paused.id}"]`)).toHaveCount(0);
     await expect(page.getByText("Paused Invisible")).toHaveCount(0);
-    await expect(recent.getByRole("link", { name: "Ver todo el inventario" })).toHaveAttribute("href", "/autos");
+    await expect(recent.getByRole("link", { name: "Ver todo en Explorar" })).toHaveAttribute("href", "/autos");
 
     await page.goto("/autos");
     await expect(page.locator(`[data-listing-id="${featured.id}"]`)).toHaveCount(1);

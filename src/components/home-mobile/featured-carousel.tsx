@@ -30,7 +30,7 @@ export function FeaturedCarousel({ listings, premiumIds = [] }: { listings: Publ
 
   return (
     <section aria-labelledby="destacados-titulo" data-nivel="seleccion"
-      className="bg-[linear-gradient(180deg,var(--color-nivel-semana)_0px,var(--section-bg)_10rem)] pt-8 pb-16">
+      className="bg-[linear-gradient(180deg,var(--color-nivel-semana)_0px,var(--section-bg)_10rem)] ritmo-home">
       <p className="antetitulo px-5 pb-2.5 text-acento">02 · Selección</p>
       <div className="flex items-baseline justify-between px-5 pb-5">
         <h2 id="destacados-titulo" className="titulo text-titulo-s">Destacados</h2>

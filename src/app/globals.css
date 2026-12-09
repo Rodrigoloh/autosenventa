@@ -194,6 +194,12 @@ html { background-color: var(--color-noche); }
 .texto-usuario { overflow-wrap: anywhere; word-break: break-word; }
 button, select { cursor: pointer; }
 
+/* Ritmo vertical de la home: un solo valor entre el final de una sección y el rótulo de la siguiente
+   (64 px en móvil, 96 px en escritorio). Cada sección pone el aire arriba; la última, también abajo. */
+.ritmo-home { padding-top: 4rem; }
+.ritmo-home-final { padding-bottom: 4rem; }
+@media (min-width: 64rem) { .ritmo-home { padding-top: 6rem; } .ritmo-home-final { padding-bottom: 6rem; } }
+
 .public-shell {
   background: var(--driven-ink);
   color: var(--driven-paper);

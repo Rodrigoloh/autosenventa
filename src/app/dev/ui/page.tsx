@@ -244,7 +244,7 @@ export default function DesignSystemPage() {
 /** Niveles V5: un solo acento naranja, fondos por luminosidad y la barra inferior fija. */
 async function LevelsDemo() {
   const counts = await mockExploreCounts.getExploreCounts({});
-  const tab = (key: "estilo" | "presupuesto" | "epoca", label: string, facet: "style" | "budget" | "era") => ({ key, label, rows: counts[facet].filter((row) => row.count).map((row) => ({ ...row, href: `/autos?${key}=${encodeURIComponent(row.key)}`, photo: null })) });
+  const tab = (key: "estilo" | "presupuesto" | "epoca", label: string, facet: "style" | "budget" | "era") => ({ key, label, rows: counts[facet].filter((row) => row.count).map((row) => ({ ...row, href: `/autos?${key}=${encodeURIComponent(row.key)}`, image: "", photo: null })) });
   const levels = [["semana", "01 · Auto de la semana", "#12110F"], ["seleccion", "02 · Selección", "#171512"], ["inventario", "03 · Inventario", "#1B1916"]] as const;
   return <div className="grid gap-6 lg:grid-cols-[1fr_24.375rem]">
     <div className="grid content-start gap-6">

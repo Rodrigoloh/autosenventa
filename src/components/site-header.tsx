@@ -20,6 +20,8 @@ export async function SiteHeader() {
       <div className="mx-auto hidden h-19 max-w-7xl items-center gap-6 px-8 lg:flex">
         <Link href="/" className={`-my-2.5 inline-flex min-h-11 shrink-0 items-center ${focusRing}`}><DrvnLogo /></Link>
         <SearchBox className="max-w-md min-w-0 flex-1" />
+        {/* Ranura de los filtros de Recién publicados (los trae la home al hacer scroll). */}
+        <div data-header-filtros="escritorio" className="flex min-w-0 flex-1 empty:hidden" />
         <nav aria-label="Principal" className="ml-auto flex shrink-0 items-center gap-2">
           <Link href="/autos" className={`inline-flex min-h-10 items-center px-3 text-nota text-arena transition-colors hover:text-hueso ${focusRing}`}>Explorar</Link>
           <Link href={sell.href} className={cn(buttonVariants(), "min-h-10 px-5 text-nota")}>{sell.label}</Link>
@@ -33,6 +35,12 @@ export async function SiteHeader() {
       <div className="flex h-16 items-center gap-2.5 px-4 lg:hidden">
         <Link href="/" aria-label="DRVN" className={`grid min-h-11 min-w-11 shrink-0 place-items-center rounded-md text-hueso ${focusRing}`}><DrvnIcon className="h-[2.125rem]" /></Link>
         <SearchBox className="min-w-0 flex-1 [&>div]:h-[2.625rem] [&>div]:border-linea" />
+        {/* Botón compacto de filtros de Recién publicados (< 768 px, al hacer scroll por la sección). */}
+        <div data-header-filtros-compacto className="flex shrink-0 empty:hidden" />
+      </div>
+      {/* Segunda fila en la misma superficie, sin línea intermedia: crece en 200 ms cuando llegan los filtros. */}
+      <div data-header-filtros="movil" className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-200 ease-out has-[[data-visible]]:grid-rows-[1fr] motion-reduce:transition-none lg:hidden">
+        <div data-header-filtros-contenido className="min-h-0 overflow-hidden" />
       </div>
     </header>
   );
