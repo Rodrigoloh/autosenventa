@@ -86,3 +86,19 @@ export function heroFallback(picks: { premium: PublicListingSummary[]; featured:
   const best = [...listings].sort(byScoreThenNewest)[0];
   return best ? { listing: best, badge: null } : null;
 }
+
+export const FEATURED_MIN = 3;
+
+/**
+ * Destacados nunca desaparecen si hay publicados: primero los editoriales (≥ puntaje mínimo); si quedan menos de
+ * FEATURED_MIN, se completan con los publicados de mayor puntaje (a igual puntaje, el más reciente), sin repetir
+ * los del hero. `editorialIds` dice cuáles llevan badge; los de relleno no. Lista vacía: la sección se oculta.
+ */
+export function featuredWithFill(editorial: PublicListingSummary[], listings: PublicListingSummary[], heroIds: string[], max = FEATURED_MAX) {
+  const skip = new Set(heroIds);
+  const picked = editorial.filter((listing) => !skip.has(listing.id)).slice(0, max);
+  picked.forEach((listing) => skip.add(listing.id));
+  const fill = picked.length >= FEATURED_MIN ? []
+    : [...listings].sort(byScoreThenNewest).filter((listing) => !skip.has(listing.id)).slice(0, FEATURED_MIN - picked.length);
+  return { listings: [...picked, ...fill], editorialIds: picked.map((listing) => listing.id) };
+}

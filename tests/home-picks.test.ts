@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createMockHomePicks, heroFallback, loadHomePicks } from "../src/lib/home-picks";
+import { createMockHomePicks, featuredWithFill, heroFallback, loadHomePicks } from "../src/lib/home-picks";
 import type { PublicListingSummary } from "../src/lib/public-marketplace";
 
 const car = (n: number, featured: number | null = null): PublicListingSummary => ({
@@ -39,4 +39,21 @@ test("sin Auto de la semana el hero no queda vacío: destacado → mejor puntaje
   const comun = heroFallback(sinSeleccion, [score(car(1), 70), score(car(2), 70), score(car(3), 50)]);
   assert.deepEqual([comun?.listing.id, comun?.badge], ["id-2", null]);
   assert.equal(heroFallback(sinSeleccion, []), null);
+});
+
+test("Destacados: editoriales primero, relleno por puntaje hasta 3 sin repetir el hero; solo editoriales con badge", () => {
+  const s = (n: number, value: number) => ({ ...car(n), completenessScore: value });
+  const publicados = [s(1, 70), s(2, 60), s(3, 80), s(4, 60), s(5, 90)];
+  // Ninguno llega a 85: el hero es id-5 (mayor puntaje) y Destacados se llena con los 3 siguientes.
+  const sinEditorial = featuredWithFill([], publicados, ["id-5"]);
+  assert.deepEqual(ids(sinEditorial.listings), ["id-3", "id-1", "id-4"]);
+  assert.deepEqual(sinEditorial.editorialIds, []);
+  // Un editorial: va primero con badge y el relleno no lo repite.
+  const uno = featuredWithFill([s(5, 90)], publicados, ["id-3"]);
+  assert.deepEqual(ids(uno.listings), ["id-5", "id-1", "id-4"]);
+  assert.deepEqual(uno.editorialIds, ["id-5"]);
+  // Tres o más editoriales: sin relleno.
+  assert.deepEqual(ids(featuredWithFill([s(1, 90), s(2, 90), s(3, 90), s(4, 90)], publicados, []).listings), ["id-1", "id-2", "id-3", "id-4"]);
+  // Solo existe el del hero: la sección se oculta.
+  assert.deepEqual(featuredWithFill([], [s(1, 70)], ["id-1"]).listings, []);
 });
