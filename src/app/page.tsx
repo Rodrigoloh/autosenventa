@@ -6,6 +6,7 @@ import { ExploreLevels, type ExploreTab } from "@/components/home-mobile/explore
 import { FeaturedCarousel } from "@/components/home-mobile/featured-carousel";
 import { WeekCar } from "@/components/home-mobile/week-car";
 import { matchesExplore } from "@/lib/explore";
+import { exploreImagePath, exploreImageSlug } from "@/lib/explore-images";
 import { getHomeEditorialSelection } from "@/app/editorial/actions";
 import { createEditorialHomePicks, featuredWithFill, heroFallback, loadHomePicks } from "@/lib/home-picks";
 import Link from "next/link";
@@ -71,7 +72,7 @@ function exploreTabs(counts: ExploreCounts, listings: PublicListingSummary[]): E
   const photo = (filter: Parameters<typeof matchesExplore>[1]) => listings.find((listing) => listing.photos[0]?.url && matchesExplore(listing, filter))?.photos[0]?.url ?? null;
   const rows = (facet: "style" | "budget" | "era", param: string) =>
     counts[facet].filter((row) => row.count > 0)
-      .map((row) => ({ ...row, href: `/autos?${new URLSearchParams({ [param]: row.key })}`, photo: photo({ [facet]: row.key }) }));
+      .map((row) => ({ ...row, image: exploreImagePath(exploreImageSlug(facet === "style" ? "estilo" : facet === "budget" ? "presupuesto" : "epoca", row.key)), href: `/autos?${new URLSearchParams({ [param]: row.key })}`, photo: photo({ [facet]: row.key }) }));
   return [
     { key: "estilo", label: "Estilo", rows: rows("style", "estilo") },
     { key: "presupuesto", label: "Presupuesto", rows: rows("budget", "presupuesto") },

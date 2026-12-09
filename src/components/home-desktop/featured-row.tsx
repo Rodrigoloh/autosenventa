@@ -59,7 +59,7 @@ export function FeaturedRow({ listings }: { listings: PublicListingSummary[] }) 
 
   return (
     <section aria-labelledby="destacados-escritorio" data-nivel="seleccion"
-      className="bg-[linear-gradient(180deg,var(--color-nivel-semana)_0px,var(--section-bg)_10rem)] pt-14 pb-16">
+      className="bg-[linear-gradient(180deg,var(--color-nivel-semana)_0px,var(--section-bg)_10rem)] ritmo-home">
       <div className="mx-auto max-w-7xl px-8">
         <p className="antetitulo pb-2.5 text-acento">02 · Selección</p>
         <h2 id="destacados-escritorio" className="titulo mb-7 text-titulo-s">Destacados</h2>

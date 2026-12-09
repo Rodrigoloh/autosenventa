@@ -1,13 +1,14 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { focusRing } from "@/components/ui/styles";
 import { cn } from "@/lib/utils";
+import { ExploreImage } from "./explore-image";
 
-export type ExploreRow = { key: string; label: string; count: number; href: string; photo: string | null };
+/** `image`: la de public/home/explorar; `photo`: la de un anuncio de la categoría, respaldo si falta la imagen. */
+export type ExploreRow = { key: string; label: string; count: number; href: string; image: string; photo: string | null };
 export type ExploreTab = { key: "estilo" | "presupuesto" | "epoca"; label: string; rows: ExploreRow[] };
 
 /**
@@ -32,7 +33,7 @@ export function ExploreLevels({ tabs }: { tabs: ExploreTab[] }) {
 
   return (
     <section aria-labelledby="explorar-titulo" data-nivel="inventario"
-      className="bg-[linear-gradient(180deg,var(--color-nivel-seleccion)_0px,var(--section-bg)_10rem)] px-5 pt-8 pb-10">
+      className="bg-[linear-gradient(180deg,var(--color-nivel-seleccion)_0px,var(--section-bg)_10rem)] ritmo-home px-5">
       <p className="antetitulo pb-2.5 text-acento">03 · Inventario</p>
       <h2 id="explorar-titulo" className="titulo mb-3.5 text-titulo-s">Explorar</h2>
       {current ? <>
@@ -53,7 +54,8 @@ export function ExploreLevels({ tabs }: { tabs: ExploreTab[] }) {
               <Link href={row.href}
                 className={cn("group flex items-center gap-3.5 rounded-[0.875rem] border border-hueso/7 bg-tarjeta p-2.5 transition-colors hover:border-hueso/16", focusRing)}>
                 <span className="relative size-15 flex-none overflow-hidden rounded-[0.625rem] bg-linea">
-                  {row.photo ? <Image src={row.photo} alt="" fill unoptimized sizes="60px" className="object-cover" /> : null}
+                  {/* Recorte cuadrado centrado de la imagen 4:3. */}
+                  <ExploreImage src={row.image} fallback={row.photo} sizes="60px" />
                 </span>
                 <span className="min-w-0 flex-1 text-[1.375rem] font-light tracking-[-0.03em] [overflow-wrap:anywhere]">{row.label}</span>
                 <span className="etiqueta text-[0.625rem] text-tabaco group-hover:text-hueso">
