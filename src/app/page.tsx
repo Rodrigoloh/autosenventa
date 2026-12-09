@@ -1,6 +1,6 @@
 import { ExploreGrid } from "@/components/home-desktop/explore-grid";
 import { FeaturedRow } from "@/components/home-desktop/featured-row";
-import { RecentRow } from "@/components/home-desktop/recent-row";
+import { RecentFeed } from "@/components/home/recent-feed";
 import { HeroRotator } from "@/components/home-desktop/hero-rotator";
 import { ExploreLevels, type ExploreTab } from "@/components/home-mobile/explore-levels";
 import { FeaturedCarousel } from "@/components/home-mobile/featured-carousel";
@@ -10,6 +10,8 @@ import { exploreImagePath, exploreImageSlug } from "@/lib/explore-images";
 import { getHomeEditorialSelection } from "@/app/editorial/actions";
 import { createEditorialHomePicks, featuredWithFill, heroFallback, loadHomePicks } from "@/lib/home-picks";
 import Link from "next/link";
+import { getRecentPage } from "@/app/recent-actions";
+import { EMPTY_RECENT_FILTERS } from "@/lib/recent-feed";
 import { preload } from "react-dom";
 import { buttonVariants } from "@/components/ui/button-variants";
 import type { ExploreCounts } from "@/lib/marketplace-filters";
@@ -19,7 +21,9 @@ import { getPublishedListings, type PublicListingSummary } from "@/lib/public-ma
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [listings, counts] = await Promise.all([getPublishedListings(), readExploreCounts({})]);
+  const [listings, counts, recent] = await Promise.all([
+    getPublishedListings(), readExploreCounts({}), getRecentPage(EMPTY_RECENT_FILTERS, 1).catch(() => ({ items: [], total: 0, hasMore: false })),
+  ]);
   // Selección editorial (BR-19): define hero y badges; Destacados se completa con publicados (ver featuredWithFill).
   // Si la RPC falla, la home no se cae: queda sin selección y esas secciones se ocultan.
   const selection = await getHomeEditorialSelection().catch(() => ({ weekly: null, premium: [], featured: [] }));
@@ -55,7 +59,6 @@ export default async function HomePage() {
         : sinAutos}
       {destacadosEscritorio.listings.length ? <FeaturedRow listings={destacadosEscritorio.listings} /> : null}
       <ExploreGrid tabs={tabs} />
-      {listings.length ? <RecentRow listings={[...listings].sort((x, y) => new Date(y.publishedAt ?? 0).getTime() - new Date(x.publishedAt ?? 0).getTime()).slice(0, 4)} /> : null}
       </div>
       <div className="lg:hidden">
         <h1 className="sr-only">Autos interesantes, publicados por sus propietarios</h1>
@@ -63,6 +66,8 @@ export default async function HomePage() {
         {destacadosMovil.listings.length ? <FeaturedCarousel listings={destacadosMovil.listings} premiumIds={destacadosMovil.editorialIds} /> : null}
         <ExploreLevels tabs={tabs} />
       </div>
+      {/* Una sola vez para escritorio y móvil: la lista crece con el scroll y no debe existir dos veces. */}
+      {recent.items.length ? <RecentFeed initial={recent.items} initialHasMore={recent.hasMore} /> : null}
     </main>
   );
 }

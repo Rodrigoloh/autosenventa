@@ -32,7 +32,7 @@ test("inicio: Destacados con relleno, numeración 01–04 y una sola portada pre
       await expect(destacados.getByText("02 · Selección")).toBeVisible();
       await page.screenshot({ path: `docs/design/capturas/destacados/${width}-inicio.png`, fullPage: true });
     }
-    await expect(page.locator("main .hidden.lg\\:block").getByText("04 · Recién publicados")).toHaveCount(1);
+    await expect(page.getByText("04 · Recién publicados")).toHaveCount(1);
     const preloads = await page.locator("link[rel='preload'][as='image']").evaluateAll((links) => links.map((link) => link.getAttribute("media")));
     expect(preloads.every((media) => media === "(min-width: 64rem)" || media === "(max-width: 63.99rem)")).toBe(true);
     expect(preloads.length).toBeLessThanOrEqual(2);
