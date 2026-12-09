@@ -35,6 +35,8 @@ export async function SiteHeader() {
       <div className="flex h-16 items-center gap-2.5 px-4 lg:hidden">
         <Link href="/" aria-label="DRVN" className={`grid min-h-11 min-w-11 shrink-0 place-items-center rounded-md text-hueso ${focusRing}`}><DrvnIcon className="h-[2.125rem]" /></Link>
         <SearchBox className="min-w-0 flex-1 [&>div]:h-[2.625rem] [&>div]:border-linea" />
+        {/* Botón compacto de filtros de Recién publicados (< 768 px, al hacer scroll por la sección). */}
+        <div data-header-filtros-compacto className="flex shrink-0 empty:hidden" />
       </div>
       {/* Segunda fila en la misma superficie, sin línea intermedia: crece en 200 ms cuando llegan los filtros. */}
       <div data-header-filtros="movil" className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-200 ease-out has-[[data-visible]]:grid-rows-[1fr] motion-reduce:transition-none lg:hidden">

@@ -67,7 +67,7 @@ export default async function HomePage() {
         <ExploreLevels tabs={tabs} />
       </div>
       {/* Una sola vez para escritorio y móvil: la lista crece con el scroll y no debe existir dos veces. */}
-      {recent.items.length ? <RecentFeed initial={recent.items} initialHasMore={recent.hasMore} /> : null}
+      {recent.items.length ? <RecentFeed initial={recent.items} initialHasMore={recent.hasMore} initialTotal={recent.total} /> : null}
     </main>
   );
 }

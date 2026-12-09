@@ -1,4 +1,4 @@
-import { BUDGET_RANGES, ERA_RANGES, marketplaceHref, parseMarketplaceFilters, rangeLabel, type MarketplaceFilters } from "@/lib/marketplace-filters";
+import { BUDGET_RANGES, ERA_RANGES, marketplaceHref, parseMarketplaceFilters, rangeBounds, rangeLabel, type MarketplaceFilters } from "@/lib/marketplace-filters";
 import type { RadiusKm } from "@/lib/marketplace-location";
 import type { PublicListingSummary } from "@/lib/public-marketplace";
 
@@ -25,12 +25,19 @@ export function recentMarketplaceFilters(filters: RecentFilters, page = 1): Mark
 /** «Ver todo en Explorar»: /autos con los mismos filtros. */
 export const recentExploreHref = (filters: RecentFilters) => marketplaceHref(recentMarketplaceFilters(filters), 1);
 
+const mxnFull = (value: number) => `$${new Intl.NumberFormat("en-US").format(value)}`;
 const mxn = (value: number) => value >= 1_000_000 ? `$${value / 1_000_000} M` : `$${value / 1000} mil`;
 
 /** Texto de la píldora activa: el valor elegido («1990–99», «Hasta $500 mil», «Pickup», «Monterrey · 50 km»). */
 export function recentPillValue(filters: RecentFilters, key: keyof RecentFilters) {
   if (key === "era") return filters.era ? rangeLabel(ERA_RANGES, filters.era, String) : "";
-  if (key === "budget") return filters.budget ? rangeLabel(BUDGET_RANGES, filters.budget, mxn).replace(/^Menos de /u, "Hasta ") : "";
+  if (key === "budget") {
+    const bounds = rangeBounds(BUDGET_RANGES, filters.budget);
+    if (!bounds) return "";
+    if (bounds.min === null) return `Hasta ${mxnFull(bounds.max!)}`;
+    if (bounds.max === null) return `Desde ${mxnFull(bounds.min)}`;
+    return `${mxnFull(bounds.min)}–${mxnFull(bounds.max)}`;
+  }
   if (key === "style") return filters.style;
   return filters.location ? `${filters.location.name?.split(",")[0] ?? "Municipio"} · ${filters.location.radiusKm} km` : "";
 }
