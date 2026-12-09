@@ -5,6 +5,8 @@ import { relativeListingDate } from "@/lib/listing-dates";
 import { formatMxn } from "@/lib/listing-display";
 import { powertrainFacts } from "@/lib/listing-facts";
 import type { PublicListingSummary } from "@/lib/public-marketplace";
+import { CompleteBadge } from "@/components/publish/score";
+import { COMPLETE_BADGE_SCORE } from "@/lib/br28-draft";
 import { cn } from "@/lib/utils";
 
 /**
@@ -26,6 +28,7 @@ export function PublicListingCard({ listing }: { listing: PublicListingSummary &
           {cover?.url
             ? <Image src={cover.url} alt={name} fill unoptimized sizes="(min-width: 1024px) 22vw, 50vw" className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02] motion-reduce:transition-none" />
             : <span className="etiqueta absolute inset-0 grid place-items-center text-[0.625rem] text-tabaco">Fotografía pendiente</span>}
+          {listing.completenessScore !== undefined && listing.completenessScore >= COMPLETE_BADGE_SCORE ? <CompleteBadge className="absolute top-2.5 left-2.5 max-lg:px-1.5 max-lg:text-[0.625rem]" /> : null}
         </div>
         <div className="pt-2 lg:pt-3">
           <h3 className="line-clamp-2 text-[0.875rem] leading-tight tracking-[-0.01em] text-balance text-hueso lg:text-[1.0625rem]">

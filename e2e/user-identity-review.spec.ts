@@ -42,7 +42,8 @@ test("cuenta legacy completa identidad y expone un perfil público mínimo", asy
   try {
     await login(page, legacy.email, legacy.password, /\/cuenta$/);
     await expect(page.getByRole("link", { name: "Ingresar" })).toHaveCount(0);
-    await expect(page.locator("dd").getByText("Usuario sin username", { exact: true })).toBeVisible();
+    // Mi cuenta (7bb66c9): sin username se invita a elegirlo en lugar de mostrar «Usuario sin username».
+    await expect(page.getByText("Elige tu nombre de usuario para tener perfil público.", { exact: true })).toBeVisible();
     await expect(page.getByText(legacy.email, { exact: true })).toBeVisible();
     const menuButton = page.getByRole("button", { name: /Menú de usuario/ });
     await expect(menuButton).toHaveAttribute("aria-haspopup", "menu");
@@ -66,7 +67,8 @@ test("cuenta legacy completa identidad y expone un perfil público mínimo", asy
     await page.getByLabel("Username").blur();
     await expect(page.getByText("Username disponible.", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Establecer username" }).click();
-    await expect(page.locator("dd").getByText(`@${username}`, { exact: true })).toBeVisible();
+    // Con username, Mi cuenta muestra el perfil: el título es @username.
+    await expect(page.getByRole("heading", { level: 1, name: `@${username}` })).toBeVisible();
     expect((await admin.from("profiles").select("username").eq("id", legacy.id).single()).data?.username).toBe(username);
     await page.goto(`/u/${username}`);
     await expect(page.getByRole("heading", { name: `@${username}` })).toBeVisible();
@@ -110,10 +112,9 @@ test("staff identifica propietario y registra decisiones definitivas", async ({ 
     await expect(openOwnerPage.getByText("No tienes actualizaciones de revisión pendientes.")).toBeVisible();
 
     const publishedBefore = (await admin.from("listings").select("id", { count: "exact", head: true }).eq("status", "published")).count ?? 0;
-    const inReviewBefore = (await admin.from("listings").select("id", { count: "exact", head: true }).eq("status", "in_review")).count ?? 0;
 
     await login(page, staff.email, staff.password, /\/staff$/);
-    await expect(page.getByText("Usuarios registrados")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Inicio" })).toBeVisible();
     await page.goto("/staff/usuarios");
     await expect(page.getByRole("main").getByText(`@${owner.username}`, { exact: true })).toBeVisible();
     await page.goto(`/staff/anuncios/${changesId}`);
@@ -121,24 +122,25 @@ test("staff identifica propietario y registra decisiones definitivas", async ({ 
     await expect(page.getByRole("link", { name: "Ver usuario en staff" })).toHaveAttribute("href", `/staff/usuarios/${owner.id}`);
     await expect(page.getByRole("link", { name: "Ver perfil público" })).toHaveAttribute("href", `/u/${owner.username}`);
     await page.getByLabel("Mensaje para el propietario").fill("Corrige la descripción y documenta claramente el mantenimiento.");
-    await page.getByRole("button", { name: "Solicitar cambios" }).click();
+    await page.getByRole("button", { name: "Pedir cambios" }).first().click();
     await expect(page.getByText("Cambios solicitados al propietario.")).toBeVisible();
     expect((await admin.from("listings").select("status").eq("id", changesId).single()).data?.status).toBe("changes_requested");
 
     await page.goto(`/staff/anuncios/${rejectId}`);
     await page.getByLabel("Mensaje para el propietario").fill("El vehículo no cumple los criterios mínimos del marketplace.");
-    await page.getByRole("button", { name: "Rechazar" }).click();
+    await page.getByRole("button", { name: "Rechazar" }).first().click();
     await expect(page.getByText("Anuncio rechazado.")).toBeVisible({ timeout: 30_000 });
 
     await page.goto(`/staff/anuncios/${approveId}`);
-    await page.getByRole("button", { name: "Aprobar y publicar" }).click();
+    await page.getByRole("button", { name: "Aprobar y publicar" }).first().click();
     await expect(page.getByText("Anuncio aprobado y publicado.")).toBeVisible({ timeout: 30_000 });
     const approved = await admin.from("listings").select("status,published_at").eq("id", approveId).single();
     expect(approved.data?.status).toBe("published");
     expect(approved.data?.published_at).not.toBeNull();
     await page.goto("/staff");
     await expect(page.locator('a[href="/staff/anuncios?view=published"]')).toContainText(String(publishedBefore + 1));
-    await expect(page.locator('a[href="/staff/anuncios?view=in-review"]')).toContainText(String(inReviewBefore - 3));
+    await page.goto("/staff/anuncios?view=in-review");
+    for (const id of [changesId, rejectId, approveId]) await expect(page.locator(`a[href^="/staff/anuncios/${id}"]`)).toHaveCount(0);
     await page.goto("/staff/anuncios");
     await expect(page.getByText("Aprobar E2E")).toHaveCount(0);
     await page.goto("/staff/anuncios?view=published");
@@ -181,6 +183,12 @@ test("staff identifica propietario y registra decisiones definitivas", async ({ 
     await expect(ownerPage.getByText("Corrige la descripción y documenta claramente el mantenimiento.")).toBeVisible();
     await expect(ownerPage.getByText(/Fecha de decisión:/)).toBeVisible();
     await expect(ownerPage.getByRole("link", { name: "Editar y corregir" })).toBeVisible();
+    // El envío vive solo en el paso 7 del asistente; la vista previa enlaza ahí.
+    await expect(ownerPage.getByRole("button", { name: "Enviar a revisión" })).toHaveCount(0);
+    await expect(ownerPage.getByRole("link", { name: "Envíalo a revisión desde el paso 7" })).toHaveAttribute("href", `/cuenta/anuncios/${changesId}/editar?paso=7`);
+    await ownerPage.goto(`/cuenta/anuncios/${changesId}/editar?paso=7`);
+    await expect(ownerPage.getByText("El equipo pidió cambios")).toBeVisible();
+    await expect(ownerPage.getByText("Corrige la descripción y documenta claramente el mantenimiento.")).toBeVisible();
     await expect(ownerPage.getByRole("button", { name: "Enviar a revisión" })).toBeVisible();
     await ownerPage.goto(`/cuenta/anuncios/${approveId}/vista-previa`);
     await expect(ownerPage.getByText(/Publicado\. Tu anuncio ya está visible en el marketplace/)).toBeVisible();
@@ -203,7 +211,8 @@ test("staff identifica propietario y registra decisiones definitivas", async ({ 
     expect(ownerHtml).not.toContain(staff.email);
     await ownerPage.goto(`/cuenta/anuncios/${rejectId}/editar`);
     await expect(ownerPage.getByRole("heading", { name: "Este anuncio no se puede editar" })).toBeVisible();
-    await expect(ownerPage.getByRole("button", { name: "Guardar borrador" })).toHaveCount(0);
+    await expect(ownerPage.getByText(/^Paso \d de 7$/)).toHaveCount(0);
+    await expect(ownerPage.getByRole("button", { name: "Guardar y salir" })).toHaveCount(0);
     await ownerPage.goto(`/cuenta/anuncios/${approveId}/editar`);
     await expect(ownerPage.getByRole("heading", { name: "Este anuncio no se puede editar" })).toBeVisible();
     await ownerContext.close();

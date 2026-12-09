@@ -1,10 +1,10 @@
 import { siteConfig } from "@/lib/site-config";
 import type { SellerAccess } from "@/lib/seller-access";
-import { createMockSellerAccess, mockSellerScenario } from "@/lib/seller-access-mock";
+import { sellerActions } from "@/lib/seller-access-actions";
 
-/** Adaptador del servidor. Hoy el simulado; con BR-24 integrado, las acciones de @/app/seller-access/actions. */
+/** Adaptador del servidor: las acciones reales de BR-24 (`@/app/seller-access/actions`). */
 export function sellerAccessAdapter() {
-  return createMockSellerAccess(mockSellerScenario());
+  return sellerActions;
 }
 
 /** Acceso del usuario, o null si el programa está apagado o no hay sesión. */

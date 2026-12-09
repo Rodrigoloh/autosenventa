@@ -60,10 +60,10 @@ test("dashboard staff enlaza conteos y aplica filtros allowlisted en servidor", 
   };
   try {
     await login(page, staff.email, staff.password, /\/staff$/);
-    await expect(page.getByRole("heading", { name: "Resumen" })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole("heading", { name: "Inicio" })).toBeVisible({ timeout: 60_000 });
     const pendingCount = (await admin.from("listings").select("id", { count: "exact", head: true }).eq("status", "submitted").is("reviewer_id", null)).count ?? 0;
     const pendingCard = page.locator('a[href="/staff/anuncios?view=pending"]');
-    await expect(pendingCard).toContainText("Pendientes de revisión", { timeout: 60_000 });
+    await expect(pendingCard).toContainText("Por revisar", { timeout: 60_000 });
     await expect(pendingCard).toContainText(String(pendingCount), { timeout: 60_000 });
     await pendingCard.focus();
     await expect(pendingCard).toBeFocused();
@@ -102,16 +102,13 @@ test("dashboard staff enlaza conteos y aplica filtros allowlisted en servidor", 
     await expect(page).toHaveURL(/\/staff\/anuncios\?view=pending$/);
 
     const keyboardCards = [
-      ["pending", "Pendientes de revisión"],
-      ["in-review", "En revisión"],
-      ["mine", "Mis revisiones activas"],
-      ["changes-requested", "Cambios solicitados"],
+      ["pending", "Por revisar"],
+      ["mine", "Mis revisiones"],
       ["published", "Publicados"],
-      ["paused", "Publicaciones pausadas"],
     ] as const;
     await page.goto("/staff");
     if (new URL(page.url()).pathname === "/login") await login(page, staff.email, staff.password, /\/staff$/);
-    await expect(page.getByRole("heading", { name: "Resumen" })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole("heading", { name: "Inicio" })).toBeVisible({ timeout: 60_000 });
     for (const [view, label] of keyboardCards) {
       const card = page.locator(`a[href="/staff/anuncios?view=${view}"]`).filter({ hasText: label });
       await card.focus();

@@ -82,7 +82,9 @@ export function VideosSection({ videos }: { videos: ListingDetail["videos"] }) {
   return (
     <DetailSection title="Videos">
       <div className="grid gap-4 sm:grid-cols-2">
-        {videos.map((video) => (
+        {videos.map((video) => video.uploaded ? (
+          <video key={video.id} src={video.embed} aria-label={video.title} controls preload="metadata" className="aspect-video w-full rounded-foto" />
+        ) : (
           <iframe key={video.id} src={video.embed} title={video.title} loading="lazy" allow="fullscreen; picture-in-picture" className="aspect-video w-full rounded-foto border border-linea bg-grafito" />
         ))}
       </div>

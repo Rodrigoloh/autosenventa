@@ -8,7 +8,6 @@ import { StatusLabel } from "@/components/status-label";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { buildListingDetail } from "@/lib/listing-detail";
 import { getOwnerRichListing } from "@/lib/owner-rich-listing";
-import { ListingSubmissionPanel } from "@/components/listing-submission-panel";
 import { requireUser } from "@/lib/auth";
 import { formatDate, formatMxn } from "@/lib/listing-display";
 import { getPrivateListingPhotos } from "@/lib/listing-media";
@@ -63,8 +62,7 @@ export default async function ListingPreviewPage({ params }: { params: Promise<{
   const photos = await getPrivateListingPhotos(id, viewer.id);
   const editable = EDITABLE_LISTING_STATUSES.includes(listing.status as (typeof EDITABLE_LISTING_STATUSES)[number]);
   const canSubmit = listing.status === "draft" || listing.status === "changes_requested";
-  const [readiness, decision, events] = await Promise.all([
-    canSubmit ? supabase.rpc("get_listing_submission_readiness", { target_listing_id: id }) : Promise.resolve(null),
+  const [decision, events] = await Promise.all([
     supabase.from("listing_review_decisions").select("decision,message,created_at").eq("listing_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
     supabase.rpc("get_owner_post_publication_events"),
   ]);
@@ -112,7 +110,8 @@ export default async function ListingPreviewPage({ params }: { params: Promise<{
           <p>Este anuncio no puede editarse ni reenviarse en esta versión.</p>
         </Notice>
       ) : null}
-      {canSubmit && readiness ? <div className="cromo-privado"><ListingSubmissionPanel listingId={id} readinessCodes={(readiness.data as string[] | null) ?? []} /></div> : null}
+      {/* «Enviar a revisión» vive solo en el paso 7 del asistente. */}
+      {canSubmit ? <p className="text-arena">¿Todo bien? <Link href={`/cuenta/anuncios/${id}/editar?paso=7`} className="text-hueso underline underline-offset-4">Envíalo a revisión desde el paso 7</Link>.</p> : null}
     </div>
   );
 

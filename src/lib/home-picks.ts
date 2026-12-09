@@ -68,3 +68,21 @@ export function createEditorialHomePicks(selection: {
     },
   };
 }
+
+export type HeroFallback = { listing: PublicListingSummary; badge: "Destacado" | null };
+const byScoreThenNewest = (a: PublicListingSummary, b: PublicListingSummary) =>
+  (b.completenessScore ?? 0) - (a.completenessScore ?? 0) || newest(a, b);
+
+/**
+ * Hero cuando no hay Auto de la semana: la regla editorial (puntaje mínimo) se mantiene, pero la home no queda vacía
+ * si hay anuncios publicados. Cadena: destacado de la selección → destacado con mayor puntaje → publicado más completo
+ * (y, a igual puntaje, el más reciente). Solo los destacados llevan badge. Sin anuncios publicados: null.
+ */
+export function heroFallback(picks: { premium: PublicListingSummary[]; featured: PublicListingSummary[] }, listings: PublicListingSummary[]): HeroFallback | null {
+  const editorial = [...picks.premium, ...picks.featured][0];
+  if (editorial) return { listing: editorial, badge: "Destacado" };
+  const featured = listings.filter((listing) => listing.isFeatured).sort(byScoreThenNewest)[0];
+  if (featured) return { listing: featured, badge: "Destacado" };
+  const best = [...listings].sort(byScoreThenNewest)[0];
+  return best ? { listing: best, badge: null } : null;
+}

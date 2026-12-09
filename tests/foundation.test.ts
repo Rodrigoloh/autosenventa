@@ -56,7 +56,7 @@ test("valida username y confirmación de registro", () => {
 
 test("rechaza perfiles ausentes o roles inesperados", () => {
   assert.equal(resolveViewer(null), null);
-  assert.equal(resolveViewer({ ...user, role: "superadmin" }), null);
+  assert.equal(resolveViewer({ ...user, role: "root" }), null);
   assert.deepEqual(resolveViewer(user), user);
 });
 

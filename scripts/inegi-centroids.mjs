@@ -55,6 +55,7 @@ for(const [state,name] of states) {
 if(rows.size<2400)throw Error("El catálogo nacional está incompleto");
 const values=[...rows.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([,fields])=>"  ("+fields.join(",")+")");
 writeFileSync(output,[
+  "begin;",
   "-- INEGI, Marco Geoestadístico, servicio vectorial wscatgeo v2 consultado el 2026-12-04.",
   "-- Centroides de área calculados en proyección cilíndrica equivalente; se conservaron las 32 entidades.",
   "-- Fuente: https://www.inegi.org.mx/servicios/catalogounico/",
@@ -68,6 +69,7 @@ writeFileSync(output,[
   "",
   "create trigger marketplace_location_normalized before insert or update of city,state_region,municipality_id on public.listings",
   "for each row execute function marketplace_geo.normalize_listing();",
+  "commit;",
   "",
 ].join("\n"));
 console.log(rows.size+" municipios y alcaldías");

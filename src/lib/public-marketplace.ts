@@ -14,6 +14,7 @@ export type PublicListingPhoto = {
 
 export type PublicListingSummary = {
   id: string;
+  completenessScore?: number;
   title: string;
   year: number | null;
   variant: string | null;
@@ -88,6 +89,9 @@ export async function getPublishedListings(listingIds?: string[]) {
   ));
 
   if (results.some(({ error }) => error)) throw new Error("No pudimos cargar el catálogo público.");
+  const scoreResult=await admin.rpc("get_public_listing_scores",{target_ids:dates.map(row=>row.listing_id)});
+  if(scoreResult.error)throw new Error("No pudimos consultar el puntaje público.");
+  const scores=new Map<string,number>((scoreResult.data??[]).map((row:{listing_id:string;score:number})=>[row.listing_id,row.score]));
   const rows = results.flatMap(({ data }) => (data ?? []) as unknown as MarketplaceRow[]);
   const paths = rows.flatMap((row) => row.listing_media)
     .filter((photo) => !photo.deletion_started_at && photo.width && photo.height)
@@ -113,6 +117,7 @@ export async function getPublishedListings(listingIds?: string[]) {
     return [{
       id: row.id,
       title: row.title,
+      completenessScore:scores.get(row.id),
       year: row.year,
       variant: row.variant,
       priceMxn: row.price_mxn,

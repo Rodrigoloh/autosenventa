@@ -30,7 +30,7 @@ const vender: FaqItem[] = [
   { id: "que-autos", question: "¿Qué autos se pueden publicar?", answer: <p>Autos interesantes que sean tuyos y que puedas vender legalmente. Si dudas de si el tuyo encaja, publícalo y lo revisamos.</p> },
   { id: "revision", question: "¿Cuánto tarda la revisión?", answer: <p>Revisamos tu anuncio en {siteConfig.reviewTime}. Si necesitamos cambios, te escribimos qué ajustar.</p> },
   { id: "cambios", question: "¿Por qué me pidieron cambios?", answer: <p>Casi siempre por fotos insuficientes o poco claras, datos que no coinciden o información de contacto dentro del texto. La nota de revisión te dice exactamente qué corregir.</p> },
-  { id: "fotos", question: "¿Cuántas fotos necesito?", answer: <p>Mínimo 4; lo ideal son de 12 a 20. <Link href="/como-publicar" className={link}>Cómo tomar buenas fotos</Link>.</p> },
+  { id: "fotos", question: "¿Cuántas fotos necesito?", answer: <p>Mínimo 6; lo ideal son de 12 a 20. <Link href="/como-publicar" className={link}>Cómo tomar buenas fotos</Link>.</p> },
   ...(features.contactRelay ? [{ id: "telefono", question: "¿Mi teléfono aparece en el anuncio?", answer: <p>No. Los compradores te escriben por DRVN y tú decides cuándo compartir tu teléfono.</p> }] : []),
 ];
 

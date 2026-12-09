@@ -30,17 +30,12 @@ for (const role of ["staff", "admin"] as const) {
       await page.getByRole("button", { name: "Ingresar" }).click();
       await expect(page).toHaveURL(/\/staff$/);
 
-      await page.goto(`/staff/anuncios/${submitted!.id}`);
-      await page.getByRole("button", { name: "Revisar anuncio" }).click();
-      await expect(page.getByText(message, { exact: true })).toBeVisible();
-
-      await page.goto(`/staff/anuncios/${legacy!.id}`);
-      await page.getByRole("button", { name: "Aprobar y publicar" }).click();
-      await expect(page.getByText(message, { exact: true })).toBeVisible();
-      await page.reload();
-      await page.getByLabel("Mensaje para el propietario").fill("Este motivo de moderación tiene más de veinte caracteres.");
-      await page.getByRole("button", { name: "Rechazar" }).click();
-      await expect(page.getByText(message, { exact: true })).toBeVisible();
+      // Sin controles en su propio anuncio: ni «Tomar revisión» ni decisiones; solo el aviso (la base también lo rechaza).
+      for (const id of [submitted!.id, legacy!.id]) {
+        await page.goto(`/staff/anuncios/${id}`);
+        await expect(page.getByText(message, { exact: true })).toBeVisible();
+        await expect(page.getByRole("button", { name: /Tomar revisión|Aprobar y publicar|Pedir cambios|Rechazar|Publicar \(autoaprobación\)/ })).toHaveCount(0);
+      }
 
       const { data: statuses } = await admin.from("listings").select("id,status").in("id", listingIds);
       expect(statuses).toEqual(expect.arrayContaining([

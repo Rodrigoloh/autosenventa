@@ -31,6 +31,7 @@ export type EditorialAudit = {
   changedAt: string;
 };
 export type EditorialAdminState = {
+  canEdit?: boolean;
   revision: number;
   selection: HomeEditorialSelection;
   schedules: EditorialSchedule[];

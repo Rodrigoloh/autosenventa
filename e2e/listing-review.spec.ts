@@ -15,8 +15,23 @@ async function login(page: Page, email: string, password: string) {
   await expect(page).toHaveURL(/\/(cuenta|staff)$/, { timeout: 60_000 });
 }
 
+/** Las cuatro declaraciones de Revisar. Se guardan en el navegador y se registran al enviar. */
+async function acceptAttestations(page: Page) {
+  await expect(page.getByText("Antes de enviar")).toBeVisible();
+  for (const label of [
+    "Soy propietario del vehículo o estoy autorizado para venderlo.",
+    "La información que di es verdadera.",
+    "Declaré las modificaciones y los problemas conocidos.",
+    "Tengo documentos que acreditan la propiedad y la situación legal del auto.",
+  ]) {
+    const box = page.getByRole("checkbox", { name: label });
+    if (!(await box.isChecked())) await box.check();
+    await expect(box).toBeChecked();
+  }
+}
+
 test("propietario envía un anuncio completo y sólo un staff toma la revisión", async ({ page, browser }) => {
-  test.setTimeout(480_000);
+  test.setTimeout(300_000);
   const admin = adminClient();
   const users = await Promise.all([
     createConfirmedUser(admin, "review-owner"),
@@ -28,25 +43,21 @@ test("propietario envía un anuncio completo y sólo un staff toma la revisión"
   await setRolePrivileged(staffB.id, "staff");
   let listingId = "";
   try {
-    const [{ data: category }, { data: brand }] = await Promise.all([
-      admin.from("categories").select("id").eq("slug", "deportivos").single(),
-      admin.from("brands").select("id").eq("slug", "mazda").single(),
-    ]);
-    const { data: model } = await admin.from("models").select("id").eq("brand_id", brand!.id).eq("slug", "mx-5").single();
+    // Solo los mínimos de BR-28: marca y modelo libres, km 0, seis fotos y «No» explícito.
     const created = await admin.from("listings").insert({
-      owner_id: owner.id, title: "Revisión E2E", category_id: category!.id, brand_id: brand!.id, model_id: model!.id,
-      year: 2020, mileage_km: 30000, exterior_color: "Rojo", body_style: "Convertible",
-      transmission: "Manual", fuel_type: "Gasolina", price_mxn: 500000, city: "Guadalajara", state_region: "Jalisco",
+      owner_id: owner.id, title: "Revisión E2E", brand_text: "Mazda", model_text: "MX-5",
+      year: 2020, mileage_km: 0,
+      transmission: "Manual", price_mxn: 500000, city: "Guadalajara", state_region: "Jalisco",
       owner_description: "Vehículo conservado cuidadosamente por su propietario, con uso recreativo y toda su historia disponible para revisión detallada.",
       ownership_history: "Comprado nuevo y conservado por el mismo propietario durante toda su vida útil.",
       maintenance_history: "Servicios periódicos documentados y mantenimiento preventivo al día.",
-      modifications: "Sin modificaciones", known_issues: "Ninguno",
+      has_modifications: false, has_known_issues: false,
     }).select("id").single();
     expect(created.error).toBeNull();
     listingId = created.data!.id;
 
     const image = Buffer.from((await readFile(join(process.cwd(), "e2e", "fixtures", "pixel.png.base64"), "utf8")).trim(), "base64");
-    const media = await Promise.all(Array.from({ length: 8 }, async (_, index) => {
+    const media = await Promise.all(Array.from({ length: 6 }, async (_, index) => {
       const storagePath = `${listingId}/${randomUUID()}.png`;
       const uploaded = await admin.storage.from("listing-media").upload(storagePath, image, { contentType: "image/png" });
       expect(uploaded.error).toBeNull();
@@ -66,22 +77,33 @@ test("propietario envía un anuncio completo y sólo un staff toma la revisión"
     expect((await admin.from("listing_media").insert(media)).error).toBeNull();
 
     await login(page, owner.email, owner.password);
-    await page.goto(`/cuenta/anuncios/${listingId}/editar`);
-    await expect(page.getByRole("img", { name: /Fotografía/ })).toHaveCount(8);
-    await expect(page.getByText("12 espacios disponibles", { exact: true })).toBeVisible();
+    await page.goto(`/cuenta/anuncios/${listingId}/editar?paso=2`);
+    await expect(page.getByRole("heading", { name: "Tus fotos" })).toBeVisible();
+    const fotos = page.getByRole("list", { name: "Fotos del anuncio" }).getByRole("button", { name: /^Foto \d+,/ });
+    await expect(fotos).toHaveCount(6);
+    await expect(page.getByRole("button", { name: /^Foto 1, sin toma, portada/ })).toBeVisible();
+
+    // Una subida que no llega al almacenamiento se marca para reintentar y libera su reserva.
     await page.route("**/storage/v1/object/upload/sign/**", (route) => route.abort());
-    await page.locator('input[type="file"]').setInputFiles({ name: "fallo-antes-de-enviar.png", mimeType: "image/png", buffer: image });
-    await expect(page.getByText(/Cancelada: No pudimos subir el archivo privado\. Subida cancelada\./)).toBeVisible({ timeout: 60_000 });
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: /^Elegir fotos/ }).click();
+    await (await chooser).setFiles({ name: "fallo-antes-de-enviar.png", mimeType: "image/png", buffer: image });
+    await expect(page.getByRole("button", { name: "Reintentar" })).toBeVisible({ timeout: 60_000 });
     await expect.poll(async () => (
       await admin.from("listing_photo_uploads").select("id").eq("listing_id", listingId)
-    ).data?.length).toBe(0);
-    await expect(page.getByText("Finaliza o cancela todas las subidas y eliminaciones pendientes.")).toHaveCount(0);
-    await expect(page.getByText("12 espacios disponibles", { exact: true })).toBeVisible();
+    ).data?.length, { timeout: 30_000 }).toBe(0);
+    await expect(fotos).toHaveCount(6);
     await page.unroute("**/storage/v1/object/upload/sign/**");
-    await page.getByLabel("Soy propietario del vehículo o estoy autorizado para venderlo.").check();
-    await page.getByLabel("La información proporcionada es veraz.").check();
-    await page.getByLabel("Declaré las modificaciones y los problemas conocidos.").check();
-    await page.getByLabel("Cuento con documentación para acreditar propiedad y situación legal.").check();
+
+    // «Enviar a revisión» solo existe en Revisar y exige las cuatro declaraciones.
+    await expect(page.getByRole("button", { name: "Enviar a revisión" })).toHaveCount(0);
+    await page.goto(`/cuenta/anuncios/${listingId}/editar?paso=7`);
+    await expect(page.getByRole("heading", { name: "Casi listo" })).toBeVisible();
+    await page.getByRole("button", { name: "Enviar a revisión" }).click();
+    await expect(page.getByText("Completa lo marcado para enviar")).toBeVisible();
+    await expect(page).toHaveURL(/editar\?paso=7$/);
+    await acceptAttestations(page);
+    await expect(page.getByRole("heading", { name: "Listo para enviar" })).toBeVisible();
     await page.getByRole("button", { name: "Enviar a revisión" }).click();
     await expect(page).toHaveURL(new RegExp(`/cuenta/anuncios/${listingId}/vista-previa$`), { timeout: 60_000 });
     await expect(page.getByText(/Enviado a revisión/)).toBeVisible();
@@ -91,8 +113,8 @@ test("propietario envía un anuncio completo y sólo un staff toma la revisión"
     const staffPages = await Promise.all(contexts.map((context) => context.newPage()));
     await Promise.all([login(staffPages[0], staffA.email, staffA.password), login(staffPages[1], staffB.email, staffB.password)]);
     await Promise.all(staffPages.map((staffPage) => staffPage.goto(`/staff/anuncios/${listingId}`)));
-    await Promise.all(staffPages.map((staffPage) => expect(staffPage.getByRole("button", { name: "Revisar anuncio" })).toBeVisible()));
-    await Promise.all(staffPages.map((staffPage) => staffPage.getByRole("button", { name: "Revisar anuncio" }).click()));
+    await Promise.all(staffPages.map((staffPage) => expect(staffPage.getByRole("button", { name: "Tomar revisión" }).first()).toBeVisible()));
+    await Promise.all(staffPages.map((staffPage) => staffPage.getByRole("button", { name: "Tomar revisión" }).first().click()));
     await expect.poll(async () => (await admin.from("listings").select("status").eq("id", listingId).single()).data?.status).toBe("in_review");
     const winner = await admin.from("listings").select("status,reviewer_id").eq("id", listingId).single();
     const winnerIndex = winner.data?.reviewer_id === staffA.id ? 0 : 1;
@@ -100,21 +122,19 @@ test("propietario envía un anuncio completo y sólo un staff toma la revisión"
     expect([staffA.id, staffB.id]).toContain(winner.data?.reviewer_id);
     await expect(staffPages[winnerIndex].getByText("Revisión asignada a tu cuenta.", { exact: false })).toBeVisible({ timeout: 60_000 });
     await expect(staffPages[loserIndex].getByText("Otro miembro de staff tomó esta revisión.", { exact: false })).toBeVisible({ timeout: 60_000 });
-    await expect(staffPages[loserIndex].getByRole("button", { name: "Revisar anuncio" })).toHaveCount(0, { timeout: 60_000 });
+    await expect(staffPages[loserIndex].getByRole("button", { name: "Tomar revisión" })).toHaveCount(0, { timeout: 60_000 });
     expect((await admin.from("listing_status_history").select("id").eq("listing_id", listingId).eq("to_status", "in_review")).data).toHaveLength(1);
 
     await staffPages[winnerIndex].getByLabel("Mensaje para el propietario").fill("Actualiza la historia de mantenimiento con información verificable.");
-    await staffPages[winnerIndex].getByRole("button", { name: "Solicitar cambios" }).click();
+    await staffPages[winnerIndex].getByRole("button", { name: "Pedir cambios" }).first().click();
     await expect(staffPages[winnerIndex].getByText("Cambios solicitados al propietario.")).toBeVisible({ timeout: 60_000 });
     await expect.poll(async () => (await admin.from("listings").select("status").eq("id", listingId).single()).data?.status).toBe("changes_requested");
     await Promise.all(contexts.map((context) => context.close()));
 
-    await page.reload();
-    await expect(page.getByText("Actualiza la historia de mantenimiento con información verificable.")).toBeVisible({ timeout: 60_000 });
-    await page.getByLabel("Soy propietario del vehículo o estoy autorizado para venderlo.").check();
-    await page.getByLabel("La información proporcionada es veraz.").check();
-    await page.getByLabel("Declaré las modificaciones y los problemas conocidos.").check();
-    await page.getByLabel("Cuento con documentación para acreditar propiedad y situación legal.").check();
+    await page.goto(`/cuenta/anuncios/${listingId}/editar?paso=7`);
+    await expect(page.getByRole("heading", { name: "El equipo pidió cambios" })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText("Actualiza la historia de mantenimiento con información verificable.")).toBeVisible();
+    await acceptAttestations(page);
     await page.getByRole("button", { name: "Enviar a revisión" }).click();
     await expect(page.getByText(/Enviado a revisión/)).toBeVisible({ timeout: 60_000 });
     expect((await admin.from("listing_submissions").select("id").eq("listing_id", listingId)).data).toHaveLength(2);

@@ -15,6 +15,7 @@ export const ORIGINALITY_LABELS: Record<string, string> = {
   unknown: "Sin especificar",
   original: "Original",
   mostly_original: "Mayormente original",
+  restomod: "Restomod",
   modified: "Modificado",
   heavily_modified: "Muy modificado",
 };
@@ -93,7 +94,9 @@ const FIELD_LABELS: Record<string, string> = {
   keys_count: "Llaves",
   mileage_km: "Kilometraje",
   name: "Nombre",
-  owners_manual: "Manual",
+  owners_manual: "Manual del propietario",
+  legal_origin: "Origen legal",
+  registration_region: "Estado de emplacado",
   photo_id: "Foto",
   registration_card: "Tarjeta de circulación",
   service_date: "Fecha de servicio",

@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { cleanupListingPhotoUpload } from "@/lib/listing-photo-upload-cleanup.server";
-import { photoReorderRequestSchema, photoUploadRequestSchema } from "@/lib/listing-photo-validation";
+import type { PhotoLayoutInput } from "@/lib/captura/contrato-br30";
+import { TOMAS, type Toma } from "@/lib/captura/tomas";
+import { MAX_LISTING_PHOTOS, photoReorderRequestSchema, photoUploadRequestSchema } from "@/lib/listing-photo-validation";
 import { buildListingPhotoVariants, type ListingVariantManifest } from "@/lib/listing-photo-variants";
 import { validateUploadedPhoto } from "@/lib/listing-photo-validation.server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -106,7 +108,7 @@ async function cleanupRejectedUpload(
   return !deleted.error;
 }
 
-export async function finalizePhotoUploadAction(reservationId: string): Promise<FinalizePhotoResult> {
+export async function finalizePhotoUploadAction(reservationId: string, shot: string | null = null): Promise<FinalizePhotoResult> {
   const viewer = await requireUser();
   if (!reservationIdSchema.safeParse(reservationId).success) {
     return { ok: false, message: "La reserva de subida no es válida." };
@@ -182,13 +184,14 @@ export async function finalizePhotoUploadAction(reservationId: string): Promise<
     uploadedPaths.push(path);
     manifest[variant.kind] = { path, width: variant.width, height: variant.height, bytes: variant.data.length };
   }
-  const finalized = await admin.rpc("finalize_listing_photo_variants", {
+  const finalized = await admin.rpc("finalize_listing_photo_with_shot", {
     target_reservation_id: reservation.id,
     target_requester_id: viewer.id,
     verified_mime_type: validated.mimeType,
     verified_size_bytes: validated.sizeBytes,
     verified_width: validated.width,
     verified_height: validated.height,
+    target_shot: shot,
     manifest,
   });
 
@@ -241,6 +244,32 @@ export async function reorderListingPhotosAction(input: unknown): Promise<Manage
   }
   revalidateListingPhotos(parsed.data.listingId);
   return { ok: true, message: "Orden de fotografías guardado." };
+}
+
+const photoLayoutSchema = z.object({
+  listingId: z.uuid(),
+  photos: z.array(z.object({ id: z.uuid(), shot: z.enum(TOMAS.map(([toma]) => toma) as [Toma, ...Toma[]]).nullable() })).min(1).max(MAX_LISTING_PHOTOS),
+  coverId: z.uuid(),
+}).refine((value) => value.photos.some((photo) => photo.id === value.coverId), { message: "La portada no es válida." })
+  .refine((value) => new Set(value.photos.map((photo) => photo.id)).size === value.photos.length, { message: "El orden repite una foto." });
+
+/**
+ * Orden, portada y tomas de toda la galería en una sola llamada (BR-30 `set_listing_photo_layout`).
+ * Lleva todos los ids del anuncio en orden; `shot: null` quita la toma.
+ */
+export async function setListingPhotoLayoutAction(input: PhotoLayoutInput): Promise<ManagePhotoResult> {
+  await requireUser();
+  const parsed = photoLayoutSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Las fotos no son válidas." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_listing_photo_layout", {
+    target_listing_id: parsed.data.listingId,
+    photos: parsed.data.photos,
+    cover_id: parsed.data.coverId,
+  });
+  if (error) return { ok: false, message: "No pudimos guardar las fotos. Recarga e inténtalo de nuevo." };
+  revalidateListingPhotos(parsed.data.listingId);
+  return { ok: true, message: "Fotos guardadas." };
 }
 
 export async function deleteListingPhotoAction(mediaId: string): Promise<ManagePhotoResult> {

@@ -1,15 +1,15 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- URL firmada de 5 minutos del bucket privado */
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { SELLER_ERROR_TEXT, type SellerApplication, type SellerError } from "@/lib/seller-access";
-import { createMockSellerAccess, type MockSellerScenario } from "@/lib/seller-access-mock";
+import { sellerActions } from "@/lib/seller-access-actions";
 
 const date = (iso: string) => new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 
 /** Cola de staff: solicitudes pendientes con foto y datos. Rechazar pide motivo. */
-export function ReviewQueue({ scenario, items }: { scenario: MockSellerScenario; items: SellerApplication[] }) {
-  const adapter = useMemo(() => createMockSellerAccess(scenario), [scenario]);
+export function ReviewQueue({ items }: { items: SellerApplication[] }) {
+  const adapter = sellerActions;
   const [done, setDone] = useState<Record<string, "approved" | "rejected">>({});
   if (!items.length) return <p className="border-y py-10 text-arena">No hay solicitudes pendientes.</p>;
   return (
@@ -41,10 +41,10 @@ function ApplicationCard({ item, decided, onDecide }: {
   return (
     <li className="grid gap-5 border p-5 md:grid-cols-[14rem_minmax(0,1fr)]">
       <div className="aspect-[4/3] overflow-hidden bg-linea">
-        {item.photoUrl ? <img src={item.photoUrl} alt={`Foto enviada: ${item.brand} ${item.model}`} className="size-full object-cover" /> : <span className="grid size-full place-items-center text-xs text-tabaco">Sin foto disponible</span>}
+        {item.photoUrl ? <img src={item.photoUrl} alt={`Foto enviada: ${item.brand} ${item.model}`} className="size-full object-cover" /> : <span className="grid size-full place-items-center text-xs text-arena">Sin foto disponible</span>}
       </div>
       <div className="min-w-0">
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-tabaco">{item.username ? `@${item.username}` : "Sin usuario"} · {date(item.submittedAt)}</p>
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-arena">{item.username ? `@${item.username}` : "Sin usuario"} · {date(item.submittedAt)}</p>
         <h3 className="mt-1 text-2xl titulo">{item.year} {item.brand} {item.model}</h3>
         <p className="text-sm text-arena">{item.city}</p>
         <p className="mt-3 max-w-[65ch] whitespace-pre-wrap [overflow-wrap:anywhere]">{item.description}</p>

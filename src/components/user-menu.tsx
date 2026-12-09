@@ -10,13 +10,13 @@ import { signOut } from "@/app/auth-actions";
 type UserMenuProps = {
   username: string | null;
   displayName: string | null;
-  role: "user" | "staff" | "admin";
+  role: "user" | "staff" | "admin" | "superadmin";
   /** `barra`: ícono de la barra inferior móvil; el menú se abre hacia arriba. */
   variant?: "encabezado" | "barra";
   active?: boolean;
 };
 
-const roleLabels = { user: "Usuario", staff: "Staff", admin: "Admin" } as const;
+const roleLabels = { user: "Usuario", staff: "Staff", admin: "Admin", superadmin: "Superadmin" } as const;
 
 export function UserMenu({ username, displayName, role, variant = "encabezado", active = false }: UserMenuProps) {
   const menuId = useId();

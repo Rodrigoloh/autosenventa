@@ -34,6 +34,12 @@ test.describe("Autorización real por Data API", () => {
     expect(created.error).toBeNull();
     expect(created.data?.status).toBe("draft");
     listingId = created.data!.id;
+    expect((await clientA.from("listings").select("*").eq("id", listingId)).error).toBeNull();
+    const meta = { lector_version: "e2e", campos_detectados: {}, campos_corregidos: [], tomas_por_camara: 0, tomas_etiquetadas_a_mano: 0 };
+    expect((await clientA.from("listing_capture_meta").insert({ listing_id: listingId, capture_meta: meta })).error).toBeNull();
+    expect((await clientB.from("listing_capture_meta").select("*").eq("listing_id", listingId)).data).toEqual([]);
+    expect((await staffClient.from("listing_capture_meta").select("capture_meta").eq("listing_id", listingId).single()).data?.capture_meta).toEqual(meta);
+
 
     expect((await clientB.from("listings").select("id").eq("id", listingId)).data).toEqual([]);
     expect((await clientB.from("listings").update({ title: "Ajeno" }).eq("id", listingId).select()).data).toEqual([]);

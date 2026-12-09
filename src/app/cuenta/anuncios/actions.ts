@@ -12,6 +12,7 @@ import {
 } from "@/lib/listing-validation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { sellerListingError, type SellerListingError } from "@/lib/seller-listing-errors";
 import { ATTESTATION_VERSION } from "@/lib/listing-review";
 
 const listingIdSchema = z.uuid();
@@ -20,6 +21,7 @@ export type SubmissionActionState = {
   status: "idle" | "success" | "error";
   message?: string;
   readinessCodes?: string[];
+  code?: SellerListingError;
 };
 
 export async function submitListingForReviewAction(
@@ -41,6 +43,8 @@ export async function submitListingForReviewAction(
     ...flags,
     target_attestation_version: ATTESTATION_VERSION,
   }).single();
+  const limit = sellerListingError(result.error?.message);
+  if (limit) return { status: "error", ...limit };
   if (result.error || !result.data) return { status: "error", message: "No pudimos enviar el anuncio de forma segura." };
   const response = result.data as { success: boolean; readiness_codes: string[] };
   if (!response.success) return { status: "error", message: "El anuncio todavía no está listo para revisión.", readinessCodes: response.readiness_codes };
@@ -67,7 +71,7 @@ export async function createDraftAction(
     .single();
 
   if (error || !data) {
-    return { status: "error", message: "No pudimos crear el borrador. Inténtalo de nuevo." };
+    return { status: "error", ...(sellerListingError(error?.message) ?? { message: "No pudimos crear el borrador. Inténtalo de nuevo." }) };
   }
 
   revalidatePath("/cuenta");
@@ -109,6 +113,9 @@ export async function saveListingAction(
     return { status: "error", message: "Este anuncio ya no se puede editar en su estado actual." };
   }
 
+  // Free labels take precedence; normalization happens under the approval lock.
+  if(parsed.data.brand_text){parsed.data.brand_id=null;parsed.data.model_id=null;}
+  if(parsed.data.model_text)parsed.data.model_id=null;
   const fieldErrors: Record<string, string[]> = {};
   if (parsed.data.category_id !== null) {
     const { data } = await supabase.from("categories").select("id").eq("id", parsed.data.category_id).eq("active", true).maybeSingle();
@@ -127,9 +134,10 @@ export async function saveListingAction(
     return { status: "error", message: "Revisa la categoría, marca y modelo.", fieldErrors };
   }
 
+  const { capture_meta, ...listingValues } = parsed.data;
   const { data: updated, error } = await supabase
     .from("listings")
-    .update(parsed.data)
+    .update(listingValues)
     .eq("id", listingId)
     .eq("owner_id", viewer.id)
     .in("status", [...EDITABLE_LISTING_STATUSES])
@@ -137,6 +145,12 @@ export async function saveListingAction(
 
   if (error || updated?.length !== 1) {
     return { status: "error", message: "No pudimos guardar. El anuncio pudo cambiar de estado; recarga e inténtalo de nuevo." };
+  }
+
+  if (capture_meta !== undefined) {
+    const { error: metaError } = await supabase.from("listing_capture_meta")
+      .upsert({ listing_id: listingId, capture_meta });
+    if (metaError) return { status: "error", message: "No pudimos guardar los metadatos de captura. Inténtalo de nuevo." };
   }
 
   revalidatePath("/cuenta");
@@ -182,6 +196,16 @@ export async function deleteDraftAction(
   // El prefijo se deriva exclusivamente del listing validado. Se vuelve a listar
   // desde offset cero porque cada lote eliminado cambia la página siguiente.
   const admin = createAdminClient();
+  // Deletion has already locked the listing. New receipt writes now fail.
+  const receipts=await admin.from("listing_service_receipts").select("storage_path").eq("listing_id",listingId);
+  if(receipts.error)return {status:"error",message:"No pudimos consultar los comprobantes privados."};
+  if(receipts.data?.length){
+    const removed=await admin.storage.from("service-receipts").remove(receipts.data.map(x=>x.storage_path));
+    if(removed.error)return {status:"error",message:"Reintenta para terminar de borrar los comprobantes privados."};
+    const deleted=await admin.from("listing_service_receipts").delete().eq("listing_id",listingId);
+    if(deleted.error)return {status:"error",message:"Reintenta para cerrar el borrado de comprobantes."};
+    await admin.from("listing_service_receipt_cleanup").delete().in("storage_path",receipts.data.map(x=>x.storage_path));
+  }
   for (;;) {
     const listed = await admin.storage.from("listing-media").list(listingId, { limit: 1000, offset: 0 });
     if (listed.error) {

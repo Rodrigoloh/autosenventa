@@ -92,9 +92,6 @@ test("staff pausa, reanuda y regresa una publicación a una nueva revisión", as
     await expect(ownerCard.getByText("Publicación pausada", { exact: true })).toBeVisible();
     await expect(ownerCard.getByText(pauseReason, { exact: true })).toBeVisible();
 
-    await page.goto("/staff");
-    const pausedCount = (await admin.from("listings").select("id", { count: "exact", head: true }).eq("status", "paused")).count ?? 0;
-    await expect(page.locator('a[href="/staff/anuncios?view=paused"]')).toContainText(String(pausedCount));
     await page.goto("/staff/anuncios?view=paused");
     await expect(page.locator(`a[href^="/staff/anuncios/${listingId}"]`)).toBeVisible();
     await page.goto(`/staff/anuncios/${listingId}?from=paused`);
@@ -134,7 +131,7 @@ test("staff pausa, reanuda y regresa una publicación a una nueva revisión", as
     await page.goto("/staff/anuncios?view=mine");
     await expect(page.locator(`a[href^="/staff/anuncios/${listingId}"]`)).toBeVisible();
     await page.goto(`/staff/anuncios/${listingId}?from=mine`);
-    await page.getByRole("button", { name: "Aprobar y publicar" }).click();
+    await page.getByRole("button", { name: "Aprobar y publicar" }).first().click();
     await expect(page.getByText("Anuncio aprobado y publicado.", { exact: true })).toBeVisible({ timeout: 30_000 });
     expect((await admin.from("listing_review_decisions").select("id").eq("listing_id", listingId).eq("decision", "approved")).data).toHaveLength(2);
     const republishedAt = (await admin.from("listings").select("published_at").eq("id", listingId).single()).data?.published_at;

@@ -19,7 +19,15 @@ test("editorial projections are public, disjoint and exclude private administrat
 
     const viewer = anonymousClient();
     expect((await viewer.auth.signInWithPassword({ email: outsider.email, password: outsider.password })).error).toBeNull();
-    expect((await viewer.rpc("get_editorial_admin_state")).data).toMatchObject({ ok: false, code: "FORBIDDEN" });
+    // BR-33 (paridad): todo admin lee el estado editorial; solo los operadores (o superadmin) pueden editar.
+    expect((await viewer.rpc("get_editorial_admin_state")).data).toMatchObject({ ok: true, data: { canEdit: false } });
+    const staffer = await createConfirmedUser(admin, "editorial-staff");
+    try {
+      await setRolePrivileged(staffer.id, "staff");
+      const staffClient = anonymousClient();
+      expect((await staffClient.auth.signInWithPassword({ email: staffer.email, password: staffer.password })).error).toBeNull();
+      expect((await staffClient.rpc("get_editorial_admin_state")).data).toMatchObject({ ok: false, code: "FORBIDDEN" });
+    } finally { await deleteUsers(admin, [staffer.id]); }
   } finally {
     await deleteUsers(admin, [outsider.id]);
   }

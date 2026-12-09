@@ -38,8 +38,9 @@ select (lpad(n::text,8,'0')||'-0000-4000-8000-000000000000')::uuid,
  'image','image/jpeg',100,100,100,'91000000-0000-4000-8000-000000000001',n-1,n=1
 from generate_series(1,8) n;
 
+update public.listings set has_known_issues=false,has_modifications=false;
 update public.listings set transmission=null where id='92000000-0000-4000-8000-000000000001';
-select ok('missing_vehicle_fields'=any(public.evaluate_listing_submission_readiness('92000000-0000-4000-8000-000000000001',true,true,true,true,'2026-07-20-v1')),'campos obligatorios del vehículo bloquean');
+select ok('missing_transmission'=any(public.evaluate_listing_submission_readiness('92000000-0000-4000-8000-000000000001',true,true,true,true,'2026-07-20-v1')),'campos obligatorios del vehículo bloquean');
 update public.listings set transmission='Manual',price_mxn=0 where id='92000000-0000-4000-8000-000000000001';
 select ok('invalid_price'=any(public.evaluate_listing_submission_readiness('92000000-0000-4000-8000-000000000001',true,true,true,true,'2026-07-20-v1')),'precio cero bloquea');
 update public.listings set price_mxn=500000,city=null where id='92000000-0000-4000-8000-000000000001';
@@ -47,16 +48,16 @@ select ok('missing_location'=any(public.evaluate_listing_submission_readiness('9
 update public.listings set city='Guadalajara',owner_description='corta' where id='92000000-0000-4000-8000-000000000001';
 select ok('description_too_short'=any(public.evaluate_listing_submission_readiness('92000000-0000-4000-8000-000000000001',true,true,true,true,'2026-07-20-v1')),'descripción corta bloquea');
 update public.listings set owner_description=repeat('Descripción completa ',8),ownership_history='corta' where id='92000000-0000-4000-8000-000000000001';
-select ok('ownership_history_too_short'=any(public.evaluate_listing_submission_readiness('92000000-0000-4000-8000-000000000001',true,true,true,true,'2026-07-20-v1')),'historia de propiedad corta bloquea');
+select ok(not 'ownership_history_too_short'=any(public.evaluate_listing_submission_readiness('92000000-0000-4000-8000-000000000001',true,true,true,true,'2026-07-20-v1')),'historia de propiedad es opcional');
 update public.listings set ownership_history=repeat('Historia de propiedad ',4),maintenance_history='corta' where id='92000000-0000-4000-8000-000000000001';
-select ok('maintenance_history_too_short'=any(public.evaluate_listing_submission_readiness('92000000-0000-4000-8000-000000000001',true,true,true,true,'2026-07-20-v1')),'mantenimiento corto bloquea');
-update public.listings set maintenance_history=repeat('Mantenimiento documentado ',2),modifications=null where id='92000000-0000-4000-8000-000000000001';
+select ok(not 'maintenance_history_too_short'=any(public.evaluate_listing_submission_readiness('92000000-0000-4000-8000-000000000001',true,true,true,true,'2026-07-20-v1')),'historia de mantenimiento es opcional');
+update public.listings set maintenance_history=repeat('Mantenimiento documentado ',2),has_modifications=null where id='92000000-0000-4000-8000-000000000001';
 select ok('missing_modifications_statement'=any(public.evaluate_listing_submission_readiness('92000000-0000-4000-8000-000000000001',true,true,true,true,'2026-07-20-v1')),'declaración de modificaciones bloquea');
-update public.listings set modifications='Sin modificaciones',known_issues=null where id='92000000-0000-4000-8000-000000000001';
+update public.listings set has_modifications=false,has_known_issues=null where id='92000000-0000-4000-8000-000000000001';
 select ok('missing_known_issues_statement'=any(public.evaluate_listing_submission_readiness('92000000-0000-4000-8000-000000000001',true,true,true,true,'2026-07-20-v1')),'declaración de problemas bloquea');
-update public.listings set known_issues='Ninguno' where id='92000000-0000-4000-8000-000000000001';
+update public.listings set has_known_issues=false where id='92000000-0000-4000-8000-000000000001';
 delete from public.listing_media where id='00000008-0000-4000-8000-000000000000';
-select ok('insufficient_photos'=any(public.evaluate_listing_submission_readiness('92000000-0000-4000-8000-000000000001',true,true,true,true,'2026-07-20-v1')),'siete fotos bloquean');
+select ok(not 'insufficient_photos'=any(public.evaluate_listing_submission_readiness('92000000-0000-4000-8000-000000000001',true,true,true,true,'2026-07-20-v1')),'siete fotos superan el mínimo de seis');
 insert into public.listing_media(id,listing_id,storage_path,media_type,mime_type,file_size_bytes,width,height,uploaded_by,sort_order,is_cover)
 values('00000008-0000-4000-8000-000000000000','92000000-0000-4000-8000-000000000001','92000000-0000-4000-8000-000000000001/00000008-0000-4000-8000-000000000000.jpg','image','image/jpeg',100,100,100,'91000000-0000-4000-8000-000000000001',7,false);
 update public.listing_media set sort_order=9 where id='00000008-0000-4000-8000-000000000000';
