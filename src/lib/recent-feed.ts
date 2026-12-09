@@ -27,6 +27,14 @@ export const recentExploreHref = (filters: RecentFilters) => marketplaceHref(rec
 
 const mxn = (value: number) => value >= 1_000_000 ? `$${value / 1_000_000} M` : `$${value / 1000} mil`;
 
+/** Texto de la píldora activa: el valor elegido («1990–99», «Hasta $500 mil», «Pickup», «Monterrey · 50 km»). */
+export function recentPillValue(filters: RecentFilters, key: keyof RecentFilters) {
+  if (key === "era") return filters.era ? rangeLabel(ERA_RANGES, filters.era, String) : "";
+  if (key === "budget") return filters.budget ? rangeLabel(BUDGET_RANGES, filters.budget, mxn).replace(/^Menos de /u, "Hasta ") : "";
+  if (key === "style") return filters.style;
+  return filters.location ? `${filters.location.name?.split(",")[0] ?? "Municipio"} · ${filters.location.radiusKm} km` : "";
+}
+
 /** Chips de filtros activos, en el orden de la fila. */
 export function activeRecentFilters(filters: RecentFilters) {
   return [

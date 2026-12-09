@@ -24,13 +24,26 @@ test("inicio: Recién publicados con scroll infinito, filtros y fila sticky", as
       const section = page.getByRole("region", { name: "Recién publicados" });
       await expect(cards(page)).toHaveCount(12);
 
-      // Sticky: la fila queda justo debajo del header al recorrer la sección.
-      await cards(page).nth(6).scrollIntoViewIfNeeded();
-      await page.mouse.wheel(0, 300);
-      const headerBottom = await page.locator("body > header").first().evaluate((node) => node.getBoundingClientRect().bottom);
-      await expect.poll(async () => Math.round(await page.locator("[data-filtros-recientes]").evaluate((node) => node.getBoundingClientRect().top)))
-        .toBe(Math.round(headerBottom));
-      if (width === 390) await page.screenshot({ path: "docs/design/capturas/inicio-recientes/390-sticky.png" });
+      // En reposo: píldoras en la sección, header de altura normal.
+      const header = page.locator("body > header").first();
+      const headerHeight = await header.evaluate((node) => node.getBoundingClientRect().height);
+      await page.evaluate(() => window.scrollTo(0, document.querySelector("[data-recientes]")!.getBoundingClientRect().top + scrollY - 300));
+      await expect(page.locator("[data-filtros-header]")).toHaveCount(0);
+      await page.screenshot({ path: `docs/design/capturas/inicio-recientes/${width}-reposo.png` });
+
+      // Acople: al llegar la sección arriba, las píldoras pasan al header en la misma superficie.
+      await page.evaluate(() => window.scrollTo(0, document.querySelector("[data-recientes]")!.getBoundingClientRect().top + scrollY + 400));
+      const docked = header.locator("[data-filtros-header][data-visible] [role='toolbar']");
+      await expect(docked).toBeVisible();
+      await expect(page.locator("[data-filtros-recientes]")).toHaveAttribute("inert", "");
+      const box = await docked.boundingBox();
+      // Móvil: el header crece con la segunda fila (200 ms). Escritorio: van a la derecha del buscador, misma altura.
+      const height = () => header.evaluate((node) => Math.round(node.getBoundingClientRect().height));
+      if (width === 390) await expect.poll(height).toBeGreaterThan(headerHeight + 30);
+      else await expect.poll(height).toBe(Math.round(headerHeight));
+      const headerBox = (await header.boundingBox())!;
+      expect(box!.y + box!.height).toBeLessThanOrEqual(headerBox.y + headerBox.height + 1);
+      await page.screenshot({ path: `docs/design/capturas/inicio-recientes/${width}-header-filtros.png` });
 
       // Scroll infinito hasta el final.
       for (const expected of [24]) {
@@ -47,20 +60,23 @@ test("inicio: Recién publicados con scroll infinito, filtros y fila sticky", as
       await expect(section.getByRole("button", { name: "Cargar más" })).toHaveCount(0);
 
       // Tipo: Pickup (hoja en móvil, popover en escritorio).
-      await section.getByRole("button", { name: "Tipo" }).click();
-      const panel = width === 390 ? page.getByRole("dialog", { name: "Tipo" }) : page.getByRole("dialog");
+      await page.getByRole("button", { name: "Tipo" }).click();
+      const panel = page.getByRole("dialog", { name: "Tipo" });
       await panel.getByRole("button", { name: "Pickup" }).click();
       await panel.getByRole("button", { name: "Aplicar" }).click();
-      await expect(section.getByRole("button", { name: "Quitar Pickup" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Tipo: Pickup" })).toBeVisible();
       await expect(section.getByRole("status")).toHaveText("No hay más autos");
       const filtered = await cards(page).evaluateAll((items) => items.map((item) => item.getAttribute("data-listing-id")));
       expect(pickups.every((id) => filtered.includes(id))).toBe(true);
       expect(filtered.some((id) => inserted.data!.some((row) => row.id === id && row.body_style === "Sedán"))).toBe(false);
       await expect(section.getByRole("link", { name: "Ver todo en Explorar" })).toHaveAttribute("href", "/autos?estilo=Pickup");
-      if (width === 1440) await page.screenshot({ path: "docs/design/capturas/inicio-recientes/1440-filtro.png" });
+      await page.evaluate(() => window.scrollTo(0, document.querySelector("[data-recientes]")!.getBoundingClientRect().top + scrollY - 300));
+      await expect(page.locator("[data-filtros-header]")).toHaveCount(0);
+      await expect.poll(height).toBe(Math.round(headerHeight));
+      await page.screenshot({ path: `docs/design/capturas/inicio-recientes/${width}-filtros-activos.png` });
 
       // Limpiar: vuelve a 12.
-      await section.getByRole("button", { name: "Limpiar" }).click();
+      await page.getByRole("button", { name: "Limpiar" }).click();
       await expect(cards(page)).toHaveCount(12);
       await expect(section.getByRole("link", { name: "Ver todo en Explorar" })).toHaveAttribute("href", "/autos");
     }
@@ -69,3 +85,4 @@ test("inicio: Recién publicados con scroll infinito, filtros y fila sticky", as
     await deleteUsers(admin, [owner.id]);
   }
 });
+

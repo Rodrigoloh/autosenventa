@@ -4,6 +4,7 @@ import { Drawer } from "@base-ui/react/drawer";
 import { Popover } from "@base-ui/react/popover";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { ArrowRight, ChevronDown, X } from "lucide-react";
 import { getRecentPage } from "@/app/recent-actions";
 import { EraSlider, LocationPicker, PriceSlider, StyleChips } from "@/components/catalog/filter-controls";
@@ -11,7 +12,7 @@ import { ListingTile } from "@/components/home-desktop/listing-tile";
 import { focusRing } from "@/components/ui/styles";
 import type { PublicListingSummary } from "@/lib/public-marketplace";
 import {
-  activeRecentFilters, appendUnique, EMPTY_RECENT_FILTERS, recentExploreHref, type RecentFilters,
+  appendUnique, EMPTY_RECENT_FILTERS, recentExploreHref, recentPillValue, type RecentFilters,
 } from "@/lib/recent-feed";
 import { cn } from "@/lib/utils";
 
@@ -29,19 +30,49 @@ function useDesktop() {
   );
 }
 
-/** Alto del header sticky: la fila de filtros se pega justo debajo. */
-function useHeaderHeight() {
-  const [height, setHeight] = useState(0);
+const SALIDA_MS = 200;
+
+/**
+ * Acople al header: cuando la fila de píldoras llega bajo el header, pasa a su superficie; al salir la sección,
+ * regresa. Estados: off → entrando (montada, invisible) → on; on → saliendo (200 ms) → off. Con un panel abierto
+ * no cambia, para no desmontar su disparador.
+ */
+function useDock(inline: React.RefObject<HTMLDivElement | null>, frozen: boolean) {
+  const [dock, setDock] = useState<"off" | "entering" | "on" | "leaving">("off");
+  const state = useRef(dock);
+  const frozenRef = useRef(frozen);
+  useEffect(() => { state.current = dock; frozenRef.current = frozen; });
   useEffect(() => {
-    const header = document.querySelector("body > header");
-    if (!(header instanceof HTMLElement)) return;
-    const update = () => setHeight(header.offsetHeight);
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(header);
-    return () => observer.disconnect();
-  }, []);
-  return height;
+    const header = document.querySelector<HTMLElement>("body > header");
+    const row = inline.current;
+    const section = row?.closest("section");
+    if (!header || !row || !section) return;
+    let base = header.offsetHeight;
+    let frame = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const check = () => {
+      frame = 0;
+      if (frozenRef.current) return;
+      if (state.current === "off") base = header.offsetHeight;
+      const docked = row.getBoundingClientRect().top < base && section.getBoundingClientRect().bottom > base + 160;
+      const current = state.current;
+      if (docked && (current === "off" || current === "leaving")) {
+        clearTimeout(timer);
+        setDock("entering");
+        requestAnimationFrame(() => requestAnimationFrame(() => setDock((now) => (now === "entering" ? "on" : now))));
+      } else if (!docked && (current === "on" || current === "entering")) {
+        setDock("leaving");
+        const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        timer = setTimeout(() => setDock((now) => (now === "leaving" ? "off" : now)), reduce ? 0 : SALIDA_MS);
+      }
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(check); };
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    schedule();
+    return () => { cancelAnimationFrame(frame); clearTimeout(timer); window.removeEventListener("scroll", schedule); window.removeEventListener("resize", schedule); };
+  }, [inline]);
+  return dock;
 }
 
 /**
@@ -58,7 +89,12 @@ export function RecentFeed({ initial, initialHasMore }: { initial: PublicListing
   const [error, setError] = useState(false);
   const request = useRef(0);
   const sentinel = useRef<HTMLDivElement>(null);
-  const headerHeight = useHeaderHeight();
+  const inline = useRef<HTMLDivElement>(null);
+  const desktop = useDesktop();
+  const [openKey, setOpenKey] = useState<FilterKey | null>(null);
+  const dock = useDock(inline, openKey !== null);
+  // Solo se busca con la fila acoplada, que nunca ocurre en el servidor.
+  const target = dock === "off" ? null : document.querySelector<HTMLElement>(desktop ? "[data-header-filtros='escritorio']" : "[data-header-filtros-contenido]");
 
   const load = useCallback(async (next: RecentFilters, nextPage: number) => {
     const id = ++request.current;
@@ -89,40 +125,43 @@ export function RecentFeed({ initial, initialHasMore }: { initial: PublicListing
     setFilters(next); setItems([]); setHasMore(false);
     void load(next, 1);
   };
-  const chips = activeRecentFilters(filters);
+  const active = FILTERS.some((filter) => filters[filter.key]);
+  // Una sola copia es interactiva: la del header mientras está acoplada, la de la sección el resto del tiempo.
+  const pills = (inHeader: boolean) => (
+    <div role="toolbar" aria-label="Filtrar recién publicados" className={cn("sin-barra flex items-center gap-2 overflow-x-auto", inHeader ? "px-4 lg:px-0" : "px-5 lg:px-0")}>
+      {FILTERS.map((filter) => (
+        <FilterButton key={filter.key} filterKey={filter.key} label={filter.label} filters={filters} onApply={apply} desktop={desktop}
+          open={openKey === filter.key && inHeader === (dock !== "off")} setOpen={(next) => setOpenKey(next ? filter.key : null)} />
+      ))}
+      {active ? (
+        <button type="button" onClick={() => apply(EMPTY_RECENT_FILTERS)}
+          className={cn("shrink-0 px-1.5 text-nota whitespace-nowrap text-hueso/70 underline-offset-4 hover:text-hueso hover:underline", focusRing)}>Limpiar</button>
+      ) : null}
+    </div>
+  );
 
   return (
     <section aria-labelledby="recientes-titulo" data-nivel="inventario" data-recientes
       className="ritmo-home ritmo-home-final bg-[linear-gradient(180deg,var(--color-nivel-inventario)_0px,var(--color-noche)_10rem)]">
       <div className="mx-auto max-w-7xl px-5 lg:px-8">
         <p className="antetitulo pb-2.5 text-acento">04 · Recién publicados</p>
-        <h2 id="recientes-titulo" className="titulo mb-5 text-titulo-s lg:mb-7">Recién publicados</h2>
-      </div>
-      {/* Sticky dentro de la sección: se suelta cuando la sección termina. */}
-      <div data-filtros-recientes style={{ top: headerHeight }}
-        className="vidrio sticky z-20 border-y border-hueso/6 bg-[rgb(17_17_17/0.86)]">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-2.5 lg:px-8">
-          <div role="toolbar" aria-label="Filtrar recién publicados" className="sin-barra -mx-1 flex gap-2 overflow-x-auto px-1">
-            {FILTERS.map((filter) => (
-              <FilterButton key={filter.key} filterKey={filter.key} label={filter.label} filters={filters} onApply={apply} />
-            ))}
+        {/* Escritorio: título y píldoras en la misma línea. Móvil: píldoras debajo, con scroll horizontal sin barra. */}
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
+          <h2 id="recientes-titulo" className="titulo text-titulo-s">Recién publicados</h2>
+          <div ref={inline} data-filtros-recientes data-acoplada={dock === "off" ? undefined : ""}
+            aria-hidden={dock === "off" ? undefined : true} inert={dock === "off" ? undefined : true}
+            className={cn("-mx-5 min-w-0 lg:mx-0", dock !== "off" && "invisible")}>
+            {pills(false)}
           </div>
-          {chips.length ? (
-            <div className="flex flex-wrap items-center gap-1.5" aria-label="Filtros activos">
-              {chips.map((chip) => (
-                <button key={chip.key} type="button" aria-label={`Quitar ${chip.label}`}
-                  onClick={() => apply({ ...filters, [chip.key]: chip.key === "location" ? null : "" })}
-                  className={cn("etiqueta inline-flex h-7.5 items-center gap-1.5 rounded-full bg-hueso/10 pr-2 pl-3 text-meta text-hueso hover:bg-hueso/16", focusRing)}>
-                  {chip.label}<X className="size-3" aria-hidden="true" />
-                </button>
-              ))}
-              <button type="button" onClick={() => apply(EMPTY_RECENT_FILTERS)}
-                className={cn("h-7.5 px-2 text-nota text-arena underline underline-offset-4 hover:text-hueso", focusRing)}>Limpiar</button>
-            </div>
-          ) : null}
         </div>
       </div>
-      <div className="mx-auto max-w-7xl px-5 pt-5 lg:px-8 lg:pt-7">
+      {dock !== "off" && target ? createPortal(
+        <div data-filtros-header data-visible={dock === "on" ? "" : undefined}
+          className={cn("min-w-0 flex-1 transition-[opacity,translate] duration-200 ease-out motion-reduce:transition-none",
+            dock === "on" ? "translate-y-0 opacity-100" : "-translate-y-1.5 opacity-0")}>
+          <div className="pb-2.5 lg:pb-0">{pills(true)}</div>
+        </div>, target) : null}
+      <div className="mx-auto max-w-7xl px-5 pt-6 lg:px-8 lg:pt-8">
         <ul className="grid grid-cols-1 gap-4 min-[34rem]:grid-cols-2 lg:grid-cols-4 lg:gap-5" aria-busy={loading}>
           {items.map((listing) => <li key={listing.id} data-listing-id={listing.id}><ListingTile listing={listing} /></li>)}
         </ul>
@@ -148,14 +187,19 @@ export function RecentFeed({ initial, initialHasMore }: { initial: PublicListing
 }
 
 /** Un filtro: borrador propio mientras el panel está abierto; «Aplicar» lo confirma y reinicia la lista. */
-function FilterButton({ filterKey, label, filters, onApply }: { filterKey: FilterKey; label: string; filters: RecentFilters; onApply: (next: RecentFilters) => void }) {
-  const desktop = useDesktop();
-  const [open, setOpen] = useState(false);
-  const active = Boolean(filters[filterKey]);
-  const trigger = cn("inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-nota transition-colors", focusRing,
-    active ? "border-hueso bg-hueso text-noche" : "border-hueso/16 text-hueso hover:border-hueso/40");
+function FilterButton({ filterKey, label, filters, onApply, desktop, open, setOpen }: {
+  filterKey: FilterKey; label: string; filters: RecentFilters; onApply: (next: RecentFilters) => void;
+  desktop: boolean; open: boolean; setOpen: (open: boolean) => void;
+}) {
+  const value = recentPillValue(filters, filterKey);
+  // Mismo lenguaje que el buscador del header: píldora de su alto y radio, sin contorno.
+  const trigger = cn("inline-flex h-[2.625rem] shrink-0 items-center gap-1.5 rounded-full pr-3 pl-4 text-nota whitespace-nowrap transition-colors lg:h-10", focusRing,
+    value ? "bg-hueso font-medium text-noche" : "bg-[#1b1916] text-hueso/70 hover:text-hueso");
   const content = open ? <FilterPanel filterKey={filterKey} filters={filters} onApply={(next) => { setOpen(false); onApply(next); }} /> : null;
-  const inner = <>{label}<ChevronDown className="size-3.5" aria-hidden="true" /></>;
+  const inner = <>
+    <span className="sr-only">{label}{value ? ": " : ""}</span><span aria-hidden={value ? undefined : true}>{value || label}</span>
+    <ChevronDown className={cn("size-3.5 stroke-[1.6]", value ? "opacity-60" : "opacity-45")} aria-hidden="true" />
+  </>;
 
   if (desktop) {
     return (
@@ -163,7 +207,7 @@ function FilterButton({ filterKey, label, filters, onApply }: { filterKey: Filte
         <Popover.Trigger className={trigger}>{inner}</Popover.Trigger>
         <Popover.Portal>
           <Popover.Positioner sideOffset={8} align="start" className="z-40">
-            <Popover.Popup className="cromo-privado w-[22rem] rounded-[1rem] border border-hueso/10 bg-[#1c1a17] p-5 text-hueso shadow-[0_18px_40px_rgb(0_0_0/0.5)] outline-none">
+            <Popover.Popup className="cromo-privado w-[22rem] rounded-[1.25rem] bg-[#1b1916] p-5 text-hueso shadow-[0_24px_60px_-12px_rgb(0_0_0/0.6)] outline-none">
               <Popover.Title className="sr-only">{label}</Popover.Title>
               {content}
             </Popover.Popup>
@@ -176,9 +220,9 @@ function FilterButton({ filterKey, label, filters, onApply }: { filterKey: Filte
     <Drawer.Root open={open} onOpenChange={setOpen} swipeDirection="down">
       <Drawer.Trigger className={trigger}>{inner}</Drawer.Trigger>
       <Drawer.Portal>
-        <Drawer.Backdrop className="fixed inset-0 z-50 bg-black/55 transition-opacity duration-300 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none" />
+        <Drawer.Backdrop className="fixed inset-0 z-50 bg-black/45 transition-opacity duration-300 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none" />
         <Drawer.Viewport className="fixed inset-0 z-50 flex items-end">
-          <Drawer.Popup className="cromo-privado flex max-h-[calc(100dvh-3rem)] w-full flex-col rounded-t-[1.25rem] bg-[#1c1a17] text-hueso outline-none [transform:translateY(var(--drawer-swipe-movement-y,0))] transition-transform duration-[450ms] ease-[cubic-bezier(0.32,0.72,0,1)] data-[ending-style]:[transform:translateY(100%)] data-[starting-style]:[transform:translateY(100%)] data-[swiping]:duration-0 motion-reduce:transition-none">
+          <Drawer.Popup className="cromo-privado flex max-h-[calc(100dvh-3rem)] w-full flex-col rounded-t-[1.25rem] bg-[#1b1916] text-hueso shadow-[0_-20px_60px_-12px_rgb(0_0_0/0.6)] outline-none [transform:translateY(var(--drawer-swipe-movement-y,0))] transition-transform duration-[450ms] ease-[cubic-bezier(0.32,0.72,0,1)] data-[ending-style]:[transform:translateY(100%)] data-[starting-style]:[transform:translateY(100%)] data-[swiping]:duration-0 motion-reduce:transition-none">
             <div aria-hidden="true" className="flex justify-center pt-2.5 pb-1"><span className="h-1 w-10 rounded-full bg-hueso/25" /></div>
             <div className="flex items-center justify-between px-5 pt-1 pb-2">
               <Drawer.Title className="titulo text-[1.75rem] tracking-[-0.04em]">{label}</Drawer.Title>
