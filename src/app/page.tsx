@@ -12,7 +12,6 @@ import { createEditorialHomePicks, featuredWithFill, heroFallback, loadHomePicks
 import Link from "next/link";
 import { getRecentPage } from "@/app/recent-actions";
 import { EMPTY_RECENT_FILTERS } from "@/lib/recent-feed";
-import { preload } from "react-dom";
 import { buttonVariants } from "@/components/ui/button-variants";
 import type { ExploreCounts } from "@/lib/marketplace-filters";
 import { readExploreCounts } from "@/lib/marketplace-queries";
@@ -37,11 +36,7 @@ export default async function HomePage() {
   const heroMovil = picks.weekly ?? fallback?.listing ?? null;
   const destacadosMovil = featuredWithFill(picks.mobileFeatured, listings, heroMovil ? [heroMovil.id] : []);
   // Escritorio y móvil se renderizan juntos y uno queda en display:none (fuera del árbol de accesibilidad).
-  // Sus imágenes van con loading="lazy" para que la oculta no se descargue; la portada visible se precarga por media query.
-  const portadaEscritorio = heroDesktop[0]?.photos[0]?.url;
-  const portadaMovil = heroMovil?.photos[0]?.url;
-  if (portadaEscritorio) preload(portadaEscritorio, { as: "image", fetchPriority: "high", media: "(min-width: 64rem)" });
-  if (portadaMovil) preload(portadaMovil, { as: "image", fetchPriority: "high", media: "(max-width: 63.99rem)" });
+  // Cada portada del hero usa <picture> con media (HeroCover): solo se descarga la del ancho visible, con prioridad alta.
   const sinAutos = (
     <section data-nivel="semana" className="grid min-h-[22rem] place-items-center px-5 text-center">
       <div className="space-y-5">
