@@ -189,4 +189,64 @@ test.describe("inicio: Recién publicados", () => {
       await expect(cards(page)).toHaveCount(12);
     });
   }
+
+  // Caso de Rodrigo: Coupé, $400 mil–$1.5 M, cualquier año, Monterrey 50 km. No deben salir autos de Guadalajara,
+  // Puebla ni Querétaro y «Ver N autos» debe coincidir con get_marketplace_total y con la lista.
+  test("móvil 390: Ciudad Monterrey 50 km excluye Guadalajara, Puebla y Querétaro y el total coincide", async ({ page }) => {
+    test.setTimeout(240_000);
+    const admin = adminClient();
+    const owner = await createConfirmedUser(admin, "home-recientes-ciudad");
+    const model = (await admin.from("models").select("id,brand_id").eq("active", true).limit(1).single()).data!;
+    const places = [
+      { municipality_id: "19039", city: "Monterrey", state_region: "Nuevo León" },
+      { municipality_id: "14039", city: "Guadalajara", state_region: "Jalisco" },
+      { municipality_id: "21114", city: "Puebla", state_region: "Puebla" },
+      { municipality_id: "22014", city: "Querétaro", state_region: "Querétaro" },
+    ];
+    const inserted = await admin.from("listings").insert(places.map((place, i) => ({
+      ...place, owner_id: owner.id, status: "published", published_at: new Date(Date.now() + 60_000 + i * 1000).toISOString(), is_featured: false,
+      year: 1992, brand_id: model.brand_id, model_id: model.id, variant: `Ciudad ${place.city}`, price_mxn: 800_000, title: "ignorado", body_style: "Coupé",
+    }))).select("id,city");
+    expect(inserted.error).toBeNull();
+    const monterrey = inserted.data!.filter((row) => row.city === "Monterrey").map((row) => row.id);
+    const lejos = inserted.data!.filter((row) => row.city !== "Monterrey").map((row) => row.id);
+    try {
+      await page.setViewportSize({ width: 390, height: 900 });
+      await page.goto("/");
+      const section = page.getByRole("region", { name: "Recién publicados" });
+      await expect(cards(page)).toHaveCount(12);
+      await toSection(page, -300);
+      await section.getByRole("button", { name: "Filtros" }).click();
+      const sheet = page.getByRole("dialog", { name: "Filtros" });
+      await sheet.getByRole("button", { name: "Coupé" }).click();
+      // $400 mil (40 pasos de $10 mil) a $1,500,000 (índice 70).
+      await sheet.getByRole("slider", { name: "Precio: mínimo" }).focus();
+      for (let i = 0; i < 4; i++) await page.keyboard.press("PageUp");
+      await sheet.getByRole("slider", { name: "Precio: máximo" }).focus();
+      await page.keyboard.press("End");
+      for (let i = 0; i < 42; i++) await page.keyboard.press("ArrowLeft");
+      await expect(sheet.getByText("$400,000–$1,500,000")).toBeVisible();
+      await sheet.getByRole("combobox", { name: "Municipio" }).fill("Monterrey");
+      await sheet.getByRole("option", { name: /^Monterrey/ }).first().click();
+      await expect(sheet.getByRole("radio", { name: "50 km", exact: true })).toHaveAttribute("aria-checked", "true");
+
+      const real = await admin.rpc("get_marketplace_total", {
+        filters: { style: "coupé", price_min: 400_000, price_max: 1_500_000, location: { municipalityId: "19039", radiusKm: 50 } },
+      });
+      expect(real.error).toBeNull();
+      const total = real.data as number;
+      const verAutos = sheet.getByRole("button", { name: /^Ver \d+ autos?$/ });
+      await expect(verAutos).toHaveText(`Ver ${total} ${total === 1 ? "auto" : "autos"}`);
+      await verAutos.click();
+      await expect(section.getByRole("status")).toHaveText("No hay más autos", { timeout: 15_000 });
+      const shown = await cards(page).evaluateAll((items) => items.map((item) => item.getAttribute("data-listing-id")));
+      expect(shown).toHaveLength(total);
+      expect(monterrey.every((id) => shown.includes(id))).toBe(true);
+      expect(lejos.some((id) => shown.includes(id))).toBe(false);
+      await expect(section.getByRole("link", { name: "Ver todo en Explorar" })).toHaveAttribute("href", /municipio=19039&radio=50/);
+    } finally {
+      await admin.from("listings").delete().in("id", inserted.data!.map((row) => row.id));
+      await deleteUsers(admin, [owner.id]);
+    }
+  });
 });
