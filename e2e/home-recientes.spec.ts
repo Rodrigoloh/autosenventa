@@ -249,4 +249,80 @@ test.describe("inicio: Recién publicados", () => {
       await deleteUsers(admin, [owner.id]);
     }
   });
+
+  // Bug de Rodrigo (1440): «Monterrey» escrito sin elegir la sugerencia no es filtro. Antes la lista tapaba «Aplicar»,
+  // el panel se cerraba sin aplicar y seguían saliendo Guadalajara, Puebla y Querétaro con la píldora en «Ciudad».
+  test("escritorio 1440: Ciudad sin elegir de la lista pide elegir; elegida, filtra con 50 km; CDMX ofrece 16 alcaldías", async ({ page }) => {
+    test.setTimeout(240_000);
+    const admin = adminClient();
+    const owner = await createConfirmedUser(admin, "home-recientes-ciudad-1440");
+    const model = (await admin.from("models").select("id,brand_id").eq("active", true).limit(1).single()).data!;
+    const places = [["19039", "Monterrey"], ["14039", "Guadalajara"], ["21114", "Puebla"], ["22014", "Querétaro"]] as const;
+    const inserted = await admin.from("listings").insert(places.map(([municipality_id, city], i) => ({
+      municipality_id, city, owner_id: owner.id, status: "published", published_at: new Date(Date.now() + 120_000 + i * 1000).toISOString(),
+      year: 1992, brand_id: model.brand_id, model_id: model.id, variant: `Ciudad ${city}`, price_mxn: 800_000, title: "ignorado", body_style: "Coupé",
+    }))).select("id,city");
+    expect(inserted.error).toBeNull();
+    const monterrey = inserted.data!.filter((row) => row.city === "Monterrey").map((row) => row.id);
+    const lejos = inserted.data!.filter((row) => row.city !== "Monterrey").map((row) => row.id);
+    try {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto("/");
+      const section = page.getByRole("region", { name: "Recién publicados" });
+      await expect(cards(page)).toHaveCount(12);
+      await toSection(page, -300);
+      const open = async (name: string) => { await section.getByRole("button", { name: new RegExp(`^${name}`) }).click(); return page.getByRole("dialog", { name }); };
+      let panel = await open("Tipo");
+      await panel.getByRole("button", { name: "Coupé" }).click();
+      await panel.getByRole("button", { name: "Aplicar" }).click();
+      panel = await open("Precio");
+      await panel.getByRole("slider", { name: "Precio: mínimo" }).focus();
+      for (let i = 0; i < 4; i++) await page.keyboard.press("PageUp");
+      await panel.getByRole("slider", { name: "Precio: máximo" }).focus();
+      await page.keyboard.press("End");
+      for (let i = 0; i < 42; i++) await page.keyboard.press("ArrowLeft");
+      await panel.getByRole("button", { name: "Aplicar" }).click();
+
+      // Texto sin elegir: la lista no tapa «Aplicar» y aplicar pide elegir; al cerrar, la píldora sigue en «Ciudad».
+      panel = await open("Ciudad");
+      await panel.getByRole("combobox", { name: "Municipio" }).fill("Monterrey");
+      await expect(panel.getByRole("option", { name: /^Monterrey/ }).first()).toBeVisible();
+      await panel.getByRole("button", { name: "Aplicar" }).click();
+      await expect(panel.getByRole("alert")).toHaveText("Elige un municipio de la lista.");
+      await expect(panel).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(section.getByRole("button", { name: "Ciudad", exact: true })).toBeVisible();
+      await expect(section.getByRole("link", { name: "Ver todo en Explorar" })).not.toHaveAttribute("href", /municipio=/);
+
+      // Elegida de la lista: radio por defecto 50 km, solo Monterrey y total igual a get_marketplace_total.
+      panel = await open("Ciudad");
+      await panel.getByRole("combobox", { name: "Municipio" }).fill("Monterrey");
+      await panel.getByRole("option", { name: /^Monterrey/ }).first().click();
+      await expect(panel.getByRole("radio", { name: "50 km", exact: true })).toHaveAttribute("aria-checked", "true");
+      await panel.getByRole("button", { name: "Aplicar" }).click();
+      await expect(section.getByRole("button", { name: "Ciudad: Monterrey · 50 km" })).toBeVisible();
+      await expect(section.getByRole("status")).toHaveText("No hay más autos", { timeout: 15_000 });
+      const real = await admin.rpc("get_marketplace_total", {
+        filters: { style: "coupé", price_min: 400_000, price_max: 1_500_000, location: { municipalityId: "19039", radiusKm: 50 } },
+      });
+      expect(real.error).toBeNull();
+      const shown = await cards(page).evaluateAll((items) => items.map((item) => item.getAttribute("data-listing-id")));
+      expect(shown).toHaveLength(real.data as number);
+      expect(monterrey.every((id) => shown.includes(id))).toBe(true);
+      expect(lejos.some((id) => shown.includes(id))).toBe(false);
+
+      // CDMX: «Ciudad de México» y «CDMX» ofrecen sus 16 alcaldías.
+      panel = await open("Ciudad");
+      await panel.getByRole("button", { name: "Quitar ubicación" }).click();
+      for (const query of ["CDMX", "Ciudad de México"]) {
+        await panel.getByRole("combobox", { name: "Municipio" }).fill(query);
+        await expect(panel.getByRole("option")).toHaveCount(16);
+        await expect(panel.getByRole("option", { name: /^Cuauhtémoc\s*CDMX$/ })).toBeVisible();
+      }
+      await page.keyboard.press("Escape");
+    } finally {
+      await admin.from("listings").delete().in("id", inserted.data!.map((row) => row.id));
+      await deleteUsers(admin, [owner.id]);
+    }
+  });
 });

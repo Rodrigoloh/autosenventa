@@ -263,6 +263,10 @@ function FiltersSheet({ open, setOpen, filters, total, onApply }: {
 function SheetBody({ filters, total, onApply }: { filters: RecentFilters; total: number; onApply: (next: RecentFilters) => void }) {
   const [draft, setDraft] = useState(filters);
   const live = useRecentTotal(draft, filters, total);
+  // Texto de ciudad sin elegir de la lista: no hay filtro; se pide elegir en lugar de aplicar en silencio.
+  const [pending, setPending] = useState("");
+  const [invalid, setInvalid] = useState(false);
+  const confirm = () => { if (pending) { setInvalid(true); return; } onApply(draft); };
   return (
     <Drawer.Popup className="cromo-privado flex max-h-[calc(100dvh-3rem)] w-full flex-col rounded-t-[1.25rem] bg-[#1b1916] text-hueso shadow-[0_-20px_60px_-12px_rgb(0_0_0/0.6)] outline-none [transform:translateY(var(--drawer-swipe-movement-y,0))] transition-transform duration-[450ms] ease-[cubic-bezier(0.32,0.72,0,1)] data-[ending-style]:[transform:translateY(100%)] data-[starting-style]:[transform:translateY(100%)] data-[swiping]:duration-0 motion-reduce:transition-none">
       <div aria-hidden="true" className="flex justify-center pt-2.5 pb-1"><span className="h-1 w-10 rounded-full bg-hueso/25" /></div>
@@ -277,13 +281,14 @@ function SheetBody({ filters, total, onApply }: { filters: RecentFilters; total:
           <div><YearRange draft={draft} setDraft={setDraft} /></div>
           <div><PriceRange draft={draft} setDraft={setDraft} /></div>
           <div><TypeChips draft={draft} setDraft={setDraft} /></div>
-          <div><LocationPicker value={draft.location} onChange={(location) => setDraft((current) => ({ ...current, location }))} /></div>
+          <div><LocationPicker value={draft.location} onChange={(location) => { setInvalid(false); setDraft((current) => ({ ...current, location })); }}
+            onPending={(text) => { setPending(text); if (!text) setInvalid(false); }} inline invalid={invalid} /></div>
         </div>
       </Drawer.Content>
       <div className="flex items-center gap-3 px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-[0_-12px_24px_-12px_rgb(0_0_0/0.5)]">
         <button type="button" onClick={() => setDraft(EMPTY_RECENT_FILTERS)}
           className={cn("h-12.5 px-1.5 text-[0.9375rem] text-hueso/70 underline-offset-4 hover:text-hueso hover:underline", focusRing)}>Limpiar</button>
-        <button type="button" aria-live="polite" disabled={live === 0} onClick={() => onApply(draft)}
+        <button type="button" aria-live="polite" disabled={live === 0} onClick={confirm}
           className={cn("h-12.5 flex-1 rounded-full bg-hueso text-base font-medium text-noche disabled:bg-hueso/40", focusRing)}>
           {totalLabel(live)}
         </button>
@@ -294,11 +299,14 @@ function SheetBody({ filters, total, onApply }: { filters: RecentFilters; total:
 
 function FilterPanel({ filterKey, filters, onApply }: { filterKey: FilterKey; filters: RecentFilters; onApply: (next: RecentFilters) => void }) {
   const [draft, setDraft] = useState(filters);
+  const [pending, setPending] = useState("");
+  const [invalid, setInvalid] = useState(false);
   const field: Record<FilterKey, ReactNode> = {
     year: <YearRange draft={draft} setDraft={setDraft} />,
     price: <PriceRange draft={draft} setDraft={setDraft} />,
     style: <TypeChips draft={draft} setDraft={setDraft} />,
-    location: <LocationPicker value={draft.location} onChange={(location) => setDraft((current) => ({ ...current, location }))} />,
+    location: <LocationPicker value={draft.location} onChange={(location) => { setInvalid(false); setDraft((current) => ({ ...current, location })); }}
+      onPending={(text) => { setPending(text); if (!text) setInvalid(false); }} inline invalid={invalid} />,
   };
   const value = recentPillValue(draft, filterKey);
   return (
@@ -308,7 +316,7 @@ function FilterPanel({ filterKey, filters, onApply }: { filterKey: FilterKey; fi
       <div className="flex items-center gap-3">
         <button type="button" onClick={() => setDraft((current) => clearRecentFilter(current, filterKey))}
           className={cn("h-11 px-1.5 text-nota text-arena underline underline-offset-4 hover:text-hueso", focusRing)}>Quitar</button>
-        <button type="button" onClick={() => onApply(draft)}
+        <button type="button" onClick={() => { if (pending) { setInvalid(true); return; } onApply(draft); }}
           className={cn("h-11 flex-1 rounded-full bg-hueso text-nota font-medium text-noche hover:bg-hueso/90", focusRing)}>Aplicar</button>
       </div>
     </div>
