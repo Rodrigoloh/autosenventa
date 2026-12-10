@@ -53,6 +53,7 @@ export function ListingDetailBody({ detail, photos, price, banner, after, sticky
             {completeBadge ? <CompleteBadge className="mb-4" /> : null}
             <VehicleTitle eyebrow={detail.eyebrow} brand={detail.brand} model={detail.model} variant={detail.variant}
               accent={detail.accent} price={price} facts={detail.facts} />
+            {detail.folio ? <p className="etiqueta mt-3 text-meta text-tabaco">{detail.folio}</p> : null}
             {dates?.length ? (
               <p className="etiqueta mt-5 flex flex-wrap gap-x-4 gap-y-1 text-meta text-tabaco">
                 {dates.map((line) => <span key={line}>{line}</span>)}

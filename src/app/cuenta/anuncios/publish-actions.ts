@@ -16,7 +16,7 @@ export type AutosaveResult =
 /** Claves de `listings` → campo del asistente, para marcar el error en el lugar correcto. */
 const FIELD_FOR_COLUMN: Record<string, string> = {
   brand_id: "brand", model_id: "model", brand_text: "brand", model_text: "model", category_id: "category", year: "year", mileage_km: "mileage", price_mxn: "price",
-  city: "location", state_region: "location", transmission: "transmission", transmission_speeds: "transmissionSpeeds", owner_description: "story",
+  city: "location", state_region: "location", municipality_id: "location", transmission: "transmission", transmission_speeds: "transmissionSpeeds", owner_description: "story",
 };
 
 const card = z.object({ id: z.string().max(64), category: z.string().max(20), description: z.string().max(2000), photoId: z.string().max(64).nullable(), photoIds: z.array(z.string().max(64)).max(4).optional() });
@@ -25,7 +25,7 @@ const draftSchema = z.object({
   brandId: z.number().int().nullable(), modelId: z.number().int().nullable(), categoryId: z.number().int().nullable(),
   customBrand: z.string().max(80), customModel: z.string().max(80),
   variant: z.string(), year: z.number().nullable(), mileage: z.number().nullable(), mileageUnit: z.enum(["km", "mi"]),
-  priceMxn: z.number().nullable(), city: z.string(), stateRegion: z.string(),
+  priceMxn: z.number().nullable(), municipalityId: z.string().regex(/^(\d{5})?$/).catch(""), city: z.string(), stateRegion: z.string(),
   transmission: z.string(), transmissionSpeeds: z.number().int().min(3).max(10).nullable().catch(null), bodyStyle: z.string(), drivetrain: z.string(), fuelType: z.string(), engine: z.string(),
   exteriorColor: z.string(), interiorColor: z.string(), seatMaterial: z.string().max(20), insuranceCoverage: z.string().max(20),
   story: z.string(), ownedSince: z.string().max(7), knownOwners: z.string().max(10), ownershipHistory: z.string(), saleReason: z.string(), usage: z.string().max(2000),
@@ -75,7 +75,12 @@ export async function autosavePublishDraftAction(listingId: string, input: Publi
   // La cobertura va en save_listing_rich, en la misma transacción que la documentación (BR-31).
   // capture_meta vive en listing_capture_meta (BR-30), no en listings.
   const { known_issues: knownIssues, modifications, insurance_coverage: coverage, capture_meta: captureMetaValue, ...rest } = parsed.data;
-  const values = { ...rest, ...(draft.hasIssues === null ? {} : { known_issues: knownIssues }), ...(draft.hasMods === null ? {} : { modifications }) };
+  // Ubicación (BR-23): con municipio elegido se guarda municipality_id y el trigger escribe city/state_region con los
+  // nombres oficiales; sin municipio no se toca nada (un texto viejo no debe borrar ni recalcular el municipio).
+  const { city, state_region: stateRegion, ...withoutPlace } = rest;
+  void city; void stateRegion;
+  const place = draft.municipalityId ? { municipality_id: draft.municipalityId } : {};
+  const values = { ...withoutPlace, ...place, ...(draft.hasIssues === null ? {} : { known_issues: knownIssues }), ...(draft.hasMods === null ? {} : { modifications }) };
   // Marca y modelo escritos a mano van en brand_text / model_text; los ids de catálogo deben estar relacionados.
   if (values.brand_id !== null) {
     const { data } = await supabase.from("brands").select("id").eq("id", values.brand_id).eq("active", true).maybeSingle();

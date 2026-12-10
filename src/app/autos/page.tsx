@@ -1,8 +1,9 @@
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicListingGrid } from "@/components/public-listing-grid";
 import { focusRing } from "@/components/ui/styles";
-import { marketplaceHref, parseMarketplaceFilters } from "@/lib/marketplace-filters";
+import { isFolioQuery, marketplaceHref, parseMarketplaceFilters } from "@/lib/marketplace-filters";
 import { getMarketplacePage } from "@/lib/marketplace-queries";
 import { DesktopFilters, ResultsBar } from "@/components/catalog/desktop-filters";
 import { cn } from "@/lib/utils";
@@ -15,6 +16,8 @@ const pager = cn("inline-flex min-h-11 items-center px-3 text-nota text-hueso un
 export default async function AutosPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const filters = parseMarketplaceFilters(await searchParams);
   const { total, pageCount, page, items: visible } = await getMarketplacePage(filters, PAGE_SIZE);
+  // Folio (BR-35): «DRVN-1042» o «1042» solo, con un único resultado, lleva directo al anuncio.
+  if (isFolioQuery(filters.q) && total === 1 && visible.length === 1 && filters.page === 1) redirect(`/autos/${visible[0].id}`);
 
   return <main data-fondo="noche" className="min-w-0 flex-1 bg-noche text-hueso scheme-dark">
     <section className="mx-auto max-w-7xl px-5 pt-4 pb-14 lg:px-8 lg:py-12">

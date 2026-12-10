@@ -15,7 +15,7 @@ import type { ListingStatus } from "@/lib/constants";
 export const dynamic = "force-dynamic";
 
 type DashboardListing = Record<string, unknown> & {
-  id: string; title: string; variant: string | null; year: number | null; price_mxn: string | number | null;
+  id: string; title: string; folio: string | null; variant: string | null; year: number | null; price_mxn: string | number | null;
   status: ListingStatus; updated_at: string; brands: { name: string } | null; models: { name: string } | null;
 };
 
@@ -28,7 +28,7 @@ export default async function ListingsPage() {
   const supabase = await createClient();
   const [{ data, error }, { data: eventsData }] = await Promise.all([
     supabase.from("listings").select(
-      "id,title,category_id,brand_id,model_id,variant,year,price_mxn,mileage_km,city,state_region,exterior_color,interior_color,body_style,transmission,drivetrain,fuel_type,engine,owner_description,ownership_history,maintenance_history,sale_reason,status,last_step,updated_at,brands(name),models(name)",
+      "id,title,folio,category_id,brand_id,model_id,variant,year,price_mxn,mileage_km,city,state_region,exterior_color,interior_color,body_style,transmission,drivetrain,fuel_type,engine,owner_description,ownership_history,maintenance_history,sale_reason,status,last_step,updated_at,brands(name),models(name)",
     ).eq("owner_id", viewer.id).order("updated_at", { ascending: false }),
     supabase.rpc("get_owner_post_publication_events"),
   ]);
@@ -74,6 +74,7 @@ export default async function ListingsPage() {
                   {queued.has(listing.id) ? <span className="etiqueta text-xs text-arena">En fila para la próxima semana</span> : null}
                 </div>
                 <h2 className="mt-3 text-2xl titulo">{listing.title}</h2>
+                {listing.folio ? <p className="text-meta text-arena">{listing.folio}</p> : null}
                 <p className="mt-1 text-sm text-arena">{[listing.brands?.name, listing.models?.name, listing.variant, listing.year].filter(Boolean).join(" · ") || "Vehículo por identificar"}</p>
                 <p className="mt-3 font-bold">{formatMxn(listing.price_mxn)}</p>
                 {(editable || listing.status === "published") && score !== undefined ? <ScoreRing score={score} className="mt-3" /> : null}

@@ -12,7 +12,7 @@ const SERVICE_ID = "6f1c2b8e-3a4d-4e5f-9a0b-1c2d3e4f5a6b";
 function minimal(): PublishDraft {
   return {
     ...emptyPublishDraft(),
-    brandId: 1, modelId: 2, year: 1994, mileage: 120000, priceMxn: 240000, city: "Puebla", stateRegion: "Puebla", transmission: "Manual",
+    brandId: 1, modelId: 2, year: 1994, mileage: 120000, priceMxn: 240000, municipalityId: "21114", city: "Puebla", stateRegion: "Puebla", transmission: "Manual",
     story: "x".repeat(MIN_STORY_LENGTH), hasIssues: false, hasMods: false,
     attestations: { attest_owner_authorized: true, attest_information_truthful: true, attest_modifications_and_issues_disclosed: true, attest_legal_documentation: true },
   };
@@ -99,4 +99,12 @@ test("millas a kilómetros", () => {
   assert.equal(toKm(100, "mi"), 161);
   assert.equal(toKm(100, "km"), 100);
   assert.equal(toKm(null, "mi"), null);
+});
+
+test("ubicación (BR-23): sin municipio elegido de la lista no se puede enviar, aunque haya ciudad escrita", () => {
+  const sinMunicipio = { ...minimal(), municipalityId: "", city: "queretaro", stateRegion: "Querétaro" };
+  const readiness = draftReadiness(sinMunicipio, { photoCount: MIN_PHOTOS, taxonomy: valid });
+  assert.equal(readiness.canSubmit, false);
+  assert.equal(wizardIssues(readiness).find((item) => item.field === "location")?.message, "Elige tu municipio de la lista.");
+  assert.equal(draftFromRows({ id: "x", municipality_id: "22014", city: "Querétaro", state_region: "Querétaro" }, EMPTY_RICH).municipalityId, "22014");
 });

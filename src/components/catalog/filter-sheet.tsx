@@ -12,7 +12,8 @@ import { draftFromFilters, draftHref, EMPTY_DRAFT, FilterFields, totalLabel, use
 /** Cuántos filtros de la hoja están activos (para el botón «Filtros»). */
 export function activeFilterCount(filters: MarketplaceFilters) {
   const draft = draftFromFilters(filters);
-  return [draft.budget, draft.era, draft.transmission, draft.style, draft.location].filter(Boolean).length;
+  const free = [filters.priceMin !== null || filters.priceMax !== null, filters.yearMin !== null || filters.yearMax !== null].filter(Boolean).length;
+  return [draft.budget, draft.era, draft.transmission, draft.style, draft.location].filter(Boolean).length + free;
 }
 
 /**

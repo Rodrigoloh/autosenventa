@@ -7,9 +7,10 @@ import type { CampoFicha } from "@/lib/captura/a-br28";
 import { ASIENTOS } from "@/lib/captura/contrato-br31";
 import { modelos as modelosDelLector } from "@/lib/captura/lector";
 import { BODY_STYLES, DRIVETRAINS, FUEL_TYPES, TRANSMISSIONS } from "@/lib/listing-validation";
-import { MEXICAN_STATES } from "@/lib/mexican-states";
+import { shortState } from "@/lib/marketplace-location";
 import { TARJETA_DE_CAMPO } from "@/lib/publicar/tarjetas";
 import { cn } from "@/lib/utils";
+import { CampoMunicipio } from "./campo-municipio";
 import { Campo, Encabezado, Lista, Nota, Numero, Par, Selector, Texto } from "./piezas";
 import type { Asistente } from "./tipos";
 
@@ -69,7 +70,7 @@ export function TarjetaCuenta({ ctx }: { ctx: Asistente }) {
 /** Orden y nombre de las filas de «Esto entendimos». */
 const FILAS: [CampoFicha, string][] = [
   ["brand", "Marca"], ["model", "Modelo"], ["variant", "Versión"], ["year", "Año"], ["mileage", "Kilometraje"], ["price", "Precio"],
-  ["city", "Ciudad"], ["stateRegion", "Estado"], ["transmission", "Transmisión"], ["transmissionSpeeds", "Velocidades"], ["drivetrain", "Tracción"],
+  ["city", "Municipio"], ["transmission", "Transmisión"], ["transmissionSpeeds", "Velocidades"], ["drivetrain", "Tracción"],
   ["bodyStyle", "Carrocería"], ["engine", "Motor"], ["fuelType", "Combustible"], ["exteriorColor", "Color"], ["interiorColor", "Interior"], ["asientos", "Asientos"],
   ["documentType", "Factura"], ["origin", "Origen"], ["plates", "Placas de"], ["taxes", "Tenencias"], ["knownOwners", "Dueños"], ["story", "Historia"],
 ];
@@ -92,7 +93,9 @@ export function TarjetaEntendimos({ ctx }: { ctx: Asistente }) {
           <button key={campo} type="button" onClick={() => ctx.ir(TARJETA_DE_CAMPO[campo] ?? "basico")}
             className={cn("flex min-h-14.5 w-full items-center gap-3 bg-[#171512] px-4 py-3.5 text-left", focusRing, "focus-visible:-outline-offset-2")}>
             <span className="w-[7.4rem] shrink-0 text-sm text-arena">{etiqueta}</span>
-            <span className="min-w-0 flex-1 truncate text-base">{campo === "story" ? "Un borrador con tu texto" : detectados[campo]!.valor}</span>
+            <span className="min-w-0 flex-1 truncate text-base">{campo === "story" ? "Un borrador con tu texto"
+              : campo === "city" ? (draft.municipalityId ? `${draft.city}, ${shortState(draft.stateRegion)}` : `${detectados.city!.valor} · elige de la lista`)
+              : detectados[campo]!.valor}</span>
             <ChevronRight className="size-4 text-tabaco" aria-hidden="true" />
           </button>
         ))}
@@ -157,14 +160,7 @@ export function TarjetaBasico({ ctx }: { ctx: Asistente }) {
         <Campo etiqueta="Precio" obligatorio detectado={Boolean(detectados.price)} htmlFor="b-precio">
           <Numero id="b-precio" valor={draft.priceMxn} onCambio={(priceMxn) => set({ priceMxn })} unidad="MXN" detectado={Boolean(detectados.price)} />
         </Campo>
-        <Par>
-          <Campo etiqueta="Ciudad" obligatorio detectado={Boolean(detectados.city)} htmlFor="b-ciudad">
-            <Texto id="b-ciudad" valor={draft.city} onCambio={(city) => set({ city })} placeholder="Monterrey" detectado={Boolean(detectados.city)} autoComplete="address-level2" />
-          </Campo>
-          <Campo etiqueta="Estado" obligatorio detectado={Boolean(detectados.stateRegion)} htmlFor="b-estado">
-            <Selector id="b-estado" valor={draft.stateRegion} onCambio={(stateRegion) => set({ stateRegion })} opciones={opciones(MEXICAN_STATES)} detectado={Boolean(detectados.stateRegion)} />
-          </Campo>
-        </Par>
+        <CampoMunicipio ctx={ctx} />
         {ctx.serverErrors.brand || ctx.serverErrors.model ? <p role="alert" className="text-nota text-peligro">{ctx.serverErrors.brand ?? ctx.serverErrors.model}</p> : null}
       </div>
     </>
