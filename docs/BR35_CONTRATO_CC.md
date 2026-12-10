@@ -39,3 +39,19 @@ select public.get_marketplace_total('{"q":"1001"}');
 - Ficha pública. get_public_listing(target_listing_id uuid) agrega folio de tipo text nullable al final de la proyección. Conserva la visibilidad de la ficha y el UUID de la URL.
 - Mis anuncios y revisión de staff. Seleccionar folio en public.listings bajo las políticas existentes. La cola de staff admite q=DRVN-1001 o q=1001. get_staff_dashboard() agrega folio en oldestPending y recentStaffActions cuando el evento tiene un anuncio visible.
 - El cliente muestra el folio tal como lo devuelve la base. El borrador que nunca se ha enviado tiene folio nulo.
+
+## Resolución del municipio al guardar
+
+`marketplace_geo.lookup(city text, state text) returns text` es la función interna que usa el trigger cuando se guarda ciudad o estado como texto. Devuelve un ID INEGI de cinco dígitos si hay una única coincidencia dentro del estado indicado. La API y el formato de los filtros se mantienen.
+
+| Ciudad | Estado escrito | ID |
+| --- | --- | --- |
+| MTY | NL, N.L. o Nvo. León | `19039` |
+| GDL | Jal | `14039` |
+| Toluca | EDO DE MEX, Edomex o Edo. Méx. | `15106` |
+| Querétaro | Qro | `22014` |
+| Cuauhtémoc | CDMX o DF | `09015` |
+| Ciudad de México | CDMX | `null`, hace falta la alcaldía |
+| Monterrey | Jalisco | `null` |
+
+Si el vendedor elige un municipio, `setListingMunicipality(listingId, municipalityId)` sigue guardando el ID explícito. Cuando cambia el ID explícito, el trigger escribe el nombre y estado oficiales. Al autoguardar texto, el trigger conserva el texto escrito y calcula el ID. La migración de alias se aplica a futuros cambios de ubicación y deja intactos los datos históricos.
