@@ -19,7 +19,7 @@ import {
 } from "@/lib/staff-listing-views";
 
 type QueueListing = {
-  id: string; title: string; status: ListingStatus; reviewer_id: string | null;
+  id: string; title: string; folio: string | null; status: ListingStatus; reviewer_id: string | null;
   year: number | null; city: string | null; state_region: string | null; price_mxn: number | string | null;
   submitted_at: string | null; updated_at: string; brands: { name: string } | null; models: { name: string } | null;
   reviewer: { username: string | null } | null; listing_media: Array<{ count: number }>;
@@ -55,14 +55,21 @@ export default async function ReviewQueuePage({ searchParams }: { searchParams: 
   const search = normalizeStaffListingSearch(params.q);
   if (search === null) redirect(staffListingViewHref(view));
   const supabase = await createClient();
-  const fields = "id,title,status,reviewer_id,year,city,state_region,price_mxn,submitted_at,updated_at,brands(name),models(name),owner:profiles!listings_owner_id_fkey(username),reviewer:profiles!listings_reviewer_id_fkey(username),listing_media(count)";
+  const fields = "id,title,folio,status,reviewer_id,year,city,state_region,price_mxn,submitted_at,updated_at,brands(name),models(name),owner:profiles!listings_owner_id_fkey(username),reviewer:profiles!listings_reviewer_id_fkey(username),listing_media(count)";
+  const needle = search.toLocaleLowerCase("es-MX");
+  const folio = /^(?:drvn-)?[0-9]+$/.test(needle) ? `DRVN-${needle.replace(/^drvn-/, "")}` : null;
   const baseQuery = supabase.from("listings").select(fields);
   const { data } = await applyViewFilter(baseQuery, view, viewer.id).order("updated_at", { ascending: false });
   const viewItems = (data ?? []) as unknown as QueueListing[];
-  const needle = search.toLocaleLowerCase("es-MX");
-  const items = search ? viewItems.filter((item) => [
+  const items = search ? viewItems.filter((item) => (folio !== null && item.folio === folio) || [
     item.id, item.title, item.owner?.username, item.brands?.name, item.models?.name,
   ].some((value) => value?.toLocaleLowerCase("es-MX").includes(needle))) : viewItems;
+  if (folio && !items.some((item) => item.folio === folio)) {
+    const exactQuery = supabase.from("listings").select(fields).eq("folio", folio);
+    const { data: matches } = await applyViewFilter(exactQuery, view, viewer.id).limit(1);
+    const exactMatches = (matches ?? []) as unknown as QueueListing[];
+    items.unshift(...exactMatches);
+  }
   const copy = STAFF_LISTING_VIEW_COPY[view];
 
   const pill = "min-h-11 rounded-full border px-4 py-2.5 text-nota";
@@ -86,7 +93,7 @@ export default async function ReviewQueuePage({ searchParams }: { searchParams: 
     <form method="get" action="/staff/anuncios" role="search" className="flex flex-col gap-3 sm:flex-row sm:items-end">
       {view !== "all" ? <input type="hidden" name="view" value={view} /> : null}
       <label className="flex-1 text-nota text-arena">Buscar anuncios
-        <input name="q" defaultValue={search} maxLength={100} placeholder="Username, marca, modelo, título o ID"
+        <input name="q" defaultValue={search} maxLength={100} placeholder="Username, marca, modelo, título, folio o ID"
           className="mt-2 min-h-12 w-full rounded-full border border-borde-control bg-campo px-4 text-base text-hueso placeholder:text-arena focus-visible:outline-2 focus-visible:outline-hueso" />
       </label>
       <button className={cn("min-h-12 rounded-full bg-hueso px-6 text-nota font-medium text-noche", focusRing)}>Buscar</button>
@@ -101,6 +108,7 @@ export default async function ReviewQueuePage({ searchParams }: { searchParams: 
               <div className="min-w-0">
                 <StatusLabel status={item.status} label={itemBadge(item, viewer.id)} />
                 <h2 className="mt-2.5 truncate text-guia font-medium">{item.title}</h2>
+                {item.folio ? <p className="text-meta text-arena">{item.folio}</p> : null}
                 <p className="mt-1 text-nota text-arena">{[item.year, item.brands?.name, item.models?.name].filter(Boolean).join(" · ")} · {[item.city, item.state_region].filter(Boolean).join(", ")}</p>
                 <p className="etiqueta mt-2 text-meta text-arena">{formatMxn(item.price_mxn)} · {item.listing_media[0]?.count ?? 0} fotos · {item.submitted_at ? `Enviado ${formatDate(item.submitted_at)}` : `Actualizado ${formatDate(item.updated_at)}`}</p>
               </div>

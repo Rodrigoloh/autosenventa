@@ -13,7 +13,7 @@ import type { TimelineEvent } from "@/lib/timeline";
 
 export type PublicListing = {
   publishedAt: string | null; updatedAt: string | null;
-  id: string; title: string; year: number | null; variant: string | null; price_mxn: number | string | null;
+  id: string; title: string; folio?: string | null; year: number | null; variant: string | null; price_mxn: number | string | null;
   mileage_km: number | null; city: string | null; state_region: string | null; exterior_color: string | null;
   interior_color: string | null; body_style: string | null; transmission: string | null; drivetrain: string | null;
   fuel_type: string | null; engine: string | null; owner_description: string | null; ownership_history: string | null;
@@ -158,6 +158,7 @@ export function buildListingDetail(listing: PublicListing, rich: RichListingData
   const flawCount = rich.flaws.length;
 
   return {
+    folio: listing.folio,
     eyebrow: [listing.city, listing.state_region].map(text).filter(Boolean).join(", ") || undefined,
     brand: text(listing.brand_name) ?? undefined,
     model: text(listing.model_name) ?? listing.title,
