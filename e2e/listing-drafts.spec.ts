@@ -74,7 +74,7 @@ test.describe("Borrador de anuncio del propietario", () => {
     await page.getByLabel("Precio").fill("420000");
     await expect(page.getByLabel("Precio")).toHaveValue("420,000");
     // Ubicación (BR-23): un solo selector; se elige de la lista.
-    await page.getByLabel("Municipio").fill("Guadalajara");
+    await page.getByRole("combobox", { name: /Municipio/ }).fill("Guadalajara");
     await page.getByRole("option", { name: "Guadalajara, Jalisco" }).click();
     await expect(page.locator("[data-municipio='14039']")).toBeVisible();
     await saved(page);
@@ -202,21 +202,29 @@ test.describe("Borrador de anuncio del propietario", () => {
     await expect(page.locator("[data-detectado]").filter({ has: page.locator("[data-municipio]") }).getByText("de tu texto")).toBeVisible();
 
     // Ambiguo: «San Pedro» ofrece varios municipios y no elige ninguno solo.
-    await page.getByRole("button", { name: "Cambiar" }).click();
-    await page.getByLabel("Municipio").fill("San Pedro");
+    await page.locator("[data-municipio]").getByRole("button", { name: "Cambiar" }).click();
+    await page.getByRole("combobox", { name: /Municipio/ }).fill("San Pedro");
     const opciones = page.getByRole("listbox", { name: "Municipios" }).getByRole("option");
     await expect.poll(() => opciones.count(), { timeout: 15_000 }).toBeGreaterThan(1);
-    await expect(page.getByText("Elige tu municipio de la lista.")).toBeVisible();
+    await expect(page.getByText("Elige tu municipio de la lista.").first()).toBeVisible();
     await expect(page.locator("[data-municipio]")).toHaveCount(0);
-    await page.getByLabel("Municipio").fill("Querétaro");
+    await page.getByRole("combobox", { name: /Municipio/ }).fill("Querétaro");
     await page.getByRole("option", { name: "Querétaro, Querétaro" }).click();
     await expect(page.locator("[data-municipio='22014']")).toBeVisible();
     await saved(page);
 
-    // Aprobado (como lo haría staff), aparece al filtrar Querétaro 50 km y no al filtrar Monterrey.
+    // El filtro Ciudad respeta el municipio que guardó el asistente. Cambiar el estado exige las funciones de transición
+    // (y enviar, fotos y mínimos), así que se publica una copia con el mismo municipality_id.
+    const guardado = (await admin.from("listings").select("municipality_id").eq("id", listingId).single()).data!.municipality_id as string;
+    expect(guardado).toBe("22014");
     const model = (await admin.from("models").select("id,brand_id").eq("active", true).limit(1).single()).data!;
-    expect((await admin.from("listings").update({ status: "published", published_at: new Date(Date.now() + 300_000).toISOString(), brand_id: model.brand_id, model_id: model.id, year: 1987, price_mxn: 380000 })
-      .eq("id", listingId)).error).toBeNull();
+    const copy = await admin.from("listings").insert({
+      owner_id: owner.id, status: "published", published_at: new Date(Date.now() + 300_000).toISOString(), municipality_id: guardado,
+      brand_id: model.brand_id, model_id: model.id, year: 1987, price_mxn: 380000, title: "ignorado", variant: "Copia publicada",
+    }).select("id").single();
+    expect(copy.error).toBeNull();
+    listingIds.push(copy.data!.id);
+    const publishedId = copy.data!.id;
     for (const [lugar, opcion, aparece] of [["Querétaro", "Querétaro", true], ["Monterrey", "Monterrey", false]] as const) {
       await page.goto("/");
       const section = page.getByRole("region", { name: "Recién publicados" });
@@ -234,7 +242,7 @@ test.describe("Borrador de anuncio del propietario", () => {
         expect(aparece).toBe(false);
         continue;
       }
-      const fila = page.locator(`[data-recientes] li[data-listing-id='${listingId}']`);
+      const fila = page.locator(`[data-recientes] li[data-listing-id='${publishedId}']`);
       if (aparece) await expect(fila).toBeVisible({ timeout: 15_000 });
       else await expect(fila).toHaveCount(0);
     }
