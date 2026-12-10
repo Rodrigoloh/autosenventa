@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
 /** Fuera del panel de Mi cuenta: el asistente ocupa toda la pantalla en el celular. */
 export const metadata: Metadata = { title: "Publicar mi auto", robots: { index: false, follow: false } };
 
-const listingFields = "id,seat_material,insurance_coverage,brand_text,model_text,has_known_issues,has_modifications,last_step,category_id,brand_id,model_id,variant,year,city,state_region,price_mxn,mileage_km,exterior_color,interior_color,body_style,transmission,transmission_speeds,drivetrain,fuel_type,engine,owner_description,ownership_history,maintenance_history,modifications,known_issues,sale_reason,status";
+const listingFields = "id,seat_material,insurance_coverage,brand_text,model_text,has_known_issues,has_modifications,last_step,category_id,brand_id,model_id,variant,year,municipality_id,city,state_region,price_mxn,mileage_km,exterior_color,interior_color,body_style,transmission,transmission_speeds,drivetrain,fuel_type,engine,owner_description,ownership_history,maintenance_history,modifications,known_issues,sale_reason,status";
 
 export default async function EditListingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ paso?: string; tarjeta?: string }> }) {
   const viewer = await requireUser();

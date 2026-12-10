@@ -73,8 +73,10 @@ test.describe("Borrador de anuncio del propietario", () => {
     await expect(page.getByLabel("Kilometraje")).toHaveValue("55,000");
     await page.getByLabel("Precio").fill("420000");
     await expect(page.getByLabel("Precio")).toHaveValue("420,000");
-    await page.getByLabel("Ciudad").fill("Guadalajara");
-    await page.getByLabel("Estado").selectOption("Jalisco");
+    // Ubicación (BR-23): un solo selector; se elige de la lista.
+    await page.getByLabel("Municipio").fill("Guadalajara");
+    await page.getByRole("option", { name: "Guadalajara, Jalisco" }).click();
+    await expect(page.locator("[data-municipio='14039']")).toBeVisible();
     await saved(page);
     await expect(page.getByRole("button", { name: /^Ver ficha: 2016 Mazda MX-5/ })).toBeVisible();
 
@@ -86,8 +88,8 @@ test.describe("Borrador de anuncio del propietario", () => {
     await page.getByLabel("Categoría").selectOption({ label: "Clásicos" });
     await page.getByLabel("Color exterior").fill("Rojo");
     await saved(page);
-    await expect.poll(async () => (await admin.from("listings").select("title,status,price_mxn,mileage_km,city,state_region,transmission").eq("id", listingId).single()).data, { timeout: 30_000 })
-      .toMatchObject({ title: "2016 Mazda MX-5 Grand Touring", status: "draft", price_mxn: 420000, mileage_km: 55000, city: "Guadalajara", state_region: "Jalisco", transmission: "Manual" });
+    await expect.poll(async () => (await admin.from("listings").select("title,status,price_mxn,mileage_km,municipality_id,city,state_region,transmission").eq("id", listingId).single()).data, { timeout: 30_000 })
+      .toMatchObject({ title: "2016 Mazda MX-5 Grand Touring", status: "draft", price_mxn: 420000, mileage_km: 55000, municipality_id: "14039", city: "Guadalajara", state_region: "Jalisco", transmission: "Manual" });
 
     // Historia: la corta muestra cuánto falta; la tarjeta no bloquea.
     await seguir(page);
@@ -165,5 +167,76 @@ test.describe("Borrador de anuncio del propietario", () => {
     await expect(page.getByRole("button", { name: /^Ver ficha: 2016 Mazda MX-5/ })).toBeVisible();
     await page.getByRole("button", { name: "Todo bien" }).click();
     await titulo(page, "Ahora, las fotos");
+  });
+
+  // BR-23: el lector resuelve «queretaro queretaro» al municipio oficial; «San Pedro» escrito a mano pide elegir;
+  // el anuncio aparece al filtrar Querétaro y no al filtrar Monterrey.
+  test("ubicación: el lector elige Querétaro, Querétaro con su municipio; «San Pedro» pide elegir; el filtro Ciudad lo respeta", async ({ page }) => {
+    test.setTimeout(300_000);
+    const owner = await createConfirmedUser(admin, "draft-municipio");
+    userIds.push(owner.id);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/login");
+    await page.getByLabel("Correo").fill(owner.email);
+    await page.getByLabel("Contraseña").fill(owner.password);
+    await page.getByRole("button", { name: "Ingresar" }).click();
+    await expect(page).toHaveURL(/\/cuenta$/);
+    await page.goto("/cuenta/anuncios/nuevo");
+    await page.getByRole("button", { name: "Crear anuncio" }).click();
+    await expect(page).toHaveURL(/\/editar/, { timeout: 60_000 });
+    const listingId = page.url().match(/anuncios\/([0-9a-f-]{36})\/editar/)![1];
+    listingIds.push(listingId);
+
+    await page.getByRole("button", { name: "Empezar" }).click();
+    await page.locator("#cuenta-texto").fill("Porsche 944 1987, 90,000 km, manual, coupé. Precio 380 mil. Ahora lo tengo en queretaro queretaro.");
+    await page.getByRole("button", { name: "Leer y seguir" }).click();
+    await titulo(page, "Esto entendimos");
+    // Nombre oficial, no el texto escrito.
+    await expect(page.getByRole("button", { name: /Municipio\s*Querétaro, Querétaro/ })).toBeVisible({ timeout: 15_000 });
+    await expect.poll(async () => (await admin.from("listings").select("municipality_id,city,state_region").eq("id", listingId).single()).data, { timeout: 30_000 })
+      .toEqual({ municipality_id: "22014", city: "Querétaro", state_region: "Querétaro" });
+
+    // En Lo básico: seleccionado, con «de tu texto».
+    await page.getByRole("button", { name: /Municipio\s*Querétaro, Querétaro/ }).click();
+    await expect(page.locator("[data-municipio='22014']")).toContainText("Querétaro, Querétaro");
+    await expect(page.locator("[data-detectado]").filter({ has: page.locator("[data-municipio]") }).getByText("de tu texto")).toBeVisible();
+
+    // Ambiguo: «San Pedro» ofrece varios municipios y no elige ninguno solo.
+    await page.getByRole("button", { name: "Cambiar" }).click();
+    await page.getByLabel("Municipio").fill("San Pedro");
+    const opciones = page.getByRole("listbox", { name: "Municipios" }).getByRole("option");
+    await expect.poll(() => opciones.count(), { timeout: 15_000 }).toBeGreaterThan(1);
+    await expect(page.getByText("Elige tu municipio de la lista.")).toBeVisible();
+    await expect(page.locator("[data-municipio]")).toHaveCount(0);
+    await page.getByLabel("Municipio").fill("Querétaro");
+    await page.getByRole("option", { name: "Querétaro, Querétaro" }).click();
+    await expect(page.locator("[data-municipio='22014']")).toBeVisible();
+    await saved(page);
+
+    // Aprobado (como lo haría staff), aparece al filtrar Querétaro 50 km y no al filtrar Monterrey.
+    const model = (await admin.from("models").select("id,brand_id").eq("active", true).limit(1).single()).data!;
+    expect((await admin.from("listings").update({ status: "published", published_at: new Date(Date.now() + 300_000).toISOString(), brand_id: model.brand_id, model_id: model.id, year: 1987, price_mxn: 380000 })
+      .eq("id", listingId)).error).toBeNull();
+    for (const [lugar, opcion, aparece] of [["Querétaro", "Querétaro", true], ["Monterrey", "Monterrey", false]] as const) {
+      await page.goto("/");
+      const section = page.getByRole("region", { name: "Recién publicados" });
+      await section.scrollIntoViewIfNeeded();
+      await section.getByRole("button", { name: /^Filtros/ }).click();
+      const sheet = page.getByRole("dialog", { name: "Filtros" });
+      await sheet.getByRole("combobox", { name: "Municipio" }).fill(lugar);
+      await sheet.getByRole("option", { name: new RegExp(`^${opcion}`) }).first().click();
+      const ver = sheet.getByRole("button", { name: /^(Ver \d+ autos?|Sin autos con estos filtros)$/ });
+      await expect(ver).toHaveText(/^(Ver \d+ autos?|Sin autos con estos filtros)$/, { timeout: 15_000 });
+      if (await ver.isEnabled()) {
+        await ver.click();
+        await expect(section.getByRole("status")).not.toHaveText("Cargando autos…", { timeout: 15_000 });
+      } else {
+        expect(aparece).toBe(false);
+        continue;
+      }
+      const fila = page.locator(`[data-recientes] li[data-listing-id='${listingId}']`);
+      if (aparece) await expect(fila).toBeVisible({ timeout: 15_000 });
+      else await expect(fila).toHaveCount(0);
+    }
   });
 });

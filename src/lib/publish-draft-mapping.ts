@@ -84,6 +84,7 @@ export function draftFromRows(listing: ListingRow, rich: RichRows): PublishDraft
     year: num(listing.year),
     mileage: num(listing.mileage_km),
     priceMxn: num(listing.price_mxn),
+    municipalityId: text(listing.municipality_id),
     city: text(listing.city),
     stateRegion: text(listing.state_region),
     transmission: text(listing.transmission),

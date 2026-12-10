@@ -182,7 +182,7 @@ export function lecturaABorrador(lectura: LecturaAnuncio, draft: PublishDraft, t
 /** Qué campo del asistente corresponde a cada `field` de los componentes, para quitar DETECTADO al editar. */
 export const CAMPO_DE_PATCH: Partial<Record<keyof PublishDraft, CampoFicha>> = {
   brandId: "brand", customBrand: "brand", modelId: "model", customModel: "model", variant: "variant", year: "year", mileage: "mileage",
-  priceMxn: "price", city: "city", stateRegion: "stateRegion", transmission: "transmission", transmissionSpeeds: "transmissionSpeeds", drivetrain: "drivetrain", bodyStyle: "bodyStyle",
+  priceMxn: "price", municipalityId: "city", city: "city", stateRegion: "stateRegion", transmission: "transmission", transmissionSpeeds: "transmissionSpeeds", drivetrain: "drivetrain", bodyStyle: "bodyStyle",
   engine: "engine", exteriorColor: "exteriorColor", interiorColor: "interiorColor", documentType: "documentType", origin: "origin",
   plates: "plates", taxes: "taxes", services: "services", knownOwners: "knownOwners", originality: "originality", equipment: "equipment", fuelType: "fuelType", hasIssues: "hasIssues", flaws: "hasIssues", hasMods: "hasMods", mods: "hasMods", story: "story",
 };

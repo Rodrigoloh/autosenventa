@@ -69,6 +69,8 @@ export type PublishDraft = {
   mileage: number | null;
   mileageUnit: MileageUnit;
   priceMxn: number | null;
+  /** Municipio INEGI elegido de la lista (BR-23). `city`/`stateRegion` llevan sus nombres oficiales para mostrar. */
+  municipalityId: string;
   city: string;
   stateRegion: string;
   transmission: string;
@@ -222,7 +224,7 @@ export function draftReadiness(draft: PublishDraft, context: EvaluationContext):
   required("year", "Año", draft.year !== null, "Escribe el año.");
   required("mileage", "Kilometraje", draft.mileage !== null, "Escribe el kilometraje.");
   required("price", "Precio", draft.priceMxn !== null && draft.priceMxn > 0, "Escribe el precio.");
-  required("location", "Ubicación", filled(draft.city) && filled(draft.stateRegion), "Escribe la ciudad y el estado.");
+  required("location", "Ubicación", /^\d{5}$/.test(draft.municipalityId), "Elige tu municipio de la lista.");
   required("transmission", "Transmisión", filled(draft.transmission), "Elige la transmisión.");
   required("photos", "Seis fotos", photosLeft <= 0,
     context.photoCount ? `Agrega ${photosLeft} ${photosLeft === 1 ? "foto más" : "fotos más"}; el mínimo es ${MIN_PHOTOS}.` : `Agrega al menos ${MIN_PHOTOS} fotos.`);
@@ -327,7 +329,7 @@ export function toKm(value: number | null, unit: MileageUnit) {
 export function emptyPublishDraft(): PublishDraft {
   return {
     brandId: null, modelId: null, customBrand: "", customModel: "", categoryId: null, variant: "",
-    year: null, mileage: null, mileageUnit: "km", priceMxn: null, city: "", stateRegion: "",
+    year: null, mileage: null, mileageUnit: "km", priceMxn: null, municipalityId: "", city: "", stateRegion: "",
     transmission: "", transmissionSpeeds: null, bodyStyle: "", drivetrain: "", fuelType: "", engine: "", exteriorColor: "", interiorColor: "",
     seatMaterial: "", insuranceCoverage: "",
     story: "", ownedSince: "", knownOwners: "unknown", ownershipHistory: "", saleReason: "", usage: "",

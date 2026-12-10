@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 import { botonPrimario, botonTexto } from "./piezas";
 import { TarjetaBasico, TarjetaCuenta, TarjetaEntendimos, TarjetaHola, TarjetaTecnica } from "./tarjetas-auto";
 import { FichaLateral } from "./ficha-lateral";
+import { useResolverMunicipio } from "./use-resolver-municipio";
 import { TarjetaEtiquetar, TarjetaFotos } from "./tarjetas-fotos";
 import { TarjetaEquipo, TarjetaEstado, TarjetaHistoria, TarjetaPapeles, TarjetaRevisar, TarjetaServicios } from "./tarjetas-ficha";
 import type { Asistente, Guardado } from "./tipos";
@@ -142,7 +143,8 @@ export function AsistentePublicar({ data, tarjetaInicial }: { data: WizardData; 
   }, [listingId, runSave]);
 
   /** Cambio del vendedor: un campo leído del texto que se edita deja de estar marcado y cuenta como corregido. */
-  const set = useCallback((patch: Partial<PublishDraft>) => {
+  const set = useCallback((patch: Partial<PublishDraft>, opciones?: { conservarDetectados?: boolean }) => {
+    if (opciones?.conservarDetectados) { apply(patch); return; }
     const editados = (Object.keys(patch) as (keyof PublishDraft)[]).map((key) => CAMPO_DE_PATCH[key]).filter((campo): campo is CampoFicha => Boolean(campo));
     setDetectados((current) => {
       const quitar = editados.filter((campo) => current[campo]);
@@ -285,9 +287,10 @@ export function AsistentePublicar({ data, tarjetaInicial }: { data: WizardData; 
     return () => window.removeEventListener("beforeunload", beforeUnload);
   }, []);
 
+  const candidatosMunicipio = useResolverMunicipio(draft, set);
   const ctx: Asistente = {
     data, draft, set, detectados, texto, setTexto, notas, leido,
-    photos, visibles, setPhotos, uploads, runSave, evaluation, serverErrors,
+    photos, visibles, setPhotos, uploads, runSave, evaluation, serverErrors, candidatosMunicipio,
     ir, abrirEtiquetador, etiquetando, setEtiquetando, avanzarEtiquetador, actual, hydrated,
     enviando, errorEnvio, setToast,
   };

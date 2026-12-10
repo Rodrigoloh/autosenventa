@@ -1,3 +1,4 @@
+import type { MunicipalitySuggestion } from "@/lib/marketplace-location";
 import type { Dispatch, SetStateAction } from "react";
 import type { Detectados } from "@/components/publish/detectado";
 import type { usePhotoUploads } from "@/components/publish/use-photo-uploads";
@@ -11,7 +12,8 @@ export type Guardado = { estado: "idle" | "guardando" | "guardado" | "error"; at
 export type Asistente = {
   data: WizardData;
   draft: PublishDraft;
-  set: (patch: Partial<PublishDraft>) => void;
+  /** `conservarDetectados`: el cambio viene de la lectura (p. ej. el municipio resuelto) y conserva «de tu texto». */
+  set: (patch: Partial<PublishDraft>, opciones?: { conservarDetectados?: boolean }) => void;
   detectados: Detectados;
   texto: string;
   setTexto: (texto: string) => void;
@@ -24,6 +26,8 @@ export type Asistente = {
   runSave: () => Promise<boolean>;
   evaluation: ReturnType<typeof evaluatePublishDraft>;
   serverErrors: Record<string, string>;
+  /** Varios municipios coinciden con la ciudad leída: el vendedor elige uno. */
+  candidatosMunicipio: MunicipalitySuggestion[];
   ir: (tarjeta: TarjetaId) => void;
   abrirEtiquetador: (id?: string) => void;
   etiquetando: string | null;
