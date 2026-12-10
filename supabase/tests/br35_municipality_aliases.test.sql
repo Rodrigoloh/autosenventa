@@ -19,7 +19,7 @@ select is(marketplace_geo.lookup('Toluca','Edomex'), '15106', 'Edomex state abbr
 select is(marketplace_geo.lookup('Toluca','Edo. Méx.'), '15106', 'punctuated Estado de México abbreviation resolves');
 
 insert into marketplace_geo.municipalities(id,name,state,center)
-select id,'Ambiguous BR35','Jalisco',m.center
+select ids.id,'Ambiguous BR35','Jalisco',m.center
 from (values ('99998'),('99999')) ids(id) cross join marketplace_geo.municipalities m
 where m.id='14039';
 select is(marketplace_geo.lookup('Ambiguous BR35','Jal'), null::text, 'ambiguity within the selected state stays unresolved');
