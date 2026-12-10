@@ -22,7 +22,7 @@ import { normalizeStaffListingSearch, parseStaffListingView, STAFF_LISTING_VIEW_
 const visibleStatuses = ["submitted", "in_review", "changes_requested", "approved", "rejected", "published", "paused", "archived"];
 
 type ReviewListing = {
-  id: string; title: string; status: ListingStatus; submitted_at: string | null; reviewer_id: string | null; review_started_at: string | null;
+  id: string; title: string; folio: string | null; status: ListingStatus; submitted_at: string | null; reviewer_id: string | null; review_started_at: string | null;
   variant: string | null; year: number | null; price_mxn: number | string | null; mileage_km: number | null;
   city: string | null; state_region: string | null; exterior_color: string | null; interior_color: string | null;
   body_style: string | null; transmission: string | null; drivetrain: string | null; fuel_type: string | null; engine: string | null;
@@ -52,7 +52,7 @@ export default async function ReviewListingPage({ params, searchParams }: { para
   if (!z.uuid().safeParse(id).success) notFound();
   const supabase = await createClient();
   const { data } = await supabase.from("listings").select(
-    "id,owner_id,title,status,submitted_at,reviewer_id,review_started_at,variant,year,price_mxn,mileage_km,city,state_region,exterior_color,interior_color,body_style,transmission,drivetrain,fuel_type,engine,owner_description,ownership_history,maintenance_history,modifications,known_issues,sale_reason,usage_history,brands(name),models(name),owner:profiles!listings_owner_id_fkey(display_name,username),reviewer:profiles!listings_reviewer_id_fkey(display_name,username)",
+    "id,owner_id,title,folio,status,submitted_at,reviewer_id,review_started_at,variant,year,price_mxn,mileage_km,city,state_region,exterior_color,interior_color,body_style,transmission,drivetrain,fuel_type,engine,owner_description,ownership_history,maintenance_history,modifications,known_issues,sale_reason,usage_history,brands(name),models(name),owner:profiles!listings_owner_id_fkey(display_name,username),reviewer:profiles!listings_reviewer_id_fkey(display_name,username)",
   ).eq("id", id).maybeSingle();
   if (!data || !visibleStatuses.includes(data.status)) notFound();
   const listing = data as unknown as ReviewListing;
@@ -106,6 +106,7 @@ export default async function ReviewListingPage({ params, searchParams }: { para
       <header className="border-b border-linea pb-7">
         <StatusLabel status={listing.status} />
         <h1 className="mt-3 titulo text-titulo-s md:text-titulo-m">{listing.title}</h1>
+        {listing.folio ? <p className="text-meta text-arena">{listing.folio}</p> : null}
         <div className="mt-4 rounded-[0.75rem] bg-tarjeta p-4"><p className="etiqueta text-meta text-arena">Propietario</p><p className="mt-1 font-medium">{listing.owner?.username ? `@${listing.owner.username}` : "Usuario sin username"}</p>{listing.owner?.display_name ? <p>{listing.owner.display_name}</p> : null}<div className="mt-2 flex flex-wrap gap-3 text-nota"><Link href={`/staff/usuarios/${listing.owner_id}`} className="underline underline-offset-4">Ver usuario en staff</Link>{listing.owner?.username ? <Link href={`/u/${listing.owner.username}`} className="underline underline-offset-4">Ver perfil público</Link> : null}</div></div>
         <div className="mt-6 flex flex-wrap items-center gap-3">{reviewControl}{autoaprobar ? <Autoaprobacion listingId={id} /> : null}</div>
       </header>
