@@ -252,7 +252,7 @@ test.describe("inicio: Recién publicados", () => {
 
   // Bug de Rodrigo (1440): «Monterrey» escrito sin elegir la sugerencia no es filtro. Antes la lista tapaba «Aplicar»,
   // el panel se cerraba sin aplicar y seguían saliendo Guadalajara, Puebla y Querétaro con la píldora en «Ciudad».
-  test("escritorio 1440: Ciudad sin elegir de la lista pide elegir; elegida, filtra con 50 km; CDMX ofrece 16 alcaldías", async ({ page }) => {
+  test("escritorio 1440: Ciudad sin elegir de la lista pide elegir; elegida, filtra con 50 km; Toda la CDMX y Todo Nuevo León", async ({ page }) => {
     test.setTimeout(240_000);
     const admin = adminClient();
     const owner = await createConfirmedUser(admin, "home-recientes-ciudad-1440");
@@ -311,15 +311,31 @@ test.describe("inicio: Recién publicados", () => {
       expect(monterrey.every((id) => shown.includes(id))).toBe(true);
       expect(lejos.some((id) => shown.includes(id))).toBe(false);
 
-      // CDMX: «Ciudad de México» y «CDMX» ofrecen sus 16 alcaldías.
+      // CDMX (BR-35): «Toda la CDMX» primero y luego sus 16 alcaldías.
       panel = await open("Ciudad");
       await panel.getByRole("button", { name: "Quitar ubicación" }).click();
       for (const query of ["CDMX", "Ciudad de México"]) {
         await panel.getByRole("combobox", { name: "Municipio" }).fill(query);
-        await expect(panel.getByRole("option")).toHaveCount(16);
+        await expect(panel.getByRole("option")).toHaveCount(17);
+        await expect(panel.getByRole("option").first()).toHaveText("Toda la CDMX");
         await expect(panel.getByRole("option", { name: /^Cuauhtémoc\s*CDMX$/ })).toBeVisible();
       }
-      await page.keyboard.press("Escape");
+
+      // Estado completo: «Todo Nuevo León» primero; aplicado, sin radio, solo autos de Nuevo León.
+      await panel.getByRole("combobox", { name: "Municipio" }).fill("Nuevo León");
+      await expect(panel.getByRole("option").first()).toHaveText("Todo Nuevo León");
+      await panel.getByRole("option", { name: "Todo Nuevo León" }).click();
+      await expect(panel.getByRole("radiogroup", { name: "Radio de búsqueda" })).toHaveCount(0);
+      await panel.getByRole("button", { name: "Aplicar" }).click();
+      await expect(section.getByRole("button", { name: "Ciudad: Todo Nuevo León" })).toBeVisible();
+      await expect(section.getByRole("status")).toHaveText("No hay más autos", { timeout: 15_000 });
+      const estado = await admin.rpc("get_marketplace_total", { filters: { style: "coupé", price_min: 400_000, price_max: 1_500_000, location: { stateId: "19" } } });
+      expect(estado.error).toBeNull();
+      const enEstado = await cards(page).evaluateAll((items) => items.map((item) => item.getAttribute("data-listing-id")));
+      expect(enEstado).toHaveLength(estado.data as number);
+      expect(monterrey.every((id) => enEstado.includes(id))).toBe(true);
+      expect(lejos.some((id) => enEstado.includes(id))).toBe(false);
+      await expect(section.getByRole("link", { name: "Ver todo en Explorar" })).toHaveAttribute("href", /estado=19/);
     } finally {
       await admin.from("listings").delete().in("id", inserted.data!.map((row) => row.id));
       await deleteUsers(admin, [owner.id]);

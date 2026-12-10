@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronDown, X } from "lucide-react";
 import { focusRing } from "@/components/ui/styles";
+import { wholeStateLabel } from "@/lib/marketplace-location";
 import { boundLabel, BUDGET_RANGES, ERA_RANGES, joinStyles, marketplaceHref, styleList, rangeLabel, TRANSMISSION_FACETS, type MarketplaceFilters, type MarketplaceOrder } from "@/lib/marketplace-filters";
 import { FilterColumn, FilterSheet } from "./filter-sheet";
 import { MunicipalityName } from "./municipality-name";
@@ -40,6 +41,7 @@ export function ResultsBar({ filters, total }: { filters: MarketplaceFilters; to
     (filters.yearMin !== null || filters.yearMax !== null) && { label: boundLabel(filters.yearMin, filters.yearMax, String), href: without({ yearMin: null, yearMax: null }) },
     filters.transmission && { label: TRANSMISSION_FACETS.find((option) => option.key === filters.transmission)?.label ?? "", href: without({ transmission: "" }) },
     location && { label: <>A {location.radiusKm} km de <MunicipalityName id={location.municipalityId} /></>, text: `ubicación a ${location.radiusKm} km`, href: without({ location: undefined }) },
+    filters.location && "stateId" in filters.location && { label: wholeStateLabel(filters.location.stateId), href: without({ location: undefined }) },
     ...styleList(filters.style).map((style, _, all) => ({ label: style, href: without({ style: joinStyles(all.filter((other) => other !== style)) }) })),
   ] as Array<Chip | false | "" | null | undefined>).filter((chip): chip is Chip => Boolean(chip));
   const current = ORDERS.find((order) => order.key === filters.order) ?? ORDERS[0];

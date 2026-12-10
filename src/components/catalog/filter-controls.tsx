@@ -4,14 +4,14 @@ import { Slider } from "@base-ui/react/slider";
 import { useEffect, useId, useRef, useState } from "react";
 import { MapPin, X } from "lucide-react";
 import { getMarketplaceTotal } from "@/app/autos/filter-actions";
-import { searchMunicipalities } from "@/app/autos/location-actions";
 import { focusRing } from "@/components/ui/styles";
 import { BODY_STYLES } from "@/lib/listing-validation";
 import {
   BUDGET_RANGES, ERA_RANGES, joinStyles, marketplaceHref, rangeLabel, rangeSpan, rangeValue, styleList,
   type MarketplaceFilters, type TransmissionKey,
 } from "@/lib/marketplace-filters";
-import { CDMX_ALCALDIAS, isCdmxQuery, MARKETPLACE_RADII, shortState, type MunicipalitySuggestion, type RadiusKm } from "@/lib/marketplace-location";
+import { MARKETPLACE_RADII, matchStates, shortState, wholeStateLabel, type MunicipalitySuggestion, type PlaceChoice } from "@/lib/marketplace-location";
+import { normalizedPlace, useMunicipalitySearch } from "./use-municipalities";
 import { cn } from "@/lib/utils";
 import { MunicipalityName } from "./municipality-name";
 
@@ -21,20 +21,20 @@ export type FilterDraft = {
   era: string;
   transmission: TransmissionKey | "";
   style: string;
-  location: { municipalityId: string; radiusKm: RadiusKm; name: string | null } | null;
+  location: PlaceChoice | null;
 };
 
-const normalized = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLowerCase().trim();
 const NAME_KEY = (id: string) => `drvn:municipio:${id}`;
 function rememberName(place: MunicipalitySuggestion) {
   try { sessionStorage.setItem(NAME_KEY(place.id), `${place.name}, ${place.state}`); } catch { /* sin almacenamiento: solo se pierde el nombre */ }
 }
 
 export function draftFromFilters(filters: MarketplaceFilters): FilterDraft {
-  const location = filters.location && "municipalityId" in filters.location ? filters.location : null;
+  const location = filters.location;
   return {
     budget: filters.budget, era: filters.era, transmission: filters.transmission ?? "", style: filters.style,
-    location: location ? { municipalityId: location.municipalityId, radiusKm: location.radiusKm, name: null } : null,
+    location: location && "municipalityId" in location ? { municipalityId: location.municipalityId, radiusKm: location.radiusKm, name: null }
+      : location && "stateId" in location ? { stateId: location.stateId, name: null } : null,
   };
 }
 
@@ -43,7 +43,8 @@ export const EMPTY_DRAFT: FilterDraft = { budget: "", era: "", transmission: "",
 export function applyDraft(filters: MarketplaceFilters, draft: FilterDraft): MarketplaceFilters {
   return {
     ...filters, budget: draft.budget, era: draft.era, transmission: draft.transmission, style: draft.style, page: 1,
-    location: draft.location ? { municipalityId: draft.location.municipalityId, radiusKm: draft.location.radiusKm } : undefined,
+    location: !draft.location ? undefined : "stateId" in draft.location ? { stateId: draft.location.stateId }
+      : { municipalityId: draft.location.municipalityId, radiusKm: draft.location.radiusKm },
   };
 }
 
@@ -192,9 +193,14 @@ export function StyleChips({ value, onChange, legend = "Estilo" }: { value: stri
 }
 
 /** Ubicación: municipio (combobox, desde 2 letras) y radio. Sin municipio no hay radio. */
+type PlaceOption =
+  | { kind: "state"; key: string; stateId: string; label: string }
+  | { kind: "place"; key: string; place: MunicipalitySuggestion };
+
 /**
- * `onPending`: texto escrito sin elegir municipio (o "" ). Sin elegir de la lista no hay filtro: quien aplica debe
- * pedir que se elija. `inline`: la lista ocupa su lugar en el flujo (paneles chicos) y no tapa los botones.
+ * Ubicación: municipio (con radio, BR-23) o estado completo (BR-35). Al buscar un estado o «CDMX», la primera opción es
+ * «Todo <estado>» / «Toda la CDMX» y después sus municipios. Sin elegir de la lista no hay filtro.
+ * `onPending`: texto escrito sin elegir (o ""). `inline`: la lista ocupa su lugar en el flujo y no tapa los botones.
  */
 export function LocationPicker({ value, onChange, onPending, inline = false, invalid = false }: {
   value: FilterDraft["location"]; onChange: (value: FilterDraft["location"]) => void;
@@ -203,36 +209,25 @@ export function LocationPicker({ value, onChange, onPending, inline = false, inv
   const id = useId();
   const listId = `${id}-municipios`;
   const [query, setQuery] = useState("");
-  const [items, setItems] = useState<MunicipalitySuggestion[]>([]);
   const [active, setActive] = useState(-1);
-  const [error, setError] = useState(false);
+  const search = useMunicipalitySearch(query);
+  const options: PlaceOption[] = query.trim().length >= 2 ? [
+    ...matchStates(query).map((state) => ({ kind: "state" as const, key: `estado-${state.id}`, stateId: state.id, label: wholeStateLabel(state.id) })),
+    ...search.items.map((place) => ({ kind: "place" as const, key: place.id, place })),
+  ] : [];
 
-  useEffect(() => {
-    const q = query.trim();
-    if (q.length < 2) return;
-    let cancelled = false;
-    // CDMX: sus 16 alcaldías, sin depender del tope de la búsqueda.
-    if (isCdmxQuery(q)) {
-      const timer = setTimeout(() => { if (!cancelled) { setItems(CDMX_ALCALDIAS); setActive(-1); setError(false); } }, 0);
-      return () => { cancelled = true; clearTimeout(timer); };
-    }
-    const timer = setTimeout(async () => {
-      try { const result = await searchMunicipalities(q); if (!cancelled) { setItems(result); setActive(-1); setError(false); } }
-      catch { if (!cancelled) { setItems([]); setError(true); } }
-    }, 220);
-    return () => { cancelled = true; clearTimeout(timer); };
-  }, [query]);
-
-  const visible = query.trim().length >= 2 ? items : [];
   useEffect(() => { onPending?.(value ? "" : query.trim()); }, [query, value, onPending]);
-  const pick = (place: MunicipalitySuggestion) => {
-    rememberName(place);
-    // Radio por defecto: 50 km.
-    onChange({ municipalityId: place.id, radiusKm: value?.radiusKm ?? 50, name: `${place.name}, ${shortState(place.state)}` });
-    setQuery(""); setItems([]);
+  const pick = (option: PlaceOption) => {
+    if (option.kind === "state") onChange({ stateId: option.stateId, name: option.label });
+    else {
+      rememberName(option.place);
+      // Radio por defecto: 50 km (también al pasar de un estado a un municipio).
+      onChange({ municipalityId: option.place.id, radiusKm: value && "radiusKm" in value ? value.radiusKm : 50, name: `${option.place.name}, ${shortState(option.place.state)}` });
+    }
+    setQuery(""); setActive(-1);
   };
   // Texto que coincide exactamente con un solo municipio: se elige solo al pulsar Enter.
-  const exact = visible.filter((place) => normalized(place.name) === normalized(query));
+  const exact = options.filter((option) => option.kind === "place" && normalizedPlace(option.place.name) === normalizedPlace(query));
 
   return (
     <fieldset>
@@ -240,7 +235,9 @@ export function LocationPicker({ value, onChange, onPending, inline = false, inv
       {value ? (
         <div className="flex min-h-11.5 items-center gap-2.5 rounded-[0.75rem] border border-hueso/16 pr-1.5 pl-3.5">
           <MapPin className="size-4 shrink-0 text-arena" aria-hidden="true" />
-          <span className="min-w-0 flex-1 truncate text-nota text-hueso">Cerca de {value.name ?? <MunicipalityName id={value.municipalityId} />}</span>
+          <span className="min-w-0 flex-1 truncate text-nota text-hueso">
+            {"stateId" in value ? wholeStateLabel(value.stateId) : <>Cerca de {value.name ?? <MunicipalityName id={value.municipalityId} />}</>}
+          </span>
           <button type="button" aria-label="Quitar ubicación" onClick={() => onChange(null)} className={cn("grid size-8 shrink-0 place-items-center rounded-full text-arena hover:text-hueso", focusRing)}>
             <X className="size-4" aria-hidden="true" />
           </button>
@@ -248,34 +245,37 @@ export function LocationPicker({ value, onChange, onPending, inline = false, inv
       ) : (
         <div className="relative">
           <label htmlFor={`${id}-campo`} className="sr-only">Municipio</label>
-          <input id={`${id}-campo`} type="text" autoComplete="off" value={query} placeholder="Escribe un municipio"
-            role="combobox" aria-expanded={visible.length > 0} aria-controls={listId} aria-autocomplete="list"
-            aria-activedescendant={active >= 0 && visible[active] ? `${listId}-${active}` : undefined}
-            onChange={(event) => setQuery(event.target.value)}
+          <input id={`${id}-campo`} type="text" autoComplete="off" value={query} placeholder="Escribe un municipio o un estado"
+            role="combobox" aria-expanded={options.length > 0} aria-controls={listId} aria-autocomplete="list"
+            aria-activedescendant={active >= 0 && options[active] ? `${listId}-${active}` : undefined}
+            onChange={(event) => { setActive(-1); setQuery(event.target.value); }}
             onKeyDown={(event) => {
-              if (event.key === "ArrowDown" && visible.length) { event.preventDefault(); setActive((i) => (i + 1) % visible.length); }
-              if (event.key === "ArrowUp" && visible.length) { event.preventDefault(); setActive((i) => (i <= 0 ? visible.length - 1 : i - 1)); }
-              if (event.key === "Enter" && active >= 0 && visible[active]) { event.preventDefault(); pick(visible[active]); }
+              if (event.key === "ArrowDown" && options.length) { event.preventDefault(); setActive((i) => (i + 1) % options.length); }
+              if (event.key === "ArrowUp" && options.length) { event.preventDefault(); setActive((i) => (i <= 0 ? options.length - 1 : i - 1)); }
+              if (event.key === "Enter" && active >= 0 && options[active]) { event.preventDefault(); pick(options[active]); }
               else if (event.key === "Enter" && exact.length === 1) { event.preventDefault(); pick(exact[0]); }
-              if (event.key === "Escape") { setItems([]); setActive(-1); }
+              if (event.key === "Escape") { setQuery(""); setActive(-1); }
             }}
             aria-invalid={invalid || undefined} aria-describedby={invalid ? `${id}-elige` : undefined}
             className={cn("h-11.5 w-full rounded-[0.75rem] border border-hueso/16 bg-campo px-3.5 text-nota text-hueso placeholder:text-tabaco focus:border-hueso/40", invalid && "border-peligro", focusRing)} />
-          <ul id={listId} role="listbox" aria-label="Municipios" hidden={!visible.length}
+          <ul id={listId} role="listbox" aria-label="Municipios" hidden={!options.length}
             className={cn(inline ? "relative" : "absolute inset-x-0 top-full z-50", "mt-1.5 max-h-64 overflow-y-auto rounded-[0.875rem] border border-hueso/10 bg-tarjeta py-1.5 shadow-[0_18px_40px_rgb(0_0_0/0.5)]")}>
-            {visible.map((place, index) => (
-              <li key={place.id} id={`${listId}-${index}`} role="option" aria-selected={index === active}
-                onPointerDown={(event) => { event.preventDefault(); pick(place); }} onPointerEnter={() => setActive(index)}
-                className={cn("flex cursor-pointer items-baseline justify-between gap-3 px-4 py-2.5 text-nota", index === active ? "bg-hueso/8 text-hueso" : "text-arena")}>
-                <span className="min-w-0 truncate">{place.name}</span><span className="etiqueta shrink-0 text-meta text-tabaco">{shortState(place.state)}</span>
+            {options.map((option, index) => (
+              <li key={option.key} id={`${listId}-${index}`} role="option" aria-selected={index === active} data-estado={option.kind === "state" ? option.stateId : undefined}
+                onPointerDown={(event) => { event.preventDefault(); pick(option); }} onPointerEnter={() => setActive(index)}
+                className={cn("flex cursor-pointer items-baseline justify-between gap-3 px-4 py-2.5 text-nota", index === active ? "bg-hueso/8 text-hueso" : "text-arena",
+                  option.kind === "state" && "font-medium text-hueso")}>
+                {option.kind === "state" ? <span className="min-w-0 truncate">{option.label}</span> : (
+                  <><span className="min-w-0 truncate">{option.place.name}</span><span className="etiqueta shrink-0 text-meta text-tabaco">{shortState(option.place.state)}</span></>
+                )}
               </li>
             ))}
           </ul>
-          {error ? <p role="alert" className="ayuda mt-2 text-peligro">No pudimos buscar municipios. Inténtalo de nuevo.</p> : null}
+          {search.error ? <p role="alert" className="ayuda mt-2 text-peligro">No pudimos buscar municipios. Inténtalo de nuevo.</p> : null}
           {invalid ? <p id={`${id}-elige`} role="alert" className="ayuda mt-2 text-peligro">Elige un municipio de la lista.</p> : null}
         </div>
       )}
-      {value ? (
+      {value && "radiusKm" in value ? (
         <div role="radiogroup" aria-label="Radio de búsqueda" className="mt-3 flex flex-wrap gap-1.5">
           {MARKETPLACE_RADII.map((radius) => (
             <button key={radius} type="button" role="radio" aria-checked={value.radiusKm === radius} onClick={() => onChange({ ...value, radiusKm: radius })}

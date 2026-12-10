@@ -54,3 +54,21 @@ test("Explorar: nombre de archivo por categoría", () => {
   assert.equal(exploreImageSlug("epoca", "1980s"), "epoca-1980s");
   assert.equal(exploreImageSlug("presupuesto", "2m-plus"), "presupuesto-2m-plus");
 });
+
+test("Ciudad por estado completo (BR-35): opciones, píldora y URL de Explorar", async () => {
+  const { matchStates, wholeStateLabel } = await import("../src/lib/marketplace-location");
+  assert.deepEqual(matchStates("CDMX").map((state) => state.id), ["09"]);
+  assert.deepEqual(matchStates("Ciudad de México").map((state) => state.id), ["09"]);
+  assert.deepEqual(matchStates("nuevo le").map((state) => state.id), ["19"]);
+  assert.deepEqual(matchStates("Monterrey"), []);
+  assert.equal(wholeStateLabel("09"), "Toda la CDMX");
+  assert.equal(wholeStateLabel("19"), "Todo Nuevo León");
+  const filters = { ...EMPTY_RECENT_FILTERS, location: { stateId: "19", name: "Todo Nuevo León" } };
+  assert.equal(recentPillValue(filters, "location"), "Todo Nuevo León");
+  assert.deepEqual(recentMarketplaceInput(filters), { style: "", yearMin: null, yearMax: null, priceMin: null, priceMax: null, location: { stateId: "19" } });
+  assert.equal(recentExploreHref(filters), "/autos?estado=19");
+  assert.deepEqual(parseMarketplaceFilters({ estado: "09" }).location, { stateId: "09" });
+  assert.equal(parseMarketplaceFilters({ estado: "33" }).location, undefined);
+  // Municipio con radio tiene prioridad sobre estado.
+  assert.deepEqual(parseMarketplaceFilters({ municipio: "19039", radio: "50", estado: "19" }).location, { municipalityId: "19039", radiusKm: 50 });
+});

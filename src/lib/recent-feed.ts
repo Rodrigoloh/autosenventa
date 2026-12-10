@@ -1,5 +1,5 @@
 import { boundLabel, boundPair, joinStyles, marketplaceHref, parseMarketplaceFilters, PRICE_DOMAIN, styleList, stylesLabel, YEAR_DOMAIN, type MarketplaceFilterInput } from "@/lib/marketplace-filters";
-import type { RadiusKm } from "@/lib/marketplace-location";
+import { wholeStateLabel, type PlaceChoice } from "@/lib/marketplace-location";
 import type { PublicListingSummary } from "@/lib/public-marketplace";
 
 export const RECENT_PAGE_SIZE = 12;
@@ -14,7 +14,7 @@ export type RecentFilters = {
   priceMin: number | null;
   priceMax: number | null;
   styles: string[];
-  location: { municipalityId: string; radiusKm: RadiusKm; name: string | null } | null;
+  location: PlaceChoice | null;
 };
 export type RecentFilterKey = "year" | "price" | "style" | "location";
 export const EMPTY_RECENT_FILTERS: RecentFilters = { yearMin: null, yearMax: null, priceMin: null, priceMax: null, styles: [], location: null };
@@ -29,7 +29,8 @@ function parsed(filters: RecentFilters) {
     estilo: joinStyles(filters.styles),
     anio_min: filters.yearMin?.toString(), anio_max: filters.yearMax?.toString(),
     precio_min: filters.priceMin?.toString(), precio_max: filters.priceMax?.toString(),
-    municipio: filters.location?.municipalityId, radio: filters.location ? String(filters.location.radiusKm) : undefined,
+    ...(filters.location && "stateId" in filters.location ? { estado: filters.location.stateId }
+      : filters.location ? { municipio: filters.location.municipalityId, radio: String(filters.location.radiusKm) } : {}),
   });
 }
 
@@ -49,7 +50,9 @@ export function recentPillValue(filters: RecentFilters, key: RecentFilterKey) {
   if (key === "year") return boundLabel(filters.yearMin, filters.yearMax, String);
   if (key === "price") return boundLabel(filters.priceMin, filters.priceMax, mxnFull);
   if (key === "style") return stylesLabel(joinStyles(filters.styles));
-  return filters.location ? `${filters.location.name?.split(",")[0] ?? "Municipio"} · ${filters.location.radiusKm} km` : "";
+  if (!filters.location) return "";
+  if ("stateId" in filters.location) return wholeStateLabel(filters.location.stateId);
+  return `${filters.location.name?.split(",")[0] ?? "Municipio"} · ${filters.location.radiusKm} km`;
 }
 
 /** Quita un filtro del borrador. */

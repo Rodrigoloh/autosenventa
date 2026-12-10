@@ -81,7 +81,9 @@ export function parseMarketplaceFilters(params: Record<string, string | string[]
   const [priceMin, priceMax] = boundPair(one(params.precio_min), one(params.precio_max), PRICE_DOMAIN);
   const order = one(params.orden);
   const page = Number(one(params.pagina));
-  const location = marketplaceLocationSchema.safeParse({ municipalityId: one(params.municipio), radiusKm: Number(one(params.radio)) });
+  // Municipio con radio (BR-23) o, si no, estado completo (BR-35, `estado=09`).
+  const byMunicipality = marketplaceLocationSchema.safeParse({ municipalityId: one(params.municipio), radiusKm: Number(one(params.radio)) });
+  const location = byMunicipality.success ? byMunicipality : marketplaceLocationSchema.safeParse({ stateId: one(params.estado) });
   return {
     ...(location.success ? { location: location.data } : {}),
     q: one(params.q),
@@ -113,6 +115,8 @@ export function marketplaceHref(filters: MarketplaceFilters, page: number) {
   if (filters.location && "municipalityId" in filters.location) {
     params.set("municipio", filters.location.municipalityId);
     params.set("radio", String(filters.location.radiusKm));
+  } else if (filters.location && "stateId" in filters.location) {
+    params.set("estado", filters.location.stateId);
   }
   if (filters.order !== "newest") params.set("orden", filters.order);
   if (page > 1) params.set("pagina", String(page));
@@ -182,3 +186,6 @@ export function stylesLabel(value: string) {
   const styles = styleList(value);
   return styles.length > 1 ? `${styles[0]} +${styles.length - 1}` : styles[0] ?? "";
 }
+
+/** Búsqueda por folio público (BR-35): «DRVN-1042», «drvn-1042» o solo los dígitos. */
+export const isFolioQuery = (q: string) => /^(drvn-?)?\d{4,}$/i.test(q.trim());
