@@ -3,25 +3,27 @@
 import { Drawer } from "@base-ui/react/drawer";
 import { Popover } from "@base-ui/react/popover";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { getRecentPage } from "@/app/recent-actions";
 import { createPortal } from "react-dom";
 import { ArrowRight, ChevronDown, SlidersHorizontal, X } from "lucide-react";
-import { getRecentPage } from "@/app/recent-actions";
-import { EraSlider, LocationPicker, PriceSlider, StyleChips, totalLabel, useLiveTotal } from "@/components/catalog/filter-controls";
+import { Slider } from "@base-ui/react/slider";
+import { getRecentTotal } from "@/app/recent-actions";
+import { LocationPicker, StyleChips, totalLabel } from "@/components/catalog/filter-controls";
 import { ListingTile } from "@/components/home-desktop/listing-tile";
 import { focusRing } from "@/components/ui/styles";
 import type { PublicListingSummary } from "@/lib/public-marketplace";
+import { joinStyles, styleList } from "@/lib/marketplace-filters";
 import {
-  appendUnique, EMPTY_RECENT_FILTERS, recentExploreHref, recentMarketplaceFilters, recentPillValue, type RecentFilters,
+  appendUnique, clearRecentFilter, EMPTY_RECENT_FILTERS, mxnFull, normalizeRecentFilters, PRICE_STEPS, priceStepIndex, recentExploreHref, recentMarketplaceInput,
+  recentPillValue, YEAR_SCALE, type RecentCursor, type RecentFilterKey, type RecentFilters,
 } from "@/lib/recent-feed";
 import { cn } from "@/lib/utils";
 
-type FilterKey = "era" | "budget" | "style" | "location";
+type FilterKey = RecentFilterKey;
 const FILTERS: { key: FilterKey; label: string }[] = [
-  { key: "era", label: "Año" }, { key: "budget", label: "Precio" }, { key: "style", label: "Tipo" }, { key: "location", label: "Ciudad" },
+  { key: "year", label: "Año" }, { key: "price", label: "Precio" }, { key: "style", label: "Tipo" }, { key: "location", label: "Ciudad" },
 ];
-
-const BASE_FILTERS = recentMarketplaceFilters(EMPTY_RECENT_FILTERS);
 
 /** Píldoras desde 768 px; debajo, botón «Filtros» con hoja. Header de escritorio desde 1024 px. */
 function useMedia(query: string) {
@@ -82,11 +84,12 @@ function useDock(inline: React.RefObject<HTMLDivElement | null>, frozen: boolean
  * con «Cargar más» como respaldo accesible. La fila Año · Precio · Tipo · Ciudad se pega bajo el header
  * mientras dura la sección; cada filtro abre hoja (móvil) o popover (escritorio) y al aplicarlo la lista se reinicia.
  */
-export function RecentFeed({ initial, initialHasMore, initialTotal }: { initial: PublicListingSummary[]; initialHasMore: boolean; initialTotal: number }) {
+export function RecentFeed({ initial, initialCursor, initialTotal }: { initial: PublicListingSummary[]; initialCursor: RecentCursor | null; initialTotal: number }) {
   const [filters, setFilters] = useState<RecentFilters>(EMPTY_RECENT_FILTERS);
   const [items, setItems] = useState(initial);
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(initialHasMore);
+  // BR-34: scroll infinito por cursor; sin cursor no hay más.
+  const [cursor, setCursor] = useState<RecentCursor | null>(initialCursor);
+  const hasMore = cursor !== null;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const request = useRef(0);
@@ -103,14 +106,14 @@ export function RecentFeed({ initial, initialHasMore, initialTotal }: { initial:
   const target = dock === "off" ? null : document.querySelector<HTMLElement>(
     !wide ? "[data-header-filtros-compacto]" : desktop ? "[data-header-filtros='escritorio']" : "[data-header-filtros-contenido]");
 
-  const load = useCallback(async (next: RecentFilters, nextPage: number) => {
+  const load = useCallback(async (next: RecentFilters, after: RecentCursor | null) => {
     const id = ++request.current;
     setLoading(true); setError(false);
     try {
-      const result = await getRecentPage(next, nextPage);
+      const result = await getRecentPage(next, after);
       if (id !== request.current) return; // Respuesta vieja: llegó otra búsqueda después.
-      setItems((current) => nextPage === 1 ? result.items : appendUnique(current, result.items));
-      setPage(nextPage); setHasMore(result.hasMore); setTotal(result.total);
+      setItems((current) => after === null ? result.items : appendUnique(current, result.items));
+      setCursor(result.nextCursor); setTotal(result.total);
     } catch {
       if (id === request.current) setError(true);
     } finally {
@@ -118,7 +121,7 @@ export function RecentFeed({ initial, initialHasMore, initialTotal }: { initial:
     }
   }, []);
 
-  const loadMore = useCallback(() => { if (!loading && hasMore && !error) void load(filters, page + 1); }, [loading, hasMore, error, load, filters, page]);
+  const loadMore = useCallback(() => { if (!loading && cursor && !error) void load(filters, cursor); }, [loading, cursor, error, load, filters]);
 
   useEffect(() => {
     const node = sentinel.current;
@@ -128,11 +131,12 @@ export function RecentFeed({ initial, initialHasMore, initialTotal }: { initial:
     return () => observer.disconnect();
   }, [hasMore, loadMore]);
 
-  const apply = (next: RecentFilters) => {
-    setFilters(next); setItems([]); setHasMore(false);
-    void load(next, 1);
+  const apply = (raw: RecentFilters) => {
+    const next = normalizeRecentFilters(raw);
+    setFilters(next); setItems([]); setCursor(null);
+    void load(next, null);
   };
-  const active = FILTERS.some((filter) => filters[filter.key]);
+  const active = FILTERS.some((filter) => recentPillValue(filters, filter.key));
   // Una sola copia es interactiva: la del header mientras está acoplada, la de la sección el resto del tiempo.
   const pills = (inHeader: boolean) => (
     <div role="toolbar" aria-label="Filtrar recién publicados" className={cn("sin-barra flex items-center gap-2 overflow-x-auto", inHeader ? "px-4 lg:px-0" : "px-5 lg:px-0")}>
@@ -147,7 +151,7 @@ export function RecentFeed({ initial, initialHasMore, initialTotal }: { initial:
     </div>
   );
 
-  const count = FILTERS.filter((filter) => filters[filter.key]).length;
+  const count = FILTERS.filter((filter) => recentPillValue(filters, filter.key)).length;
   // Móvil: un solo botón con el mismo lenguaje que el buscador; con filtros activos, «Filtros · N».
   const filtersButton = (compact: boolean) => (
     <button type="button" onClick={() => setSheetOpen(true)} aria-label={count ? `Filtros, ${count} activos` : "Filtros"}
@@ -192,7 +196,7 @@ export function RecentFeed({ initial, initialHasMore, initialTotal }: { initial:
           </p>
           {error ? <p role="alert" className="text-nota text-peligro">No pudimos cargar más autos.</p> : null}
           {hasMore && !loading ? (
-            <button type="button" onClick={() => { setError(false); void load(filters, page + 1); }}
+            <button type="button" onClick={() => { setError(false); if (cursor) void load(filters, cursor); }}
               className={cn("inline-flex min-h-11 items-center rounded-full border border-hueso/16 px-6 text-nota text-hueso hover:border-hueso/40", focusRing)}>
               {error ? "Reintentar" : "Cargar más"}
             </button>
@@ -258,8 +262,7 @@ function FiltersSheet({ open, setOpen, filters, total, onApply }: {
 
 function SheetBody({ filters, total, onApply }: { filters: RecentFilters; total: number; onApply: (next: RecentFilters) => void }) {
   const [draft, setDraft] = useState(filters);
-  const set = <K extends FilterKey>(key: K) => (value: RecentFilters[K]) => setDraft((current) => ({ ...current, [key]: value }));
-  const live = useLiveTotal(BASE_FILTERS, { ...draft, transmission: "" }, total);
+  const live = useRecentTotal(draft, filters, total);
   return (
     <Drawer.Popup className="cromo-privado flex max-h-[calc(100dvh-3rem)] w-full flex-col rounded-t-[1.25rem] bg-[#1b1916] text-hueso shadow-[0_-20px_60px_-12px_rgb(0_0_0/0.6)] outline-none [transform:translateY(var(--drawer-swipe-movement-y,0))] transition-transform duration-[450ms] ease-[cubic-bezier(0.32,0.72,0,1)] data-[ending-style]:[transform:translateY(100%)] data-[starting-style]:[transform:translateY(100%)] data-[swiping]:duration-0 motion-reduce:transition-none">
       <div aria-hidden="true" className="flex justify-center pt-2.5 pb-1"><span className="h-1 w-10 rounded-full bg-hueso/25" /></div>
@@ -271,10 +274,10 @@ function SheetBody({ filters, total, onApply }: { filters: RecentFilters; total:
       </div>
       <Drawer.Content className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-3 pb-6">
         <div className={SHEET_FIELDS}>
-          <div><EraSlider value={draft.era} onChange={set("era")} /></div>
-          <div><PriceSlider value={draft.budget} onChange={set("budget")} /></div>
-          <div><StyleChips value={draft.style} onChange={set("style")} /></div>
-          <div><LocationPicker value={draft.location} onChange={set("location")} /></div>
+          <div><YearRange draft={draft} setDraft={setDraft} /></div>
+          <div><PriceRange draft={draft} setDraft={setDraft} /></div>
+          <div><TypeChips draft={draft} setDraft={setDraft} /></div>
+          <div><LocationPicker value={draft.location} onChange={(location) => setDraft((current) => ({ ...current, location }))} /></div>
         </div>
       </Drawer.Content>
       <div className="flex items-center gap-3 px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-[0_-12px_24px_-12px_rgb(0_0_0/0.5)]">
@@ -291,12 +294,11 @@ function SheetBody({ filters, total, onApply }: { filters: RecentFilters; total:
 
 function FilterPanel({ filterKey, filters, onApply }: { filterKey: FilterKey; filters: RecentFilters; onApply: (next: RecentFilters) => void }) {
   const [draft, setDraft] = useState(filters);
-  const set = <K extends FilterKey>(key: K) => (value: RecentFilters[K]) => setDraft((current) => ({ ...current, [key]: value }));
   const field: Record<FilterKey, ReactNode> = {
-    era: <EraSlider value={draft.era} onChange={set("era")} />,
-    budget: <PriceSlider value={draft.budget} onChange={set("budget")} />,
-    style: <StyleChips value={draft.style} onChange={set("style")} />,
-    location: <LocationPicker value={draft.location} onChange={set("location")} />,
+    year: <YearRange draft={draft} setDraft={setDraft} />,
+    price: <PriceRange draft={draft} setDraft={setDraft} />,
+    style: <TypeChips draft={draft} setDraft={setDraft} />,
+    location: <LocationPicker value={draft.location} onChange={(location) => setDraft((current) => ({ ...current, location }))} />,
   };
   const value = recentPillValue(draft, filterKey);
   return (
@@ -304,11 +306,99 @@ function FilterPanel({ filterKey, filters, onApply }: { filterKey: FilterKey; fi
       {value ? <p className="text-nota text-hueso [overflow-wrap:anywhere]"><span className="text-hueso/55">Seleccionado: </span>{value}</p> : null}
       {field[filterKey]}
       <div className="flex items-center gap-3">
-        <button type="button" onClick={() => setDraft((current) => ({ ...current, [filterKey]: filterKey === "location" ? null : "" }))}
+        <button type="button" onClick={() => setDraft((current) => clearRecentFilter(current, filterKey))}
           className={cn("h-11 px-1.5 text-nota text-arena underline underline-offset-4 hover:text-hueso", focusRing)}>Quitar</button>
         <button type="button" onClick={() => onApply(draft)}
           className={cn("h-11 flex-1 rounded-full bg-hueso text-nota font-medium text-noche hover:bg-hueso/90", focusRing)}>Aplicar</button>
       </div>
     </div>
   );
+}
+
+type DraftProps = { draft: RecentFilters; setDraft: (update: (current: RecentFilters) => RecentFilters) => void };
+
+/**
+ * «Ver N autos» con el total real (`get_marketplace_total`, BR-34): espera 300 ms después del último cambio,
+ * así mover un slider no dispara una consulta por paso. Con el borrador igual a lo aplicado, usa el total conocido.
+ */
+function useRecentTotal(draft: RecentFilters, applied: RecentFilters, known: number) {
+  const key = JSON.stringify(recentMarketplaceInput(draft));
+  const appliedKey = JSON.stringify(recentMarketplaceInput(applied));
+  const [result, setResult] = useState<{ key: string; total: number | null }>({ key: appliedKey, total: known });
+  useEffect(() => {
+    if (key === appliedKey) return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const total = await getRecentTotal(draft);
+        if (!cancelled) setResult({ key, total });
+      } catch { if (!cancelled) setResult({ key, total: null }); }
+    }, 300);
+    return () => { cancelled = true; clearTimeout(timer); };
+    // `key` resume el borrador; `draft` cambia de identidad con cada render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, appliedKey]);
+  if (key === appliedKey) return known;
+  return result.key === key ? result.total : null;
+}
+
+const fieldLabel = "etiqueta text-meta text-tabaco";
+
+/** Slider doble libre (base-ui) sobre posiciones; los extremos significan «sin límite». */
+function FreeRange({ title, min, max, value, onChange, text, minLabel, maxLabel, summary }: {
+  title: string; min: number; max: number; value: [number, number]; onChange: (value: [number, number]) => void;
+  text: (position: number, thumb: number) => string; minLabel: string; maxLabel: string; summary: string;
+}) {
+  const id = useId();
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-3">
+        <p id={id} className={fieldLabel}>{title}</p>
+        <p data-resumen className="text-nota text-hueso tabular-nums">{summary}</p>
+      </div>
+      <Slider.Root aria-labelledby={id} value={value} min={min} max={max} step={1} largeStep={10} thumbAlignment="edge"
+        onValueChange={(next) => { const [low, high] = next as number[]; onChange([low, high]); }} className="mt-2">
+        <Slider.Control className="relative flex h-9 touch-none items-center select-none">
+          <Slider.Track className="relative h-0.5 w-full rounded-full bg-hueso/20">
+            <Slider.Indicator className="rounded-full bg-hueso" />
+            {[0, 1].map((index) => (
+              <Slider.Thumb key={index} index={index}
+                getAriaLabel={(thumb) => (thumb === 0 ? `${title}: mínimo` : `${title}: máximo`)}
+                getAriaValueText={(_, position, thumb) => text(position, thumb)}
+                className="size-5.5 rounded-full bg-hueso shadow-[0_1px_4px_rgb(0_0_0/0.5)] outline-none has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-acento" />
+            ))}
+          </Slider.Track>
+        </Slider.Control>
+      </Slider.Root>
+      <div aria-hidden="true" className="etiqueta mt-1 flex justify-between text-[0.625rem] text-tabaco"><span>{minLabel}</span><span>{maxLabel}</span></div>
+    </div>
+  );
+}
+
+/** Año libre, de 1 en 1. Primer paso = sin mínimo; último = sin máximo. */
+function YearRange({ draft, setDraft }: DraftProps) {
+  const { first, last } = YEAR_SCALE;
+  const clamp = (year: number) => Math.min(last, Math.max(first, year));
+  const value: [number, number] = [draft.yearMin === null ? first : clamp(draft.yearMin), draft.yearMax === null ? last : clamp(draft.yearMax)];
+  const year = (position: number, thumb: number) => (thumb === 0 && position === first) || (thumb === 1 && position === last) ? null : position;
+  const summary = recentPillValue(draft, "year") || "Cualquier año";
+  return <FreeRange title="Año" min={first} max={last} value={value} summary={summary} minLabel={`${first} o antes`} maxLabel="Hoy"
+    text={(position, thumb) => String(year(position, thumb) ?? (thumb === 0 ? "Sin mínimo" : "Sin máximo"))}
+    onChange={([low, high]) => setDraft((current) => ({ ...current, yearMin: year(low, 0), yearMax: year(high, 1) }))} />;
+}
+
+/** Precio libre: $10 mil hasta $500 mil, $50 mil hasta $2 M y $250 mil después. */
+function PriceRange({ draft, setDraft }: DraftProps) {
+  const lastIndex = PRICE_STEPS.length - 1;
+  const value: [number, number] = [priceStepIndex(draft.priceMin, "min"), priceStepIndex(draft.priceMax, "max")];
+  const price = (position: number, thumb: number) => (thumb === 0 && position === 0) || (thumb === 1 && position === lastIndex) ? null : PRICE_STEPS[position];
+  const summary = recentPillValue(draft, "price") || "Cualquier precio";
+  return <FreeRange title="Precio" min={0} max={lastIndex} value={value} summary={summary} minLabel="$0" maxLabel={`${mxnFull(PRICE_STEPS[lastIndex])}+`}
+    text={(position, thumb) => { const amount = price(position, thumb); return amount === null ? (thumb === 0 ? "Sin mínimo" : "Sin máximo") : mxnFull(amount); }}
+    onChange={([low, high]) => setDraft((current) => ({ ...current, priceMin: price(low, 0), priceMax: price(high, 1) }))} />;
+}
+
+/** Tipo con selección múltiple (style como arreglo en BR-34). */
+function TypeChips({ draft, setDraft }: DraftProps) {
+  return <StyleChips legend="Tipo" value={joinStyles(draft.styles)} onChange={(value) => setDraft((current) => ({ ...current, styles: styleList(value) }))} />;
 }

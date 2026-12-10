@@ -1,15 +1,17 @@
 "use server";
 
-import { getMarketplacePage } from "@/lib/marketplace-queries";
-import { RECENT_PAGE_SIZE, recentMarketplaceFilters, type RecentFilters, type RecentPage } from "@/lib/recent-feed";
+import { getMarketplaceCursorPage, readMarketplaceTotal } from "@/lib/marketplace-queries";
+import { RECENT_PAGE_SIZE, recentMarketplaceInput, type RecentCursor, type RecentFilters, type RecentPage } from "@/lib/recent-feed";
 
 /**
- * Página de Recién publicados sobre `get_marketplace_catalog` (BR-17 + BR-23), del más reciente al más antiguo.
- * TODO(Codex): paginación por cursor (published_at, id). Con páginas por número, un anuncio publicado a media
- * lectura recorre la lista: el cliente quita repetidos, pero puede saltarse uno.
+ * Recién publicados sobre `get_marketplace_catalog` en modo cursor (BR-34): published_at DESC NULLS LAST, id DESC.
+ * Primera página con cursor null; después se reenvía `nextCursor` tal cual.
  */
-export async function getRecentPage(filters: RecentFilters, page: number): Promise<RecentPage> {
-  const safePage = Number.isSafeInteger(page) && page > 0 && page < 10_000 ? page : 1;
-  const result = await getMarketplacePage(recentMarketplaceFilters(filters, safePage), RECENT_PAGE_SIZE);
-  return { items: result.items, total: result.total, hasMore: safePage < result.pageCount };
+export async function getRecentPage(filters: RecentFilters, cursor: RecentCursor | null): Promise<RecentPage> {
+  return getMarketplaceCursorPage(recentMarketplaceInput(filters), cursor, RECENT_PAGE_SIZE);
+}
+
+/** Total real para «Ver N autos» de la hoja móvil. */
+export async function getRecentTotal(filters: RecentFilters): Promise<number> {
+  return readMarketplaceTotal(recentMarketplaceInput(filters));
 }

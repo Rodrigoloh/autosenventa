@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const [listings, counts, recent] = await Promise.all([
-    getPublishedListings(), readExploreCounts({}), getRecentPage(EMPTY_RECENT_FILTERS, 1).catch(() => ({ items: [], total: 0, hasMore: false })),
+    getPublishedListings(), readExploreCounts({}), getRecentPage(EMPTY_RECENT_FILTERS, null).catch(() => ({ items: [], total: 0, nextCursor: null })),
   ]);
   // Selección editorial (BR-19): define hero y badges; Destacados se completa con publicados (ver featuredWithFill).
   // Si la RPC falla, la home no se cae: queda sin selección y esas secciones se ocultan.
@@ -62,7 +62,7 @@ export default async function HomePage() {
         <ExploreLevels tabs={tabs} />
       </div>
       {/* Una sola vez para escritorio y móvil: la lista crece con el scroll y no debe existir dos veces. */}
-      {recent.items.length ? <RecentFeed initial={recent.items} initialHasMore={recent.hasMore} initialTotal={recent.total} /> : null}
+      {recent.items.length ? <RecentFeed initial={recent.items} initialCursor={recent.nextCursor} initialTotal={recent.total} /> : null}
     </main>
   );
 }

@@ -8,7 +8,7 @@ import { searchMunicipalities } from "@/app/autos/location-actions";
 import { focusRing } from "@/components/ui/styles";
 import { BODY_STYLES } from "@/lib/listing-validation";
 import {
-  BUDGET_RANGES, ERA_RANGES, marketplaceHref, rangeLabel, rangeSpan, rangeValue,
+  BUDGET_RANGES, ERA_RANGES, joinStyles, marketplaceHref, rangeLabel, rangeSpan, rangeValue, styleList,
   type MarketplaceFilters, type TransmissionKey,
 } from "@/lib/marketplace-filters";
 import { MARKETPLACE_RADII, type MunicipalitySuggestion, type RadiusKm } from "@/lib/marketplace-location";
@@ -69,6 +69,7 @@ export function useLiveTotal(filters: MarketplaceFilters, draft: FilterDraft, in
         const count = await getMarketplaceTotal({
           q: next.q, brand: next.brand, model: next.model, style: next.style, budget: next.budget, era: next.era,
           transmission: next.transmission, location: next.location,
+          yearMin: next.yearMin, yearMax: next.yearMax, priceMin: next.priceMin, priceMax: next.priceMax,
         });
         if (!cancelled) setTotal(count);
       } catch { if (!cancelled) setTotal(null); }
@@ -166,15 +167,19 @@ export function TransmissionSelector({ value, onChange }: { value: TransmissionK
   );
 }
 
-export function StyleChips({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+/** Selección múltiple (BR-34): el valor es «Coupé,Sedán»; cada chip se activa o desactiva solo. */
+export function StyleChips({ value, onChange, legend = "Estilo" }: { value: string; onChange: (value: string) => void; legend?: string }) {
+  const selected = styleList(value);
+  const isOn = (style: string) => selected.some((item) => item.toLocaleLowerCase("es-MX") === style.toLocaleLowerCase("es-MX"));
   return (
     <fieldset>
-      <legend className={cn(label, "mb-2.5")}>Estilo</legend>
+      <legend className={cn(label, "mb-2.5")}>{legend}</legend>
       <div className="flex flex-wrap gap-1.5">
         {BODY_STYLES.map((style) => {
-          const on = value.toLocaleLowerCase("es-MX") === style.toLocaleLowerCase("es-MX");
+          const on = isOn(style);
           return (
-            <button key={style} type="button" aria-pressed={on} onClick={() => onChange(on ? "" : style)}
+            <button key={style} type="button" aria-pressed={on}
+              onClick={() => onChange(joinStyles(on ? selected.filter((item) => item.toLocaleLowerCase("es-MX") !== style.toLocaleLowerCase("es-MX")) : [...selected, style]))}
               className={cn("inline-flex h-9 items-center rounded-full border px-3.5 text-nota transition-colors", on ? "border-hueso bg-hueso text-noche" : "border-hueso/16 text-hueso hover:border-hueso/40", focusRing)}>
               {style}
             </button>

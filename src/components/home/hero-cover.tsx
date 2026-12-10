@@ -9,7 +9,6 @@ export function HeroCover({ src, alt, para }: { src: string; alt: string; para: 
   return (
     <picture>
       <source media={para === "escritorio" ? MEDIA_MOVIL : MEDIA_ESCRITORIO} srcSet={VACIO} />
-      {/* eslint-disable-next-line @next/next/no-img-element -- <picture> con media; las fotos ya van sin optimizar */}
       <img src={src} alt={alt} loading="eager" fetchPriority="high" decoding="async" data-hero-portada={para}
         className="absolute inset-0 size-full object-cover" />
     </picture>

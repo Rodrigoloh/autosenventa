@@ -34,7 +34,14 @@ export async function getCatalogWithLocation(
     q: input.q, marca: input.brand, modelo: input.model, estilo: input.style, presupuesto: input.budget,
     epoca: input.era, transmision: input.transmission, orden: options.order, pagina: String(options.page ?? 1),
   });
-  return getMarketplacePage({ ...parsed, location: input.location });
+  // Rangos libres (BR-34): se validan igual que en la URL.
+  const bounds = parseMarketplaceFilters({
+    anio_min: input.yearMin?.toString(), anio_max: input.yearMax?.toString(),
+    precio_min: input.priceMin?.toString(), precio_max: input.priceMax?.toString(),
+  });
+  return getMarketplacePage({
+    ...parsed, yearMin: bounds.yearMin, yearMax: bounds.yearMax, priceMin: bounds.priceMin, priceMax: bounds.priceMax, location: input.location,
+  });
 }
 
 export async function setListingMunicipality(listingId: string, municipalityId: string): Promise<
