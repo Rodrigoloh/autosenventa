@@ -11,7 +11,7 @@ import type {
 
 type PickRow = { listingId: string; source: EditorialSource };
 type WeeklyRow = PickRow & EditorialPeriod & { quote: string | null };
-type SelectionRow = { weekly: WeeklyRow | null; premium: PickRow[]; featured: PickRow[]; nextRefreshAt: string };
+type SelectionRow = { weekly: WeeklyRow | null; premium: PickRow[]; featured: PickRow[]; nextRefreshAt: string; hero?: HomeEditorialSelection["hero"] };
 type AdminRow = Omit<EditorialAdminState, "selection"> & { selection: SelectionRow };
 
 const id = z.uuid();
@@ -32,6 +32,7 @@ async function project(row: SelectionRow): Promise<HomeEditorialSelection> {
   };
   const weekly = row.weekly && map(row.weekly)[0];
   return {
+    hero: row.hero,
     weekly: weekly && row.weekly ? { ...weekly, startsAt: row.weekly.startsAt, endsAt: row.weekly.endsAt, quote: row.weekly.quote } : null,
     premium: row.premium.flatMap(map),
     featured: row.featured.flatMap(map),

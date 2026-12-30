@@ -50,7 +50,6 @@ select is(public.review_seller_application((select value::uuid from seller_test_
 select is(public.get_founding_seller('sellerapply'),true,'early approved applicant receives badge');
 select is(public.list_seller_applications('approved')->'data'->'items'->0->>'reason','Documentacion consistente','approval reason is recorded');
 select is(public.get_seller_invite_stats()->>'ok','true','admin can read invite totals');
-select set_config('request.jwt.claim.sub','e5000000-0000-4000-8000-000000000001',true);
 with code as (select public.issue_seller_invites()->'data' as results)
 insert into seller_test_values select 'code',results->0->>'code' from code;
 select is(jsonb_array_length(public.get_my_seller_invites()->'data'),3,'three invites are issued');
@@ -75,8 +74,9 @@ update seller_access_private.invites set issued_at=now()-interval '3 days',expir
 where id=(select id from seller_access_private.invites where redeemed_at is null limit 1);
 set local role authenticated;
 select is(jsonb_array_length(public.get_my_seller_invites()->'data'),0,'other users cannot recover invite codes');
-select set_config('request.jwt.claim.sub','e5000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claim.sub','e5000000-0000-4000-8000-000000000002',true);
 select is((select count(*)::integer from jsonb_array_elements(public.get_my_seller_invites()->'data') i where i->>'code' is not null),1,'used and expired invitations redact their codes');
+select set_config('request.jwt.claim.sub','e5000000-0000-4000-8000-000000000001',true);
 reset role;
 update seller_access_private.settings set active_limit=4;
 select lives_ok($$insert into public.listings(id,owner_id,title,status,submitted_at) values

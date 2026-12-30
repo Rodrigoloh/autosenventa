@@ -110,7 +110,7 @@ export type HeroSlide = { listing: PublicListingSummary; label: "Auto de la sema
  * Hero: un auto distinto por slide, máximo HERO_MAX. Orden: Auto de la semana → destacados editoriales en su orden
  * (premium y luego destacados) → relleno con los publicados de mayor puntaje (a igual puntaje, el más reciente).
  * Solo la semana y los editoriales llevan etiqueta; el relleno no.
- * TODO(BR-36): si Codex confirma una RPC del hero, sustituir esta selección local por la suya (misma forma HeroSlide).
+ * Respaldo local: la home usa `hero` de get_home_editorial_selection (BR-36) cuando viene (ver heroFromCards).
  */
 export function heroSlides(picks: { weekly: PublicListingSummary | null; premium: PublicListingSummary[]; featured: PublicListingSummary[] }, listings: PublicListingSummary[], max = HERO_MAX): HeroSlide[] {
   const seen = new Set<string>();
@@ -124,4 +124,14 @@ export function heroSlides(picks: { weekly: PublicListingSummary | null; premium
   [...picks.premium, ...picks.featured].forEach((listing) => add(listing, "Destacado"));
   [...listings].sort(byScoreThenNewest).forEach((listing) => add(listing, null));
   return slides;
+}
+
+const LABEL = { weekly: "Auto de la semana", featured: "Destacado", fill: null } as const;
+/** Tarjetas `hero` de BR-36, en su orden, unidas con el resumen público (marca, modelo, año, fotos). */
+export function heroFromCards(cards: { id: string; labelType: keyof typeof LABEL }[], listings: PublicListingSummary[], max = HERO_MAX): HeroSlide[] {
+  const byId = new Map(listings.map((listing) => [listing.id, listing]));
+  return cards.flatMap((card) => {
+    const listing = byId.get(card.id);
+    return listing ? [{ listing, label: LABEL[card.labelType] }] : [];
+  }).slice(0, max);
 }

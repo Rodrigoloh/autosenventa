@@ -7,7 +7,7 @@ import { bannerLink, ListingDetailBody } from "@/components/listing-detail/listi
 import type { LightboxPhoto } from "@/components/listing-detail/photo-lightbox";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { getViewer } from "@/lib/auth";
-import { getFoundingSeller } from "@/lib/seller-access-server";
+import { getFounderLabel } from "@/lib/seller-access-server";
 import { buildListingDetail, EMPTY_RICH, type RichListingData } from "@/lib/listing-detail";
 import { detailListingDates } from "@/lib/listing-dates";
 import { formatMxn } from "@/lib/listing-display";
@@ -29,7 +29,7 @@ export default async function AutoPage({ params }: { params: Promise<{ slug: str
   const publicScore = (scores.data as { listing_id: string; score: number }[] | null)?.find(row => row.listing_id === id)?.score;
   if (!photos) notFound();
 
-  const founder = await getFoundingSeller(listing.owner_username);
+  const founder = await getFounderLabel(listing.owner_username);
   const detail = buildListingDetail(listing, (richResult.data ?? EMPTY_RICH) as RichListingData);
   const visiblePhotos: LightboxPhoto[] = photos.flatMap((photo) => (
     !photo.deletionPending && photo.signedUrl ? [{ id: photo.id, signedUrl: photo.signedUrl, width: photo.width, height: photo.height }] : []

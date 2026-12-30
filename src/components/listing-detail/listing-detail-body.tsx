@@ -18,9 +18,9 @@ import { cn } from "@/lib/utils";
  * así la vista previa se ve exactamente igual. `banner` va arriba (aviso de staff o estado del anuncio);
  * `after` va al final de la columna de contenido (comentarios).
  */
-export function ListingDetailBody({ detail, photos, price, banner, after, stickyAction, founder = false, dates, completeBadge = false }: {
+export function ListingDetailBody({ detail, photos, price, banner, after, stickyAction, founder = null, dates, completeBadge = false }: {
   detail: ListingDetail; photos: LightboxPhoto[]; price: string;
-  banner?: ReactNode; after?: ReactNode; stickyAction: ReactNode; founder?: boolean;
+  banner?: ReactNode; after?: ReactNode; stickyAction: ReactNode; founder?: string | null;
   /** «Publicado el…» / «Actualizado el…» (detalle público). */
   dates?: string[];
   /** Puntaje de 90 o más: «Ficha completa» sobre el nombre. */

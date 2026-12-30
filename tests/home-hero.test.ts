@@ -24,3 +24,10 @@ test("Destacados no repiten ningún auto del hero", () => {
   const destacados = featuredWithFill([], publicados, ids(hero)).listings;
   assert.equal(destacados.some((listing) => ids(hero).includes(listing.id)), false);
 });
+
+test("hero BR-36: respeta el orden y las etiquetas del contrato; omite los que no están publicados", async () => {
+  const { heroFromCards } = await import("../src/lib/home-picks");
+  const slides = heroFromCards([{ id: "id-3", labelType: "weekly" }, { id: "id-9", labelType: "featured" }, { id: "id-1", labelType: "featured" }, { id: "id-2", labelType: "fill" }], [car(1), car(2), car(3)]);
+  assert.deepEqual(ids(slides), ["id-3", "id-1", "id-2"]);
+  assert.deepEqual(slides.map((slide) => slide.label), ["Auto de la semana", "Destacado", null]);
+});

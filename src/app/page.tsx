@@ -7,7 +7,7 @@ import { FeaturedCarousel } from "@/components/home-mobile/featured-carousel";
 import { matchesExplore } from "@/lib/explore";
 import { exploreImagePath, exploreImageSlug } from "@/lib/explore-images";
 import { getHomeEditorialSelection } from "@/app/editorial/actions";
-import { createEditorialHomePicks, featuredWithFill, heroSlides, loadHomePicks } from "@/lib/home-picks";
+import { createEditorialHomePicks, featuredWithFill, heroFromCards, heroSlides, loadHomePicks } from "@/lib/home-picks";
 import Link from "next/link";
 import { getRecentPage } from "@/app/recent-actions";
 import { EMPTY_RECENT_FILTERS } from "@/lib/recent-feed";
@@ -24,12 +24,13 @@ export default async function HomePage() {
   ]);
   // Selección editorial (BR-19): define hero y badges; Destacados se completa con publicados (ver featuredWithFill).
   // Si la RPC falla, la home no se cae: queda sin selección y esas secciones se ocultan.
-  const selection = await getHomeEditorialSelection().catch(() => ({ weekly: null, premium: [], featured: [] }));
+  const selection = await getHomeEditorialSelection().catch(() => ({ weekly: null, premium: [], featured: [], hero: undefined }));
   const picks = await loadHomePicks(createEditorialHomePicks(selection));
   const tabs = exploreTabs(counts, listings);
   // Hero: un auto distinto por slide (semana → editoriales → relleno por puntaje, máximo 5).
   // Destacados nunca repite un auto del hero, ni en escritorio ni en móvil.
-  const hero = heroSlides(picks, listings);
+  // BR-36: `selection.hero` ya viene ordenado (hasta 5). Sin él (RPC vieja o caída), selección local equivalente.
+  const hero = selection.hero ? heroFromCards(selection.hero, listings) : heroSlides(picks, listings);
   const heroIds = hero.map((slide) => slide.listing.id);
   const destacadosEscritorio = featuredWithFill([...picks.premium, ...picks.featured], listings, heroIds);
   const destacadosMovil = featuredWithFill([...picks.premium, ...picks.featured], listings, heroIds, 6);
