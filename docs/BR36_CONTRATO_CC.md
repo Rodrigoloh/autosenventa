@@ -2,6 +2,19 @@
 
 Aplicar en orden `202612120001_br36_founder_invites.sql`, `202612120002_br36_home_hero.sql` y `202612120003_br36_staff_car_label.sql`. Todas las funciones están en `public` y devuelven JSONB. En Supabase JS, leer primero el error de transporte. Las operaciones privadas devuelven `{ok:true,data:…}` o `{ok:false,code:…}`, salvo revocar, que devuelve `{ok:true}`.
 
+Después aplica `202612120004_br36_get_invite_example_listing.sql` para leer el ejemplo guardado.
+
+## Retorno de Auth
+
+En Supabase → Authentication → URL Configuration → Redirect URLs, agrega al proyecto de cada entorno solo su patrón. Sustituye el marcador por el host exacto de la aplicación en `NEXT_PUBLIC_SITE_URL`.
+
+- Staging → `https://<host-staging>/auth/callback**`
+- Producción → `https://<host-produccion>/auth/callback**`
+
+Mantén las entradas de confirmación y recuperación. El sufijo permite parámetros como `?next=/invitacion/<codigo>` y también otros sufijos del callback. Evita comodines en el dominio. [Supabase recomienda rutas exactas en producción](https://supabase.com/docs/guides/auth/redirect-urls) cuando los destinos son fijos.
+
+En local, `supabase/config.toml` admite `/auth/callback**` con HTTP en localhost y 127.0.0.1, puertos 3000 y 3217. La configuración se carga al iniciar la pila.
+
 ## Emisión
 
 | Tipo | Serie | Quién emite, reenvía o revoca | Canje |
@@ -48,9 +61,21 @@ set founder_limit = 10, staff_founder_limit = 50 where singleton;
 
 `get_founder_badge(target_username text)` es pública. Devuelve null o, por ejemplo, `{"type":"staff_founder","founderSeries":"EF","founderNumber":2,"label":"Equipo fundador No. 02"}`. Perfil y ficha muestran label. El booleano anterior sigue disponible para VF.
 
+## Programa de vendedores
+
+Al abrir el panel llama a `get_invite_example_listing()` sin argumentos. Staff, admin y superadmin reciben `{ok:true,data:tarjeta}` con el mismo formato que `exampleListing`. Usa `data.id` para preseleccionar el anuncio. Si se quitó, dejó de ser público o ahora es de prueba, devuelve `{"ok":true,"data":null}`. Una cuenta sin permisos recibe `FORBIDDEN`. Anon carece de permiso de ejecución.
+
+```ts
+const { data: result, error } = await supabase.rpc("get_invite_example_listing")
+if (error || !result?.ok) throw new Error("No se pudo leer el anuncio de ejemplo")
+const selectedId = result.data?.id ?? null
+```
+
 ## Seguimiento
 
-`list_invites(target_offset integer = 0)` devuelve a staff `data.items` (hasta 50) y `data.total`, más recientes primero. Cada fila incluye id, type, folio, inviteeName, carLabel, phone, messengerUrl, internalNote, issuedAt, openedAt, acceptedAt, expiresAt, revokedAt y status (enviada, abierta, aceptada, vencida o revocada).
+`list_invites(target_offset integer = 0)` devuelve a staff `data.items` (hasta 50) y `data.total`, más recientes primero. Cada fila incluye id, type, folio, inviteeName, carLabel, phone, messengerUrl, internalNote, issuedAt, openedAt, acceptedAt, expiresAt, revokedAt y status (enviada, abierta, aceptada, vencida, Pidió otra o revocada).
+
+Desde `202612120006_br36_invite_renewal.sql`, llamar a `supabase.rpc("request_invite_renewal", { code })` desde la pantalla de enlace vencido (anon o authenticated). Devuelve `{ok:true,data:null}` incluso al repetir, o `INVALID_INVITE` si no corresponde. No cambia la vigencia ni reserva folio. En `list_invites`, mostrar `status: "Pidió otra"` con `renewalRequestedAt` y permitir reenviar o revocar. Ambas acciones limpian la solicitud al completarse.
 
 `manage_invite(target_id uuid, target_action text, expires_at timestamptz = null)` admite `resend` y `revoke`. Reenviar devuelve la misma estructura que emitir, con código y folio originales y vigencia renovada para compartir manualmente. Si el número vencido ya se reasignó devuelve `NUMBER_UNAVAILABLE`. Una aceptada o revocada devuelve `CONFLICT`.
 
@@ -61,7 +86,7 @@ await supabase.rpc("manage_invite", { target_id: id, target_action: "revoke" })
 
 ## Postula tu auto
 
-`apply_to_sell(target_brand text, target_model text, target_year integer, target_city text, target_description text, target_photo text)` sirve con sesión y correo confirmado. Reutilizar `applyToSell(formData)` en `src/app/seller-access/actions.ts` para subir la foto privada. Campos brand, model, year, city, description (20–600 caracteres) y photo (hasta 4 MiB). Con sellerAccess habilitado ya existe `/vender/solicitud`. En main falta la página `/vender` con el CTA. `/staff/solicitudes` llama a `list_seller_applications('pending',0)`. Solo admin y superadmin tienen permiso de lectura y decisión. El rol staff básico queda fuera de esta cola.
+`apply_to_sell(target_brand text, target_model text, target_year integer, target_city text, target_description text, target_photo text, target_municipality_id text = null)` sirve con sesión y correo confirmado. Reutilizar `applyToSell(formData)` en `src/app/seller-access/actions.ts` para subir la foto privada. Desde `202612120005_br36_application_municipality.sql`, enviar `municipality_id` (clave INEGI de cinco cifras) en el formulario. La acción lo pasa como `target_municipality_id`. La RPC valida la clave, guarda la ciudad oficial y devuelve `municipalityId` en la cola. Sin clave conserva la ciudad anterior. Campos brand, model, year, city, description (20–600 caracteres) y photo (hasta 4 MiB). Con sellerAccess habilitado ya existe `/vender/solicitud`. En main falta la página `/vender` con el CTA. `/staff/solicitudes` llama a `list_seller_applications('pending',0)`. Solo admin y superadmin tienen permiso de lectura y decisión. El rol staff básico queda fuera de esta cola.
 
 ## Home
 

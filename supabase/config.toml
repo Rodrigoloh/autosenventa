@@ -159,16 +159,13 @@ enabled = true
 site_url = "http://127.0.0.1:3000"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
-# A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
+# Allow dynamic callback parameters (including nested invitation paths) on local app origins.
 additional_redirect_urls = [
-  "http://localhost:3000/auth/callback",
-  "http://localhost:3000/auth/callback?next=/cuenta",
-  "http://localhost:3000/auth/callback?next=/actualizar-password",
+  "http://localhost:3000/auth/callback**",
+  "http://127.0.0.1:3000/auth/callback**",
+  "http://localhost:3217/auth/callback**",
+  "http://127.0.0.1:3217/auth/callback**",
   "http://localhost:3000/auth/confirm?next=/cuenta/nueva-contrasena",
-  "http://127.0.0.1:3000/auth/callback",
-  "http://localhost:3217/auth/callback",
-  "http://localhost:3217/auth/callback?next=/cuenta",
-  "http://localhost:3217/auth/callback?next=/actualizar-password",
   "http://localhost:3217/auth/confirm?next=/cuenta/nueva-contrasena",
   "http://127.0.0.1:3000/auth/confirm?next=/cuenta/nueva-contrasena"
 ]

@@ -17,6 +17,7 @@ const formSchema = z.object({
   brand: z.string().trim().min(1).max(80),
   model: z.string().trim().min(1).max(80),
   year: z.coerce.number().int().min(1886).max(new Date().getUTCFullYear() + 1),
+  municipality_id: z.string().regex(/^\d{5}$/).optional(),
   city: z.string().trim().min(1).max(100),
   // TODO(BR-36): enviar municipality_id (el formulario ya lo manda) cuando apply_to_sell lo acepte.
   description: z.string().trim().min(20).max(600),
@@ -68,6 +69,7 @@ export async function applyToSell(formData: FormData): Promise<SellerResult<Sell
   const { brand, model, year, city, description } = parsed.data;
   const result = await sellerRpc<SellerDecision>("apply_to_sell", {
     target_brand: brand, target_model: model, target_year: year, target_city: city,
+    target_municipality_id: parsed.data.municipality_id ?? null,
     target_description: description, target_photo: path,
   });
   if (!result.ok && result.code !== "UNKNOWN") await storage.remove([path]);

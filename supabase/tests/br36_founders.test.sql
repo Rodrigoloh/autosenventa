@@ -36,6 +36,9 @@ select is(jsonb_array_length(public.get_home_editorial_selection()->'hero'),5,'p
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','e3600000-0000-4000-8000-000000000001',true);
+select ok(not has_function_privilege('anon','public.get_invite_example_listing()','EXECUTE'),'anonymous cannot read staff setting');
+select is(public.set_invite_example_listing(null)->>'ok','true','clear example');
+select is(public.get_invite_example_listing(),'{"ok":true,"data":null}'::jsonb,'no example selected');
 select is(public.set_invite_example_listing((select id from cars where n=7))->>'code','INVALID_LISTING','Tst rejected');
 select is(public.set_invite_example_listing((select id from cars where n=1))->>'ok','true','published example');
 select is(public.issue_invite('staff_founder')->>'code','FORBIDDEN','admin cannot issue EF');
@@ -74,6 +77,7 @@ select set_config('request.jwt.claim.sub','e3600000-0000-4000-8000-000000000004'
 select is(public.redeem_seller_invite(d->>'code')->>'code','EMAIL_UNCONFIRMED','confirmed email required') from codes where k='one';
 select set_config('request.jwt.claim.sub','e3600000-0000-4000-8000-000000000002',true);
 select is(public.list_invites()->>'code','FORBIDDEN','private tracking');
+select is(public.get_invite_example_listing()->>'code','FORBIDDEN','seller cannot read staff setting');
 select is(public.issue_seller_invites()->>'code','FORBIDDEN','legacy endpoint restricted');
 select is(public.redeem_seller_invite(d->>'code')#>>'{data,source}','invite','seller access') from codes where k='one';
 select is(public.redeem_seller_invite(d->>'code')->>'ok','true','VF retry') from codes where k='one';
@@ -84,18 +88,40 @@ select is(public.get_invite_preview(d->>'code')->>'status','used','used for othe
 select is(public.redeem_seller_invite(d->>'code')->>'ok','true','staff redemption') from codes where k='ef';
 select is(public.redeem_seller_invite(d->>'code')->>'ok','true','EF retry') from codes where k='ef';
 select is(public.current_role()::text,'staff','only staff');
+select is(public.get_invite_example_listing()#>>'{data,id}',(select id::text from cars where n=1),'staff reads earlier admin selection');
+select is(public.get_invite_example_listing()->'data',public.get_invite_preview(d->>'code')->'exampleListing',
+ 'staff and preview use the same public card') from codes where k='one';
 select is(public.get_founder_badge('br36user3')->>'label','Equipo fundador No. 01','staff label');
 select ok(exists(select from jsonb_array_elements(public.list_invites()#>'{data,items}') j
  where j->>'status'='aceptada' and j->>'inviteeName'='Privado' and j->>'phone'='555'),'staff tracking');
 select set_config('request.jwt.claim.sub','e3600000-0000-4000-8000-000000000001',true);
 select is(public.manage_invite((d->>'id')::uuid,'revoke')->>'code','CONFLICT','redeemed immutable') from codes where k='one';
+insert into codes values('ordinary',public.issue_invite('seller')->'data');
+select is(public.request_invite_renewal(d->>'code')->>'code','INVALID_INVITE','active invite') from codes where k='ordinary';
 insert into codes values('old',public.issue_invite('seller_founder')->'data');
 reset role;
 update seller_access_private.invites set issued_at=now()-interval '3 days',expires_at=now()-interval '1 day'
  where id=(select (d->>'id')::uuid from codes where k='old');
 select is(public.get_invite_preview(d->>'code')->>'status','expired','expired') from codes where k='old';
+update seller_access_private.invites set issued_at=now()-interval '3 days',expires_at=now()-interval '1 day'
+ where id=(select (d->>'id')::uuid from codes where k='ordinary');
+set local role anon;
+select set_config('request.jwt.claim.sub','',true);
+select is(public.request_invite_renewal('bad')->>'code','INVALID_INVITE','malformed code');
+select is(public.request_invite_renewal(d->>'code')->>'code','INVALID_INVITE','revoked or redeemed') from codes where k in ('one','two');
+select is(public.request_invite_renewal(d->>'code')->>'ok','true','expired renewal') from codes where k in ('ordinary','old');
+select is(public.request_invite_renewal(d->>'code')->>'ok','true','repeat renewal') from codes where k='old';
+select is(public.get_invite_preview(d->>'code')->>'status','expired','request does not extend expiry') from codes where k='old';
+reset role;
+select set_config('request.jwt.claim.sub','e3600000-0000-4000-8000-000000000001',true);
+select ok(exists(select from jsonb_array_elements(public.list_invites()#>'{data,items}') j
+  where j->>'id'=d->>'id' and j->>'status'='Pidió otra' and j->>'renewalRequestedAt' is not null),'staff sees renewal') from codes where k='old';
+select is(public.manage_invite((d->>'id')::uuid,'resend')->>'ok','true','resend requested invite') from codes where k='ordinary';
+select ok(renewal_requested_at is null,'resend clears renewal') from seller_access_private.invites where id=(select (d->>'id')::uuid from codes where k='ordinary');
 select is(public.issue_invite('seller_founder')#>>'{data,folio}','VF-02','reuse after expiry but not after redemption');
 select is(public.manage_invite((d->>'id')::uuid,'resend')->>'code','NUMBER_UNAVAILABLE','cannot double book') from codes where k='old';
 select is(public.issue_invite('seller')#>>'{data,folio}',null,'ordinary invite has no number');
+update public.listings set brand_text='Tst' where id=(select id from cars where n=1);
+select is(public.get_invite_example_listing(),'{"ok":true,"data":null}'::jsonb,'previously selected example is revalidated');
 select * from finish();
 rollback;
