@@ -2,6 +2,17 @@
 
 Aplicar en orden `202612120001_br36_founder_invites.sql`, `202612120002_br36_home_hero.sql` y `202612120003_br36_staff_car_label.sql`. Todas las funciones están en `public` y devuelven JSONB. En Supabase JS, leer primero el error de transporte. Las operaciones privadas devuelven `{ok:true,data:…}` o `{ok:false,code:…}`, salvo revocar, que devuelve `{ok:true}`.
 
+## Retorno de Auth
+
+En Supabase → Authentication → URL Configuration → Redirect URLs, agrega al proyecto de cada entorno solo su patrón. Sustituye el marcador por el host exacto de la aplicación en `NEXT_PUBLIC_SITE_URL`.
+
+- Staging → `https://<host-staging>/auth/callback**`
+- Producción → `https://<host-produccion>/auth/callback**`
+
+Mantén las entradas de confirmación y recuperación. El sufijo permite parámetros como `?next=/invitacion/<codigo>` y también otros sufijos del callback. Evita comodines en el dominio. [Supabase recomienda rutas exactas en producción](https://supabase.com/docs/guides/auth/redirect-urls) cuando los destinos son fijos.
+
+En local, `supabase/config.toml` admite `/auth/callback**` con HTTP en localhost y 127.0.0.1, puertos 3000 y 3217. La configuración se carga al iniciar la pila.
+
 ## Emisión
 
 | Tipo | Serie | Quién emite, reenvía o revoca | Canje |
