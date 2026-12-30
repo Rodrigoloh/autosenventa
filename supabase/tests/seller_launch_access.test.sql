@@ -76,6 +76,7 @@ set local role authenticated;
 select is(jsonb_array_length(public.get_my_seller_invites()->'data'),0,'other users cannot recover invite codes');
 select set_config('request.jwt.claim.sub','e5000000-0000-4000-8000-000000000002',true);
 select is((select count(*)::integer from jsonb_array_elements(public.get_my_seller_invites()->'data') i where i->>'code' is not null),1,'used and expired invitations redact their codes');
+select set_config('request.jwt.claim.sub','e5000000-0000-4000-8000-000000000001',true);
 reset role;
 update seller_access_private.settings set active_limit=4;
 select lives_ok($$insert into public.listings(id,owner_id,title,status,submitted_at) values
