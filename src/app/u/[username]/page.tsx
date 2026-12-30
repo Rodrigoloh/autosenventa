@@ -11,7 +11,7 @@ import { usernameSchema } from "@/lib/auth-validation";
 import { getViewer } from "@/lib/auth";
 import { getPublishedListings } from "@/lib/public-marketplace";
 import { BADGE_LABELS, coverFallback, memberSinceLabel, toPublicProfile } from "@/lib/public-profile";
-import { getFoundingSeller } from "@/lib/seller-access-server";
+import { getFounderLabel } from "@/lib/seller-access-server";
 import { siteConfig } from "@/lib/site-config";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
@@ -44,8 +44,8 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
   const listings = ids.flatMap((id) => { const listing = summaries.get(id); return listing ? [listing] : []; });
   // Adaptador hasta BR-25: lo que no existe queda en null. DRVN_MOCK_PROFILE=1 solo en local, para capturas.
   const profile = toPublicProfile(base, listings.length, process.env.DRVN_MOCK_PROFILE === "1");
-  // Insignia de BR-24 (programa de acceso). Con el programa apagado, getFoundingSeller devuelve false.
-  if (!profile.badges.includes("founder") && await getFoundingSeller(profile.username)) profile.badges.push("founder");
+  const founderLabel = await getFounderLabel(profile.username);
+  if (!profile.badges.includes("founder") && founderLabel) profile.badges.push("founder");
   const cover = profile.cover?.[2400] ?? coverFallback(listings);
   const isOwner = siteConfig.features.profileEditing && viewer?.username === profile.username;
 
@@ -72,7 +72,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
           <div className="min-w-0 flex-1 lg:pb-2">
             {profile.badges.length ? (
               <ul aria-label="Insignias" className="mb-2.5 flex flex-wrap gap-2">
-                {profile.badges.map((badge) => <li key={badge} className="antetitulo text-acento">{BADGE_LABELS[badge]}</li>)}
+                {profile.badges.map((badge) => <li key={badge} className="antetitulo text-acento">{founderLabel ?? BADGE_LABELS[badge]}</li>)}
               </ul>
             ) : null}
             <h1 className="titulo text-[clamp(2rem,6vw,3.25rem)] leading-[1.02] tracking-[-0.04em] [overflow-wrap:anywhere]">

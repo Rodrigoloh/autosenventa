@@ -1,3 +1,4 @@
+import { createClient } from "@/lib/supabase/server";
 import { siteConfig } from "@/lib/site-config";
 import type { SellerAccess } from "@/lib/seller-access";
 import { sellerActions } from "@/lib/seller-access-actions";
@@ -21,7 +22,8 @@ export function sellEntry(viewer: unknown, access: SellerAccess | null) {
   return { href: "/cuenta/anuncios/nuevo", label: "Vender" };
 }
 
-export async function getFoundingSeller(username: string) {
-  if (!siteConfig.features.sellerAccess) return false;
-  return sellerAccessAdapter().getFoundingSeller(username);
+export async function getFounderLabel(username: string): Promise<string | null> {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("get_founder_badge", { target_username: username });
+  return typeof data?.label === "string" ? data.label : null;
 }
