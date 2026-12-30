@@ -73,7 +73,9 @@ const selectedId = result.data?.id ?? null
 
 ## Seguimiento
 
-`list_invites(target_offset integer = 0)` devuelve a staff `data.items` (hasta 50) y `data.total`, más recientes primero. Cada fila incluye id, type, folio, inviteeName, carLabel, phone, messengerUrl, internalNote, issuedAt, openedAt, acceptedAt, expiresAt, revokedAt y status (enviada, abierta, aceptada, vencida o revocada).
+`list_invites(target_offset integer = 0)` devuelve a staff `data.items` (hasta 50) y `data.total`, más recientes primero. Cada fila incluye id, type, folio, inviteeName, carLabel, phone, messengerUrl, internalNote, issuedAt, openedAt, acceptedAt, expiresAt, revokedAt y status (enviada, abierta, aceptada, vencida, Pidió otra o revocada).
+
+Desde `202612120006_br36_invite_renewal.sql`, llamar a `supabase.rpc("request_invite_renewal", { code })` desde la pantalla de enlace vencido (anon o authenticated). Devuelve `{ok:true,data:null}` incluso al repetir, o `INVALID_INVITE` si no corresponde. No cambia la vigencia ni reserva folio. En `list_invites`, mostrar `status: "Pidió otra"` con `renewalRequestedAt` y permitir reenviar o revocar. Ambas acciones limpian la solicitud al completarse.
 
 `manage_invite(target_id uuid, target_action text, expires_at timestamptz = null)` admite `resend` y `revoke`. Reenviar devuelve la misma estructura que emitir, con código y folio originales y vigencia renovada para compartir manualmente. Si el número vencido ya se reasignó devuelve `NUMBER_UNAVAILABLE`. Una aceptada o revocada devuelve `CONFLICT`.
 

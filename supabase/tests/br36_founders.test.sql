@@ -96,11 +96,28 @@ select ok(exists(select from jsonb_array_elements(public.list_invites()#>'{data,
  where j->>'status'='aceptada' and j->>'inviteeName'='Privado' and j->>'phone'='555'),'staff tracking');
 select set_config('request.jwt.claim.sub','e3600000-0000-4000-8000-000000000001',true);
 select is(public.manage_invite((d->>'id')::uuid,'revoke')->>'code','CONFLICT','redeemed immutable') from codes where k='one';
+insert into codes values('ordinary',public.issue_invite('seller')->'data');
+select is(public.request_invite_renewal(d->>'code')->>'code','INVALID_INVITE','active invite') from codes where k='ordinary';
 insert into codes values('old',public.issue_invite('seller_founder')->'data');
 reset role;
 update seller_access_private.invites set issued_at=now()-interval '3 days',expires_at=now()-interval '1 day'
  where id=(select (d->>'id')::uuid from codes where k='old');
 select is(public.get_invite_preview(d->>'code')->>'status','expired','expired') from codes where k='old';
+update seller_access_private.invites set issued_at=now()-interval '3 days',expires_at=now()-interval '1 day'
+ where id=(select (d->>'id')::uuid from codes where k='ordinary');
+set local role anon;
+select set_config('request.jwt.claim.sub','',true);
+select is(public.request_invite_renewal('bad')->>'code','INVALID_INVITE','malformed code');
+select is(public.request_invite_renewal(d->>'code')->>'code','INVALID_INVITE','revoked or redeemed') from codes where k in ('one','two');
+select is(public.request_invite_renewal(d->>'code')->>'ok','true','expired renewal') from codes where k in ('ordinary','old');
+select is(public.request_invite_renewal(d->>'code')->>'ok','true','repeat renewal') from codes where k='old';
+select is(public.get_invite_preview(d->>'code')->>'status','expired','request does not extend expiry') from codes where k='old';
+reset role;
+select set_config('request.jwt.claim.sub','e3600000-0000-4000-8000-000000000001',true);
+select ok(exists(select from jsonb_array_elements(public.list_invites()#>'{data,items}') j
+  where j->>'id'=d->>'id' and j->>'status'='Pidió otra' and j->>'renewalRequestedAt' is not null),'staff sees renewal') from codes where k='old';
+select is(public.manage_invite((d->>'id')::uuid,'resend')->>'ok','true','resend requested invite') from codes where k='ordinary';
+select ok(renewal_requested_at is null,'resend clears renewal') from seller_access_private.invites where id=(select (d->>'id')::uuid from codes where k='ordinary');
 select is(public.issue_invite('seller_founder')#>>'{data,folio}','VF-02','reuse after expiry but not after redemption');
 select is(public.manage_invite((d->>'id')::uuid,'resend')->>'code','NUMBER_UNAVAILABLE','cannot double book') from codes where k='old';
 select is(public.issue_invite('seller')#>>'{data,folio}',null,'ordinary invite has no number');
