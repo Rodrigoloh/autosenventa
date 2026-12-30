@@ -25,13 +25,19 @@ export default async function HomePage() {
   ]);
   // Selección editorial (BR-19): define hero y badges; Destacados se completa con publicados (ver featuredWithFill).
   // Si la RPC falla, la home no se cae: queda sin selección y esas secciones se ocultan.
-  const selection = await getHomeEditorialSelection().catch(() => ({ weekly: null, premium: [], featured: [] }));
+  const selection = await getHomeEditorialSelection().catch(() => ({ weekly: null, premium: [], featured: [], hero: undefined }));
   const picks = await loadHomePicks(createEditorialHomePicks(selection));
   const tabs = exploreTabs(counts, listings);
   // Sin Auto de la semana (p. ej. ningún anuncio llega al puntaje editorial), el hero no queda vacío si hay publicados.
   const fallback = picks.weekly ? null : heroFallback(picks, listings);
   // Destacados: editoriales primero; con menos de 3, relleno con los de mayor puntaje sin repetir el hero.
-  const heroDesktop = picks.weekly ? picks.hero : fallback ? [fallback.listing, ...picks.premium] : [];
+  const byId = new Map(listings.map((listing) => [listing.id, listing]));
+  const heroDesktop = selection.hero?.flatMap(({ id }) => {
+    const listing = byId.get(id);
+    return listing ? [listing] : [];
+  }) ?? (picks.weekly ? picks.hero : fallback ? [fallback.listing] : []);
+  const weekly = heroDesktop[0]?.id === picks.weekly?.id ? picks.weekly : null;
+  const fillIds = selection.hero?.filter((card) => card.labelType === "fill").map((card) => card.id);
   const destacadosEscritorio = featuredWithFill(picks.featured, listings, heroDesktop.map((listing) => listing.id));
   const heroMovil = picks.weekly ?? fallback?.listing ?? null;
   const destacadosMovil = featuredWithFill(picks.mobileFeatured, listings, heroMovil ? [heroMovil.id] : []);
@@ -49,8 +55,7 @@ export default async function HomePage() {
     <main className="public-shell min-w-0 flex-1">
       <div className="hidden lg:block">
       <h1 className="sr-only">Autos interesantes, publicados por sus propietarios</h1>
-      {picks.weekly ? <HeroRotator weekly={picks.weekly} premium={picks.premium} />
-        : fallback ? <HeroRotator weekly={null} premium={[fallback.listing, ...picks.premium.filter((listing) => listing.id !== fallback.listing.id)]} badge={fallback.badge} />
+      {heroDesktop.length ? <HeroRotator weekly={weekly} premium={weekly ? heroDesktop.slice(1) : heroDesktop} fillIds={fillIds} />
         : sinAutos}
       {destacadosEscritorio.listings.length ? <FeaturedRow listings={destacadosEscritorio.listings} /> : null}
       <ExploreGrid tabs={tabs} />

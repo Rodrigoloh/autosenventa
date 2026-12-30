@@ -2,9 +2,15 @@ import type { PublicListingSummary } from "@/lib/public-marketplace";
 
 export type EditorialPeriod = { startsAt: string; endsAt: string };
 export type EditorialSource = "manual" | "automatic";
+export type HeroCard = {
+  id: string; folio: string; title: string; priceMxn: number | null; city: string | null;
+  cover: { url: string; width: number; height: number };
+  labelType: "weekly" | "featured" | "fill";
+};
 export type EditorialPick = { listing: PublicListingSummary; source: EditorialSource };
 export type WeeklyPick = EditorialPick & EditorialPeriod & { quote: string | null };
 export type HomeEditorialSelection = {
+  hero?: HeroCard[];
   weekly: WeeklyPick | null;
   premium: EditorialPick[];
   featured: EditorialPick[];
