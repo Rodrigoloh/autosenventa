@@ -7,7 +7,7 @@ import { FeaturedCarousel } from "@/components/home-mobile/featured-carousel";
 import { matchesExplore } from "@/lib/explore";
 import { exploreImagePath, exploreImageSlug } from "@/lib/explore-images";
 import { getHomeEditorialSelection } from "@/app/editorial/actions";
-import { createEditorialHomePicks, featuredWithFill, heroFromCards, heroSlides, loadHomePicks } from "@/lib/home-picks";
+import { createEditorialHomePicks, featuredWithFill, heroFromCards, heroLimit, heroSlides, loadHomePicks } from "@/lib/home-picks";
 import Link from "next/link";
 import { getRecentPage } from "@/app/recent-actions";
 import { EMPTY_RECENT_FILTERS } from "@/lib/recent-feed";
@@ -30,7 +30,8 @@ export default async function HomePage() {
   // Hero: un auto distinto por slide (semana → editoriales → relleno por puntaje, máximo 5).
   // Destacados nunca repite un auto del hero, ni en escritorio ni en móvil.
   // BR-36: `selection.hero` ya viene ordenado (hasta 5). Vacío (p. ej. ningún publicado con foto) o ausente: selección local, para que el hero no quede vacío habiendo publicados.
-  const hero = selection.hero?.length ? heroFromCards(selection.hero, listings) : heroSlides(picks, listings);
+  const limit = heroLimit(listings.filter((listing) => listing.photos.some((photo) => photo.url)).length);
+  const hero = (selection.hero?.length ? heroFromCards(selection.hero, listings) : heroSlides(picks, listings)).slice(0, limit);
   const heroIds = hero.map((slide) => slide.listing.id);
   const destacadosEscritorio = featuredWithFill([...picks.premium, ...picks.featured], listings, heroIds);
   const destacadosMovil = featuredWithFill([...picks.premium, ...picks.featured], listings, heroIds, 6);

@@ -35,11 +35,11 @@ export default async function RootLayout({
       className={`${interTight.variable} ${instrumentSerif.variable} ${dmMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-noche text-hueso">
-        <SiteHeader />
+        <div data-cromo className="contents"><SiteHeader /></div>
         {/* Protección contra el desborde horizontal: el clip va aquí y no en un ancestro del header, para no romper su sticky. */}
         <div className="flex min-w-0 flex-1 flex-col overflow-x-clip">{children}</div>
-        <SiteFooter sellHref={sellHref} />
-        <BottomNav sellHref={sellHref} viewer={viewer ? { username: viewer.username ?? null, displayName: viewer.display_name ?? null, role: viewer.role } : null} />
+        <div data-cromo className="contents"><SiteFooter sellHref={sellHref} /></div>
+        <div data-cromo className="contents"><BottomNav sellHref={sellHref} viewer={viewer ? { username: viewer.username ?? null, displayName: viewer.display_name ?? null, role: viewer.role } : null} /></div>
       </body>
     </html>
   );

@@ -1,3 +1,6 @@
+import { CopyButton } from "@/components/invitacion/staff";
+import { getPublicEnv } from "@/lib/env";
+import { publishedMessage } from "@/lib/invitacion";
 import { hasRequiredRole } from "@/lib/auth-policy";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -112,7 +115,13 @@ export default async function ReviewListingPage({ params, searchParams }: { para
       </header>
       {listing.status === "published" || listing.status === "paused" ? <ListingPublicationControls listingId={id} status={listing.status} returnView={returnView} /> : null}
       {decide ? <ReviewDecisionForm listingId={id} returnView={returnView} /> : null}
-      {listing.status === "published" ? <Link href={`/autos/${id}`} className="mt-6 inline-flex min-h-12 items-center rounded-full bg-hueso px-5 text-nota font-medium text-noche">Ver publicación pública</Link> : null}
+      {listing.status === "published" ? (
+        <div className="mt-6 flex flex-wrap gap-2">
+          <Link href={`/autos/${id}`} className="inline-flex min-h-12 items-center rounded-full bg-hueso px-5 text-nota font-medium text-noche">Ver publicación pública</Link>
+          {/* Solo interfaz: mensaje para avisarle al vendedor, con su folio y el link público. */}
+          {listing.folio ? <CopyButton variant="secondary" className="min-h-12" text={publishedMessage(listing.folio, `${getPublicEnv().NEXT_PUBLIC_SITE_URL.replace(/\/$/, "")}/autos/${id}`)} /> : null}
+        </div>
+      ) : null}
       <div className="mt-8"><ListingPhotoGallery photos={photos} /></div>
       <section className="mt-10 border-t border-linea pt-7">
         <h2 className="text-guia font-medium text-hueso">El auto</h2>

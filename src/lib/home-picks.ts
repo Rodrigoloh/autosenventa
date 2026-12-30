@@ -135,3 +135,6 @@ export function heroFromCards(cards: { id: string; labelType: keyof typeof LABEL
     return listing ? [{ listing, label: LABEL[card.labelType] }] : [];
   }).slice(0, max);
 }
+
+/** Reparto: el hero deja siempre al menos 3 autos para Destacados. hero = mín(5, publicados con foto − 3), mínimo 1. */
+export const heroLimit = (publishedWithPhoto: number) => Math.max(1, Math.min(HERO_MAX, publishedWithPhoto - FEATURED_MIN));

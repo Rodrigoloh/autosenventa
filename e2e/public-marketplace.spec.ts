@@ -82,7 +82,7 @@ test("marketplace público descubre únicamente publicaciones y conserva el fluj
     await expect(page.getByRole("heading", { name: "Eventos" })).toBeVisible();
 
     const sell = page.getByRole("banner").getByRole("link", { name: "Vender", exact: true });
-    await expect(sell).toHaveAttribute("href", "/login?next=%2Fcuenta%2Fanuncios%2Fnuevo");
+    await expect(sell).toHaveAttribute("href", "/vender");
     await sell.click();
     await expect(page).toHaveURL(/\/login\?next=%2Fcuenta%2Fanuncios%2Fnuevo$/);
     await expect(page.locator('input[name="next"]')).toHaveValue("/cuenta/anuncios/nuevo");

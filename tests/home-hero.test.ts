@@ -31,3 +31,8 @@ test("hero BR-36: respeta el orden y las etiquetas del contrato; omite los que n
   assert.deepEqual(ids(slides), ["id-3", "id-1", "id-2"]);
   assert.deepEqual(slides.map((slide) => slide.label), ["Auto de la semana", "Destacado", null]);
 });
+
+test("reparto: el hero deja al menos 3 para Destacados; mínimo 1, máximo 5", async () => {
+  const { heroLimit } = await import("../src/lib/home-picks");
+  assert.deepEqual([0, 1, 3, 4, 5, 6, 8, 9, 20].map(heroLimit), [1, 1, 1, 1, 2, 3, 5, 5, 5]);
+});

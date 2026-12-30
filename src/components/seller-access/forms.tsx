@@ -1,5 +1,7 @@
 "use client";
 
+import { MunicipioPicker } from "./municipio-picker";
+
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Check } from "lucide-react";
@@ -46,7 +48,7 @@ export function ApplicationForm() {
         <label><span className={label}>Marca</span><input name="brand" required maxLength={80} autoComplete="off" placeholder="Datsun" className={field} /></label>
         <label><span className={label}>Modelo</span><input name="model" required maxLength={80} autoComplete="off" placeholder="240Z" className={field} /></label>
         <label><span className={label}>Año</span><input name="year" required inputMode="numeric" pattern="[0-9]{4}" maxLength={4} placeholder="1972" className={field} /></label>
-        <label><span className={label}>Ciudad</span><input name="city" required maxLength={100} placeholder="Saltillo, Coahuila" className={field} /></label>
+        <MunicipioPicker labelClass={label} fieldClass={field} />
       </div>
       <label>
         <span className={label}>Una foto del auto</span>

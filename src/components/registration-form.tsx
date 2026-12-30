@@ -8,7 +8,8 @@ import { USERNAME_MESSAGES, type UsernameValidationCode } from "@/lib/auth-valid
 
 type RegistrationError = UsernameValidationCode | "occupied" | "invalid" | "signup";
 
-export function RegistrationForm({ error }: { error?: RegistrationError }) {
+/** `next`: a dónde volver tras confirmar el correo (p. ej. una invitación). Se conserva en el link de confirmación. */
+export function RegistrationForm({ error, next }: { error?: RegistrationError; next?: string }) {
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const mismatch = confirmation.length > 0 && password !== confirmation;
@@ -21,6 +22,7 @@ export function RegistrationForm({ error }: { error?: RegistrationError }) {
       <h1 className="text-4xl titulo">Crear cuenta</h1>
       {serverMessage ? <p role="alert" className="mt-6 border px-4 py-3 text-sm">{serverMessage}</p> : null}
       <form action={signUp} className="mt-10 space-y-5">
+        {next ? <input type="hidden" name="next" value={next} /> : null}
         <UsernameField id="registration-username" />
         <label className="block text-sm font-semibold">Correo<input name="email" type="email" required autoComplete="email" className="mt-2 h-12 w-full border bg-campo px-3 font-normal" /></label>
         <label className="block text-sm font-semibold">Contraseña<input name="password" type="password" required minLength={8} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 h-12 w-full border bg-campo px-3 font-normal" /></label>
@@ -28,7 +30,7 @@ export function RegistrationForm({ error }: { error?: RegistrationError }) {
         {mismatch ? <p role="alert" className="text-sm font-semibold text-peligro">Las contraseñas no coinciden.</p> : null}
         <button type="submit" disabled={mismatch} className="h-12 w-full rounded-full bg-hueso text-sm font-bold text-noche hover:bg-hueso/90 disabled:opacity-50">Registrarme</button>
       </form>
-      <Link href="/login" className="mt-6 inline-block text-sm underline underline-offset-4">Ya tengo una cuenta</Link>
+      <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="mt-6 inline-block text-sm underline underline-offset-4">Ya tengo una cuenta</Link>
     </main>
   );
 }

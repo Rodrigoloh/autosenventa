@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
+import { heroLimit } from "../src/lib/home-picks";
 import { adminClient, createConfirmedUser, deleteUsers } from "./support";
 
 // Hero: cada slide es un auto distinto (máximo 5), rota sola cada 6 s, etiquetados primero
@@ -29,6 +30,13 @@ test("inicio: el hero rota entre autos distintos, en orden, sin repetir en Desta
     })).error).toBeNull();
   }
 
+  // Reparto: hero = mín(5, publicados con foto − 3), mínimo 1; el resto alimenta Destacados.
+  const media = await admin.from("listing_media").select("listing_id,listings!inner(status,deletion_started_at)")
+    .eq("listings.status", "published").is("listings.deletion_started_at", null).is("deletion_started_at", null);
+  expect(media.error).toBeNull();
+  const limit = heroLimit(new Set(media.data!.map((row) => row.listing_id)).size);
+  expect(limit).toBeGreaterThanOrEqual(3);
+
   try {
     for (const [width, para, scope] of [[390, "movil", ".lg\\:hidden"], [1440, "escritorio", ".hidden.lg\\:block"]] as const) {
       const context = await browser.newContext({ viewport: { width, height: 900 } });
@@ -39,7 +47,7 @@ test("inicio: el hero rota entre autos distintos, en orden, sin repetir en Desta
       const slides = hero.locator("[data-hero-slide]");
       const heroIds = await slides.evaluateAll((items) => items.map((item) => item.getAttribute("data-hero-slide")));
       expect(heroIds.length).toBeGreaterThanOrEqual(2);
-      expect(heroIds.length).toBeLessThanOrEqual(5);
+      expect(heroIds.length).toBeLessThanOrEqual(limit);
       expect(new Set(heroIds).size).toBe(heroIds.length);
 
       // Orden: etiquetados (semana, luego destacados) antes que el relleno; «Auto de la semana» solo en el primero.
@@ -70,9 +78,11 @@ test("inicio: el hero rota entre autos distintos, en orden, sin repetir en Desta
 
       // Destacados no repite ninguno del hero.
       const destacados = page.locator(`main ${scope}`).getByRole("region", { name: "Destacados" });
-      if (await destacados.count()) {
+      await expect(destacados).toBeVisible();
+      {
         const featured = await destacados.locator("[data-listing-id]").evaluateAll((items) => items.map((item) => item.getAttribute("data-listing-id")));
         expect(featured.filter((id) => heroIds.includes(id))).toEqual([]);
+        expect(featured.length).toBeGreaterThanOrEqual(3);
       }
 
       if (para === "escritorio") {

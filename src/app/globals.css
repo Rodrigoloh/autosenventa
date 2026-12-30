@@ -301,3 +301,6 @@ button, select { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .tarjeta-entra, .tarjeta-sale, .hoja-sube, .velo-entra, .foto-cargando::after { animation: none; }
 }
+
+/* Páginas de enfoque (landing de invitación): sin header, footer ni barra inferior del sitio; llevan su propio logo. */
+body:has([data-sin-cromo]) [data-cromo] { display: none; }

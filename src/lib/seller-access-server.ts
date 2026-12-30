@@ -15,11 +15,10 @@ export async function getViewerSellerAccess(viewer: { id: string } | null): Prom
   return result.ok && result.data.programEnabled ? result.data : null;
 }
 
-/** «Vender» lleva a crear el anuncio; sin acceso, a la solicitud. Sin sesión, al acceso con regreso. */
+/** «Vender» siempre apunta a /vender, que decide: asistente para quien puede publicar; si no, postulación. */
 export function sellEntry(viewer: unknown, access: SellerAccess | null) {
-  if (!viewer) return { href: "/login?next=%2Fcuenta%2Fanuncios%2Fnuevo", label: "Vender" };
-  if (access && !access.canCreateListing) return { href: "/vender/solicitud", label: "Solicita publicar" };
-  return { href: "/cuenta/anuncios/nuevo", label: "Vender" };
+  if (viewer && access && !access.canCreateListing) return { href: "/vender", label: "Solicita publicar" };
+  return { href: "/vender", label: "Vender" };
 }
 
 export async function getFounderLabel(username: string): Promise<string | null> {

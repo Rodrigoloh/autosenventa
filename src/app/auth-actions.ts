@@ -1,6 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { NEXT_COOKIE } from "@/lib/auth-next";
 import { createClient } from "@/lib/supabase/server";
 import { getPublicEnv } from "@/lib/env";
 import {
@@ -39,15 +41,18 @@ export async function signOut() {
 export async function signUp(formData: FormData) {
   const input = Object.fromEntries(formData);
   const rawUsername = typeof input.username === "string" ? input.username : "";
+  // `next` (p. ej. /invitacion/<código>/bienvenida) sobrevive a los errores y viaja en el link de confirmación.
+  const next = safeInternalPath(formData.get("next")?.toString() ?? null, "");
+  const back = (error: string) => `/registro?error=${error}${next ? `&next=${encodeURIComponent(next)}` : ""}`;
   const usernameCode = usernameValidationCode(rawUsername);
-  if (usernameCode) redirect(`/registro?error=${usernameCode}`);
+  if (usernameCode) redirect(back(usernameCode));
   const parsed = registrationSchema.safeParse(input);
-  if (!parsed.success) redirect("/registro?error=invalid");
+  if (!parsed.success) redirect(back("invalid"));
   const supabase = await createClient();
   const availability = await supabase.rpc("is_username_available", { candidate: parsed.data.username });
-  if (!availability.error && availability.data !== true) redirect("/registro?error=occupied");
+  if (!availability.error && availability.data !== true) redirect(back("occupied"));
   const env = getPublicEnv();
-  if (!(await allowSellerProgramSignup())) redirect("/registro?error=signup");
+  if (!(await allowSellerProgramSignup())) redirect(back("signup"));
   const { error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
@@ -56,11 +61,15 @@ export async function signUp(formData: FormData) {
       data: { username: parsed.data.username },
     },
   });
+  // Regreso tras confirmar el correo. Supabase solo acepta URLs de regreso exactas (additional_redirect_urls), así que
+  // `next` no viaja en emailRedirectTo: queda en una cookie que /auth/callback lee.
+  // TODO(BR-36): con un patrón `/auth/callback**` permitido en Auth, mandar también `?next=` en emailRedirectTo.
+  if (!error && next) (await cookies()).set(NEXT_COOKIE, next, { httpOnly: true, sameSite: "lax", secure: env.NEXT_PUBLIC_SITE_URL.startsWith("https:"), maxAge: 7 * 86_400, path: "/" });
   if (error) {
     const retry = await supabase.rpc("is_username_available", { candidate: parsed.data.username });
-    redirect(!retry.error && retry.data !== true ? "/registro?error=occupied" : "/registro?error=signup");
+    redirect(!retry.error && retry.data !== true ? back("occupied") : back("signup"));
   }
-  redirect("/login?registered=1");
+  redirect(`/login?registered=1${next ? `&next=${encodeURIComponent(next)}` : ""}`);
 }
 
 export async function checkUsernameAvailabilityAction(value: string) {
