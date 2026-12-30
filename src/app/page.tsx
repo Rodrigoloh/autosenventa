@@ -29,8 +29,8 @@ export default async function HomePage() {
   const tabs = exploreTabs(counts, listings);
   // Hero: un auto distinto por slide (semana → editoriales → relleno por puntaje, máximo 5).
   // Destacados nunca repite un auto del hero, ni en escritorio ni en móvil.
-  // BR-36: `selection.hero` ya viene ordenado (hasta 5). Sin él (RPC vieja o caída), selección local equivalente.
-  const hero = selection.hero ? heroFromCards(selection.hero, listings) : heroSlides(picks, listings);
+  // BR-36: `selection.hero` ya viene ordenado (hasta 5). Vacío (p. ej. ningún publicado con foto) o ausente: selección local, para que el hero no quede vacío habiendo publicados.
+  const hero = selection.hero?.length ? heroFromCards(selection.hero, listings) : heroSlides(picks, listings);
   const heroIds = hero.map((slide) => slide.listing.id);
   const destacadosEscritorio = featuredWithFill([...picks.premium, ...picks.featured], listings, heroIds);
   const destacadosMovil = featuredWithFill([...picks.premium, ...picks.featured], listings, heroIds, 6);

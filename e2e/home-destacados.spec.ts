@@ -11,7 +11,8 @@ test("inicio: Destacados con relleno, numeración 01–04 sin repetir el hero", 
   const admin = adminClient();
   const owner = await createConfirmedUser(admin, "home-destacados");
   const model = (await admin.from("models").select("id,brand_id").eq("active", true).limit(1).single()).data!;
-  const rows = Array.from({ length: 4 }, (_, i) => ({
+  // 9 publicados: el hero toma hasta 5 y no se repiten, así que Destacados conserva al menos 4 para el relleno.
+  const rows = Array.from({ length: 9 }, (_, i) => ({
     owner_id: owner.id, status: "published", published_at: new Date(Date.now() - i * 60_000).toISOString(), is_featured: false,
     year: 2000 + i, brand_id: model.brand_id, model_id: model.id, variant: `Relleno ${i}`, price_mxn: 300000 + i, title: "ignorado",
   }));

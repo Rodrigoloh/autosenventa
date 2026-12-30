@@ -28,9 +28,10 @@ const arrow = cn("absolute top-1/2 z-10 grid size-12 -translate-y-1/2 place-item
  */
 export function HeroCarousel({ slides, para }: { slides: HeroSlide[]; para: "escritorio" | "movil" }) {
   const track = useRef<HTMLUListElement>(null);
+  const area = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const count = slides.length;
-  useAutoAdvance(track, count, HERO_INTERVAL_MS);
+  useAutoAdvance(track, count, HERO_INTERVAL_MS, area);
   if (!count) return null;
   const desktop = para === "escritorio";
 
@@ -47,14 +48,14 @@ export function HeroCarousel({ slides, para }: { slides: HeroSlide[]; para: "esc
   };
 
   return (
-    <section aria-roledescription="carrusel" aria-label="Auto de la semana y destacados" data-nivel="semana" data-hero={para}
+    <section aria-roledescription="carrusel" aria-label="Autos en portada" data-nivel="semana" data-hero={para}
       onKeyDown={(event) => {
         if (event.key === "ArrowLeft") { event.preventDefault(); goTo(active - 1); }
         if (event.key === "ArrowRight") { event.preventDefault(); goTo(active + 1); }
       }}
       className={cn("bg-[var(--section-bg)]", desktop ? "pt-6" : "-mt-16")}>
       <div className={cn(desktop && "mx-auto max-w-7xl px-8")}>
-        <div className="group/hero relative">
+        <div ref={area} className="group/hero relative">
           <ul ref={track} onScroll={onScroll}
             className={cn("sin-barra flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain bg-grafito",
               desktop ? "h-[clamp(22rem,calc(100svh-18rem),36rem)] rounded-[0.875rem]" : "h-[clamp(26rem,70svh,38rem)]")}>

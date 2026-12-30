@@ -10,10 +10,12 @@ const ease = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 
  * Se pausa al tocarla, arrastrarla, enfocarla o con el puntero encima, y reanuda `interval` ms después de soltarla.
  * No corre fuera de pantalla, con la pestaña oculta ni con movimiento reducido. De la última vuelve a la primera.
  */
-export function useAutoAdvance(ref: RefObject<HTMLElement | null>, count: number, interval = 5000) {
+/** `area`: zona que pausa con puntero, toque o foco (p. ej. pista + flechas). Por defecto, la pista. */
+export function useAutoAdvance(ref: RefObject<HTMLElement | null>, count: number, interval = 5000, area?: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const track = ref.current;
     if (!track || count < 2) return;
+    const zone = area?.current ?? track;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     let timer: ReturnType<typeof setTimeout> | undefined;
     let frame = 0;
@@ -45,7 +47,7 @@ export function useAutoAdvance(ref: RefObject<HTMLElement | null>, count: number
       frame = requestAnimationFrame(step);
     };
     const hold = () => { holding = true; cancelSlide(); stop(); };
-    const release = () => { if (track.matches(":hover")) return; holding = false; schedule(); };
+    const release = () => { if (zone.matches(":hover")) return; holding = false; schedule(); };
     const onVisibility = () => (document.visibilityState === "visible" ? schedule() : stop());
 
     const observer = new IntersectionObserver(([entry]) => {
@@ -57,14 +59,14 @@ export function useAutoAdvance(ref: RefObject<HTMLElement | null>, count: number
       ["pointerdown", hold], ["touchstart", hold], ["focusin", hold], ["mouseenter", hold],
       ["pointerup", release], ["touchend", release], ["focusout", release], ["mouseleave", release],
     ];
-    for (const [name, handler] of events) track.addEventListener(name, handler, { passive: true });
+    for (const [name, handler] of events) zone.addEventListener(name, handler, { passive: true });
     document.addEventListener("visibilitychange", onVisibility);
     reduce.addEventListener("change", schedule);
     return () => {
       observer.disconnect(); stop(); cancelSlide();
-      for (const [name, handler] of events) track.removeEventListener(name, handler);
+      for (const [name, handler] of events) zone.removeEventListener(name, handler);
       document.removeEventListener("visibilitychange", onVisibility);
       reduce.removeEventListener("change", schedule);
     };
-  }, [ref, count, interval]);
+  }, [ref, count, interval, area]);
 }
