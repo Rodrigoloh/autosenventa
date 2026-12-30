@@ -102,3 +102,26 @@ export function featuredWithFill(editorial: PublicListingSummary[], listings: Pu
     : [...listings].sort(byScoreThenNewest).filter((listing) => !skip.has(listing.id)).slice(0, FEATURED_MIN - picked.length);
   return { listings: [...picked, ...fill], editorialIds: picked.map((listing) => listing.id) };
 }
+
+export const HERO_MAX = 5;
+export type HeroSlide = { listing: PublicListingSummary; label: "Auto de la semana" | "Destacado" | null };
+
+/**
+ * Hero: un auto distinto por slide, máximo HERO_MAX. Orden: Auto de la semana → destacados editoriales en su orden
+ * (premium y luego destacados) → relleno con los publicados de mayor puntaje (a igual puntaje, el más reciente).
+ * Solo la semana y los editoriales llevan etiqueta; el relleno no.
+ * TODO(BR-36): si Codex confirma una RPC del hero, sustituir esta selección local por la suya (misma forma HeroSlide).
+ */
+export function heroSlides(picks: { weekly: PublicListingSummary | null; premium: PublicListingSummary[]; featured: PublicListingSummary[] }, listings: PublicListingSummary[], max = HERO_MAX): HeroSlide[] {
+  const seen = new Set<string>();
+  const slides: HeroSlide[] = [];
+  const add = (listing: PublicListingSummary, label: HeroSlide["label"]) => {
+    if (slides.length >= max || seen.has(listing.id)) return;
+    seen.add(listing.id);
+    slides.push({ listing, label });
+  };
+  if (picks.weekly) add(picks.weekly, "Auto de la semana");
+  [...picks.premium, ...picks.featured].forEach((listing) => add(listing, "Destacado"));
+  [...listings].sort(byScoreThenNewest).forEach((listing) => add(listing, null));
+  return slides;
+}

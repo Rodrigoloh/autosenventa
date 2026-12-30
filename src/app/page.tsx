@@ -1,14 +1,13 @@
 import { ExploreGrid } from "@/components/home-desktop/explore-grid";
 import { FeaturedRow } from "@/components/home-desktop/featured-row";
 import { RecentFeed } from "@/components/home/recent-feed";
-import { HeroRotator } from "@/components/home-desktop/hero-rotator";
+import { HeroCarousel } from "@/components/home/hero-carousel";
 import { ExploreLevels, type ExploreTab } from "@/components/home-mobile/explore-levels";
 import { FeaturedCarousel } from "@/components/home-mobile/featured-carousel";
-import { WeekCar } from "@/components/home-mobile/week-car";
 import { matchesExplore } from "@/lib/explore";
 import { exploreImagePath, exploreImageSlug } from "@/lib/explore-images";
 import { getHomeEditorialSelection } from "@/app/editorial/actions";
-import { createEditorialHomePicks, featuredWithFill, heroFallback, loadHomePicks } from "@/lib/home-picks";
+import { createEditorialHomePicks, featuredWithFill, heroSlides, loadHomePicks } from "@/lib/home-picks";
 import Link from "next/link";
 import { getRecentPage } from "@/app/recent-actions";
 import { EMPTY_RECENT_FILTERS } from "@/lib/recent-feed";
@@ -28,13 +27,12 @@ export default async function HomePage() {
   const selection = await getHomeEditorialSelection().catch(() => ({ weekly: null, premium: [], featured: [] }));
   const picks = await loadHomePicks(createEditorialHomePicks(selection));
   const tabs = exploreTabs(counts, listings);
-  // Sin Auto de la semana (p. ej. ningún anuncio llega al puntaje editorial), el hero no queda vacío si hay publicados.
-  const fallback = picks.weekly ? null : heroFallback(picks, listings);
-  // Destacados: editoriales primero; con menos de 3, relleno con los de mayor puntaje sin repetir el hero.
-  const heroDesktop = picks.weekly ? picks.hero : fallback ? [fallback.listing, ...picks.premium] : [];
-  const destacadosEscritorio = featuredWithFill(picks.featured, listings, heroDesktop.map((listing) => listing.id));
-  const heroMovil = picks.weekly ?? fallback?.listing ?? null;
-  const destacadosMovil = featuredWithFill(picks.mobileFeatured, listings, heroMovil ? [heroMovil.id] : []);
+  // Hero: un auto distinto por slide (semana → editoriales → relleno por puntaje, máximo 5).
+  // Destacados nunca repite un auto del hero, ni en escritorio ni en móvil.
+  const hero = heroSlides(picks, listings);
+  const heroIds = hero.map((slide) => slide.listing.id);
+  const destacadosEscritorio = featuredWithFill([...picks.premium, ...picks.featured], listings, heroIds);
+  const destacadosMovil = featuredWithFill([...picks.premium, ...picks.featured], listings, heroIds, 6);
   // Escritorio y móvil se renderizan juntos y uno queda en display:none (fuera del árbol de accesibilidad).
   // Cada portada del hero usa <picture> con media (HeroCover): solo se descarga la del ancho visible, con prioridad alta.
   const sinAutos = (
@@ -49,15 +47,13 @@ export default async function HomePage() {
     <main className="public-shell min-w-0 flex-1">
       <div className="hidden lg:block">
       <h1 className="sr-only">Autos interesantes, publicados por sus propietarios</h1>
-      {picks.weekly ? <HeroRotator weekly={picks.weekly} premium={picks.premium} />
-        : fallback ? <HeroRotator weekly={null} premium={[fallback.listing, ...picks.premium.filter((listing) => listing.id !== fallback.listing.id)]} badge={fallback.badge} />
-        : sinAutos}
+      {hero.length ? <HeroCarousel slides={hero} para="escritorio" /> : sinAutos}
       {destacadosEscritorio.listings.length ? <FeaturedRow listings={destacadosEscritorio.listings} /> : null}
       <ExploreGrid tabs={tabs} />
       </div>
       <div className="lg:hidden">
         <h1 className="sr-only">Autos interesantes, publicados por sus propietarios</h1>
-        {picks.weekly ? <WeekCar listing={picks.weekly} /> : fallback ? <WeekCar listing={fallback.listing} badge={fallback.badge} /> : sinAutos}
+        {hero.length ? <HeroCarousel slides={hero} para="movil" /> : sinAutos}
         {destacadosMovil.listings.length ? <FeaturedCarousel listings={destacadosMovil.listings} premiumIds={destacadosMovil.editorialIds} /> : null}
         <ExploreLevels tabs={tabs} />
       </div>

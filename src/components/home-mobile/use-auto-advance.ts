@@ -7,7 +7,7 @@ const ease = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 
 
 /**
  * Avance automático de una pista con scroll-snap: una pantalla cada `interval` ms, deslizando en 400 ms.
- * Se pausa al tocarla, arrastrarla o enfocarla y reanuda `interval` ms después de soltarla.
+ * Se pausa al tocarla, arrastrarla, enfocarla o con el puntero encima, y reanuda `interval` ms después de soltarla.
  * No corre fuera de pantalla, con la pestaña oculta ni con movimiento reducido. De la última vuelve a la primera.
  */
 export function useAutoAdvance(ref: RefObject<HTMLElement | null>, count: number, interval = 5000) {
@@ -45,7 +45,7 @@ export function useAutoAdvance(ref: RefObject<HTMLElement | null>, count: number
       frame = requestAnimationFrame(step);
     };
     const hold = () => { holding = true; cancelSlide(); stop(); };
-    const release = () => { holding = false; schedule(); };
+    const release = () => { if (track.matches(":hover")) return; holding = false; schedule(); };
     const onVisibility = () => (document.visibilityState === "visible" ? schedule() : stop());
 
     const observer = new IntersectionObserver(([entry]) => {
@@ -54,8 +54,8 @@ export function useAutoAdvance(ref: RefObject<HTMLElement | null>, count: number
     }, { threshold: 0.5 });
     observer.observe(track);
     const events: Array<[string, () => void]> = [
-      ["pointerdown", hold], ["touchstart", hold], ["focusin", hold],
-      ["pointerup", release], ["touchend", release], ["focusout", release],
+      ["pointerdown", hold], ["touchstart", hold], ["focusin", hold], ["mouseenter", hold],
+      ["pointerup", release], ["touchend", release], ["focusout", release], ["mouseleave", release],
     ];
     for (const [name, handler] of events) track.addEventListener(name, handler, { passive: true });
     document.addEventListener("visibilitychange", onVisibility);
