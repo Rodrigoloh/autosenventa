@@ -2,6 +2,8 @@
 
 Aplicar en orden `202612120001_br36_founder_invites.sql`, `202612120002_br36_home_hero.sql` y `202612120003_br36_staff_car_label.sql`. Todas las funciones están en `public` y devuelven JSONB. En Supabase JS, leer primero el error de transporte. Las operaciones privadas devuelven `{ok:true,data:…}` o `{ok:false,code:…}`, salvo revocar, que devuelve `{ok:true}`.
 
+Después aplica `202612120004_br36_get_invite_example_listing.sql` para leer el ejemplo guardado.
+
 ## Retorno de Auth
 
 En Supabase → Authentication → URL Configuration → Redirect URLs, agrega al proyecto de cada entorno solo su patrón. Sustituye el marcador por el host exacto de la aplicación en `NEXT_PUBLIC_SITE_URL`.
@@ -58,6 +60,16 @@ set founder_limit = 10, staff_founder_limit = 50 where singleton;
 `redeem_seller_invite(target_code text)` requiere sesión y correo confirmado. Reutiliza la respuesta de `get_my_seller_access()`. Un segundo canje de la misma cuenta devuelve éxito sin repetir la asignación. Para EF actualizar la sesión de la interfaz y consultar el rol del perfil. No se degrada una cuenta admin o superadmin. Errores relevantes incluyen `EMAIL_UNCONFIRMED`, `INVALID_INVITE`, `EXPIRED_INVITE`, `ALREADY_FOUNDER`, `ALREADY_APPROVED`, `PENDING`, `FORBIDDEN` y `RATE_LIMITED`.
 
 `get_founder_badge(target_username text)` es pública. Devuelve null o, por ejemplo, `{"type":"staff_founder","founderSeries":"EF","founderNumber":2,"label":"Equipo fundador No. 02"}`. Perfil y ficha muestran label. El booleano anterior sigue disponible para VF.
+
+## Programa de vendedores
+
+Al abrir el panel llama a `get_invite_example_listing()` sin argumentos. Staff, admin y superadmin reciben `{ok:true,data:tarjeta}` con el mismo formato que `exampleListing`. Usa `data.id` para preseleccionar el anuncio. Si se quitó, dejó de ser público o ahora es de prueba, devuelve `{"ok":true,"data":null}`. Una cuenta sin permisos recibe `FORBIDDEN`. Anon carece de permiso de ejecución.
+
+```ts
+const { data: result, error } = await supabase.rpc("get_invite_example_listing")
+if (error || !result?.ok) throw new Error("No se pudo leer el anuncio de ejemplo")
+const selectedId = result.data?.id ?? null
+```
 
 ## Seguimiento
 
