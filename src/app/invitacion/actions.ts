@@ -75,9 +75,14 @@ export async function searchExampleListings(query: string): Promise<InviteCard[]
 
 /**
  * «Pedir otra invitación» desde una invitación vencida.
- * TODO(BR-36): Codex agrega la RPC que guarda la solicitud; mientras tanto solo confirma en la interfaz.
+ * request_invite_renewal (anon o con sesión): idempotente; staff la ve como «Pidió otra» en la lista.
  */
 export async function requestNewInvite(code: string): Promise<InviteResult<null>> {
-  if (!/^[0-9a-f]{48}$/i.test(code)) return { ok: false, code: "INVALID" };
-  return { ok: true, data: null };
+  if (!/^[0-9a-f]{48}$/i.test(code)) return { ok: false, code: "INVALID_INVITE" };
+  return rpc("request_invite_renewal", { code });
+}
+
+/** Ejemplo guardado (o null si se quitó o dejó de ser público). */
+export async function getInviteExample() {
+  return rpc<InviteCard | null>("get_invite_example_listing");
 }

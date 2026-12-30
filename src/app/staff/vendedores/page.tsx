@@ -1,4 +1,4 @@
-import { listInvites } from "@/app/invitacion/actions";
+import { getInviteExample, listInvites } from "@/app/invitacion/actions";
 import { getSellerInviteStats, getSellerProgramSettings } from "@/app/staff/operations-actions";
 import { ExampleListingPicker, InviteList, NewInviteForm } from "@/components/invitacion/staff";
 import { StaffHeading, StaffSection } from "@/components/staff/staff-ui";
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export default async function SellersPage() {
   const viewer = await requireRole(["admin"]);
   const origin = getPublicEnv().NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
-  const [settings, invites, list] = await Promise.all([getSellerProgramSettings(), getSellerInviteStats(), listInvites(0)]);
+  const [settings, invites, list, example] = await Promise.all([getSellerProgramSettings(), getSellerInviteStats(), listInvites(0), getInviteExample()]);
   return (
     <div className="grid gap-12">
       <StaffHeading eyebrow="Admin" title="Programa de vendedores">
@@ -26,7 +26,7 @@ export default async function SellersPage() {
       </StaffSection>
       <StaffSection title="Anuncio de ejemplo">
         <p className="max-w-2xl text-nota text-arena">Aparece en la invitación de vendedores como «Así se ve un anuncio en DRVN». Sin ejemplo, la sección no se muestra.</p>
-        <ExampleListingPicker />
+        <ExampleListingPicker current={example.ok ? example.data : null} />
       </StaffSection>
       {settings.ok
         ? <SellerProgramForm initial={settings.data} invites={invites.ok ? invites.data : null} />

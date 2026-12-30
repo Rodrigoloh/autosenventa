@@ -1,6 +1,9 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import pg from "pg";
 import { randomBytes, randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import sharp from "sharp";
 import { adminClient, anonymousClient, createConfirmedUser, deleteUsers, e2eEnv, mailpitLinkFor, runId, setRolePrivileged } from "./support";
 
 // BR-36: invitaciones de fundadores. Corre con NEXT_PUBLIC_FEATURE_ACCESO=1 (la landing vive detrás del programa).
@@ -67,11 +70,11 @@ test("invitaciones: staff crea, copia, reenvía y revoca; 4 estados; aceptación
     await staffPage.getByRole("radio", { name: "Vendedor fundador" }).check();
     await expect(staffPage.locator("[data-asignado]")).toHaveText(/^Vendedor fundador No\. \d{2}$/);
     const assigned = (await staffPage.locator("[data-asignado]").textContent())!;
-    await staffPage.getByLabel("Nombre").fill("Andrés");
-    await staffPage.getByLabel("Auto").fill("Porsche 924");
-    await expect(staffPage.getByLabel("Vencimiento")).toHaveValue("14");
-    await staffPage.getByLabel("Messenger").fill("m.me/andres.e2e");
-    await staffPage.getByLabel("Teléfono").fill("+52 33 1234 5678");
+    await staffPage.locator("input[name=nombre]").fill("Andrés");
+    await staffPage.locator("input[name=auto]").fill("Porsche 924");
+    await expect(staffPage.locator("select[name=vencimiento]")).toHaveValue("14");
+    await staffPage.locator("input[name=messenger]").fill("m.me/andres.e2e");
+    await staffPage.locator("input[name=telefono]").fill("+52 33 1234 5678");
     await staffPage.getByRole("button", { name: "Crear invitación" }).click();
     const share = staffPage.getByRole("region", { name: "Mensaje de invitación" });
     await expect(share).toBeVisible();
@@ -87,10 +90,10 @@ test("invitaciones: staff crea, copia, reenvía y revoca; 4 estados; aceptación
     await expect(share.getByRole("link", { name: "Abrir Messenger" })).toHaveAttribute("href", "https://m.me/andres.e2e");
     await staffPage.screenshot({ path: `${CAPTURAS}/1440-staff-nueva.png`, fullPage: true });
 
-    // Ejemplo: buscador por folio, solo publicados.
-    await staffPage.getByLabel("Buscar anuncio publicado").fill(example.data!.folio!.replace("DRVN-", ""));
-    await staffPage.getByRole("list", { name: "Anuncios publicados" }).getByRole("button", { name: new RegExp(example.data!.folio!) }).click();
-    await expect(staffPage.getByRole("status").filter({ hasText: "Ejemplo:" })).toContainText(example.data!.folio!);
+    // Ejemplo: buscador por título (insertado ya publicado, sin folio: se asigna al enviar a revisión), solo publicados.
+    await staffPage.locator("input[name=ejemplo]").fill(`Ejemplo invitación ${runId}`);
+    await staffPage.getByRole("list", { name: "Anuncios publicados" }).getByRole("button", { name: new RegExp(runId) }).click();
+    await expect(staffPage.getByRole("status").filter({ hasText: "Ejemplo:" })).toContainText(runId);
 
     // Reenviar: vuelve a generar el mensaje con el mismo link. Revocar: otra invitación pasa a «revocada».
     const other = await staffClient.rpc("issue_invite", { target_type: "seller", car_label: "VW Caribe", invitee_name: "Pablo" });
@@ -120,7 +123,20 @@ test("invitaciones: staff crea, copia, reenvía y revoca; 4 estados; aceptación
     await page.goto(expired.data.data.link);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Esta invitación venció.");
     await page.getByRole("button", { name: "Pedir otra invitación" }).click();
-    await expect(page.getByRole("status")).toContainText("Te escribimos");
+    await expect(page.getByRole("status")).toHaveText("Listo, te avisamos cuando tengamos otra.");
+    // Staff la ve como «Pidió otra», con «Reenviar».
+    const renewal = await staffClient.rpc("list_invites", { target_offset: 0 });
+    expect(renewal.data.data.items.find((item: { id: string }) => item.id === expired.data.data.id)).toMatchObject({ status: "Pidió otra" });
+    const staffAgain = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState: staffState });
+    const staffAgainPage = await staffAgain.newPage();
+    await staffAgainPage.goto("/staff/vendedores");
+    const asked = staffAgainPage.locator(`li[data-invitacion-id='${expired.data.data.id}']`);
+    await expect(asked).toHaveAttribute("data-estado", "Pidió otra");
+    await expect(asked.getByRole("button", { name: "Reenviar" })).toBeVisible();
+    // Ejemplo actual (get_invite_example_listing): el elegido antes.
+    await expect(staffAgainPage.locator("[data-ejemplo-actual]")).toHaveAttribute("data-ejemplo-actual", example.data!.id);
+    await staffAgainPage.screenshot({ path: `${CAPTURAS}/1440-staff-vendedores-pidio-otra.png`, fullPage: true });
+    await staffAgain.close();
 
     await page.goto(`/invitacion/${code}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tu Porsche 924 merece algo mejor que un post.");
@@ -193,6 +209,94 @@ test("invitaciones: staff crea, copia, reenvía y revoca; 4 estados; aceptación
   } finally {
     if (listings.length) await admin.from("listings").delete().in("id", listings);
     await db.query("update seller_access_private.settings set founder_limit=$1", [settings.founder_limit]);
+    await db.end();
+    await deleteUsers(admin, users);
+  }
+});
+
+// Confirmar el correo en otro navegador (sin el verificador PKCE): pide entrar y, al hacerlo, canjea con el mismo código.
+// Postular con municipio: apply_to_sell guarda la clave INEGI y la ciudad oficial.
+test("invitaciones: confirmar en otro navegador conserva el código; postulación con municipio", async ({ browser }) => {
+  test.setTimeout(600_000);
+  const admin = adminClient();
+  const db = new pg.Client({ connectionString: e2eEnv.databaseUrl });
+  await db.connect();
+  const { rows: [settings] } = await db.query("select founder_limit, enabled from seller_access_private.settings");
+  await db.query("update seller_access_private.settings set founder_limit=1000");
+  const staff = await createConfirmedUser(admin, "inv2-staff");
+  const applicant = await createConfirmedUser(admin, "inv2-postula");
+  const users = [staff.id, applicant.id];
+  const email = `e2e-inv-otro-${runId}@example.test`;
+  const username = `io${randomUUID().replaceAll("-", "").slice(0, 12)}`;
+  const password = `E2e-${randomUUID()}!`;
+  try {
+    await setRolePrivileged(staff.id, "admin");
+    const staffClient = anonymousClient();
+    expect((await staffClient.auth.signInWithPassword({ email: staff.email, password: staff.password })).error).toBeNull();
+    const issued = await staffClient.rpc("issue_invite", { target_type: "seller_founder", car_label: "BMW E30", invitee_name: "Sofía" });
+    expect(issued.data).toMatchObject({ ok: true });
+    const code: string = issued.data.data.code;
+    const number = String(issued.data.data.founderNumber).padStart(2, "0");
+
+    // Navegador A: acepta y se registra.
+    const first = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const a = await first.newPage();
+    await a.goto(`/invitacion/${code}`);
+    await a.getByRole("link", { name: "Aceptar invitación" }).click();
+    await a.getByLabel("Correo").fill(email);
+    await a.locator("input[name=username]").fill(username);
+    await a.getByLabel("Contraseña", { exact: true }).fill(password);
+    await a.getByLabel("Repetir contraseña").fill(password);
+    await a.getByRole("button", { name: "Registrarme" }).click();
+    await expect(a).toHaveURL(/\/login\?registered=1&next=/);
+    const created = (await admin.auth.admin.listUsers({ page: 1, perPage: 1000 })).data.users.find((user) => user.email === email)!;
+    users.push(created.id);
+    const link = await mailpitLinkFor(email, { type: "signup" });
+    // El link de confirmación lleva el regreso a la invitación en redirect_to.
+    expect(decodeURIComponent(link)).toContain(`next=/invitacion/${code}/bienvenida`);
+    await first.close();
+
+    // Navegador B (sin cookies): confirma, entra y canjea.
+    const second = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const b = await second.newPage();
+    await b.goto(link);
+    await expect(b).toHaveURL(new RegExp(`/login\\?error=confirmation&next=${encodeURIComponent(`/invitacion/${code}/bienvenida`).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`), { timeout: 60_000 });
+    await expect(b.getByRole("status")).toHaveText("Entra con tu correo y contraseña para continuar.");
+    await b.screenshot({ path: `${CAPTURAS}/390-otro-navegador-login.png`, fullPage: true });
+    await b.getByLabel("Correo").fill(email);
+    await b.getByLabel("Contraseña").fill(password);
+    await b.getByRole("button", { name: "Ingresar" }).click();
+    await expect(b).toHaveURL(new RegExp(`/invitacion/${code}/bienvenida$`));
+    await expect(b.getByRole("heading", { level: 1 })).toHaveText(`Bienvenido, vendedor fundador No. ${number}.`);
+    await second.close();
+
+    // Postular con municipio (cuenta sin acceso de vendedor).
+    await db.query("update seller_access_private.settings set enabled=true");
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    await login(page, applicant.email, applicant.password);
+    await page.goto("/vender");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Por ahora publicamos por invitación.");
+    await page.screenshot({ path: `${CAPTURAS}/390-vender.png`, fullPage: true });
+    await page.getByRole("link", { name: "Postula tu auto" }).click();
+    await expect(page).toHaveURL(/\/vender\/solicitud$/);
+    await page.locator("input[name=brand]").fill("Datsun");
+    await page.locator("input[name=model]").fill("240Z");
+    await page.locator("input[name=year]").fill("1972");
+    await page.getByLabel("Municipio").fill("Saltillo");
+    await page.getByRole("option", { name: /^Saltillo/ }).first().click();
+    const image = Buffer.from((await readFile(join(process.cwd(), "e2e", "fixtures", "pixel.png.base64"), "utf8")).trim(), "base64");
+    const big = await sharp(image).resize(400, 300).png().toBuffer();
+    await page.locator("input[name=photo]").setInputFiles({ name: "auto.png", mimeType: "image/png", buffer: big });
+    await page.locator("textarea[name=description]").fill("Restaurado con piezas originales, motor L24 y papeles al día.");
+    await page.screenshot({ path: `${CAPTURAS}/390-postula-municipio.png`, fullPage: true });
+    await page.getByRole("button", { name: "Enviar solicitud" }).click();
+    await expect.poll(async () => (await db.query("select municipality_id, city from seller_access_private.applications where user_id=$1", [applicant.id])).rows[0] ?? null, { timeout: 30_000 })
+      .toMatchObject({ municipality_id: "05030", city: expect.stringContaining("Saltillo") });
+    await context.close();
+  } finally {
+    await db.query("update seller_access_private.settings set founder_limit=$1, enabled=$2", [settings.founder_limit, settings.enabled]);
+    await db.query("delete from seller_access_private.applications where user_id=$1", [applicant.id]).catch(() => undefined);
     await db.end();
     await deleteUsers(admin, users);
   }

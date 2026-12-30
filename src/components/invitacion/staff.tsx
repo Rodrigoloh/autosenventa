@@ -140,7 +140,7 @@ export function NewInviteForm({ superadmin, origin }: { superadmin: boolean; ori
 }
 
 const STATUS_TONE: Record<InviteStatus, string> = {
-  enviada: "text-arena", abierta: "text-aviso", aceptada: "text-exito", vencida: "text-tabaco", revocada: "text-peligro",
+  enviada: "text-arena", abierta: "text-aviso", aceptada: "text-exito", vencida: "text-tabaco", revocada: "text-peligro", "Pidió otra": "text-acento",
 };
 const shortDate = (iso: string | null) => (iso ? new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", timeZone: "America/Mexico_City" }).format(new Date(iso)) : "—");
 const lastChange = (row: InviteRow) => row.revokedAt ?? row.acceptedAt ?? row.openedAt ?? row.issuedAt;
@@ -164,7 +164,7 @@ export function InviteList({ rows, origin }: { rows: InviteRow[]; origin: string
   return (
     <ul className="grid gap-3 lg:gap-0">
       {rows.map((row) => {
-        const resendable = row.status === "enviada" || row.status === "abierta" || row.status === "vencida";
+        const resendable = row.status !== "aceptada" && row.status !== "revocada";
         return (
           <li key={row.id} data-invitacion-id={row.id} data-estado={row.status}
             className="grid gap-3 rounded-[0.875rem] border border-linea bg-carbon p-4 lg:grid-cols-[5rem_minmax(0,1fr)_minmax(0,1fr)_6rem_minmax(0,1.4fr)_auto] lg:items-center lg:gap-4 lg:rounded-none lg:border-x-0 lg:border-t-0 lg:bg-transparent lg:px-0">
@@ -174,11 +174,11 @@ export function InviteList({ rows, origin }: { rows: InviteRow[]; origin: string
               <p className="text-nota text-arena">{TYPE_LABEL[row.type]}</p>
             </div>
             <p className="truncate text-nota text-arena">{row.carLabel ?? "—"}</p>
-            <p className={cn("text-nota capitalize", STATUS_TONE[row.status])}>{row.status}</p>
+            <p className={cn("text-nota first-letter:uppercase", STATUS_TONE[row.status])}>{row.status}</p>
             <p className="etiqueta text-meta text-tabaco">Enviada {shortDate(row.issuedAt)} · Cambio {shortDate(lastChange(row))} · Vence {shortDate(row.expiresAt)}</p>
             <div className="flex flex-wrap gap-1.5">
               {resendable ? <Button variant="secondary" className={small} disabled={pending} onClick={() => act(row, "resend")}>Reenviar</Button> : null}
-              {row.status === "enviada" || row.status === "abierta" ? <Button variant="ghost" className={cn(small, "text-peligro")} disabled={pending} onClick={() => act(row, "revoke")}>Revocar</Button> : null}
+              {row.status === "enviada" || row.status === "abierta" || row.status === "Pidió otra" ? <Button variant="ghost" className={cn(small, "text-peligro")} disabled={pending} onClick={() => act(row, "revoke")}>Revocar</Button> : null}
             </div>
             {errors[row.id] ? <p role="alert" className="text-nota text-peligro lg:col-span-6">{errors[row.id]}</p> : null}
             {shared[row.id] ? (
@@ -194,10 +194,10 @@ export function InviteList({ rows, origin }: { rows: InviteRow[]; origin: string
 }
 
 /** Anuncio de ejemplo de la landing (set_invite_example_listing): solo publicados, buscados por folio o título. */
-export function ExampleListingPicker() {
+export function ExampleListingPicker({ current }: { current: InviteCard | null }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<InviteCard[]>([]);
-  const [chosen, setChosen] = useState<InviteCard | null>(null);
+  const [chosen, setChosen] = useState<InviteCard | null>(current);
   const [message, setMessage] = useState("");
   const [pending, start] = useTransition();
 
@@ -217,6 +217,10 @@ export function ExampleListingPicker() {
 
   return (
     <div className="grid gap-4">
+      <p data-ejemplo-actual={chosen?.id ?? ""} className="text-cuerpo">
+        <span className="text-arena">Ejemplo actual: </span>
+        {chosen ? <><span className="font-mono text-nota text-acento">{chosen.folio ?? ""}</span> {chosen.title}</> : "ninguno"}
+      </p>
       <Field label="Buscar anuncio publicado" hint="Por folio («DRVN-1042» o «1042») o por título.">
         <Input type="search" name="ejemplo" value={query} onChange={(event) => setQuery(event.target.value)} autoComplete="off" />
       </Field>

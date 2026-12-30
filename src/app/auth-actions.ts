@@ -57,13 +57,12 @@ export async function signUp(formData: FormData) {
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      emailRedirectTo: `${env.NEXT_PUBLIC_SITE_URL}/auth/callback`,
+      emailRedirectTo: `${env.NEXT_PUBLIC_SITE_URL}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ""}`,
       data: { username: parsed.data.username },
     },
   });
-  // Regreso tras confirmar el correo. Supabase solo acepta URLs de regreso exactas (additional_redirect_urls), así que
-  // `next` no viaja en emailRedirectTo: queda en una cookie que /auth/callback lee.
-  // TODO(BR-36): con un patrón `/auth/callback**` permitido en Auth, mandar también `?next=` en emailRedirectTo.
+  // Regreso tras confirmar el correo: `next` viaja en emailRedirectTo (Auth permite /auth/callback**), así funciona
+  // aunque se confirme en otro navegador. La cookie queda de respaldo por si el link llega sin él.
   if (!error && next) (await cookies()).set(NEXT_COOKIE, next, { httpOnly: true, sameSite: "lax", secure: env.NEXT_PUBLIC_SITE_URL.startsWith("https:"), maxAge: 7 * 86_400, path: "/" });
   if (error) {
     const retry = await supabase.rpc("is_username_available", { candidate: parsed.data.username });

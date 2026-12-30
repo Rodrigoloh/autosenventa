@@ -10,7 +10,7 @@ const etiqueta = (place: MunicipalitySuggestion) => `${place.name}, ${shortState
 
 /**
  * Municipio de la postulación: solo de la lista. Envía `city` («Saltillo, Coahuila») y `municipality_id`.
- * TODO(BR-36): Codex agrega municipality_id a apply_to_sell; hasta entonces la acción solo usa `city`.
+ * apply_to_sell recibe la clave como target_municipality_id y guarda la ciudad oficial.
  */
 export function MunicipioPicker({ labelClass, fieldClass }: { labelClass: string; fieldClass: string }) {
   const id = useId();

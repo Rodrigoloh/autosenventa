@@ -1,6 +1,6 @@
 /** Invitaciones de fundadores (BR-36): tipos de la interfaz y textos. */
 export type InviteType = "seller_founder" | "staff_founder" | "seller";
-export type InviteStatus = "enviada" | "abierta" | "aceptada" | "vencida" | "revocada";
+export type InviteStatus = "enviada" | "abierta" | "aceptada" | "vencida" | "revocada" | "Pidió otra";
 export type InviteLandingState = "valida" | "vencida" | "usada_dueno" | "usada" | "invalida";
 
 export type InviteCard = { id: string; folio: string | null; title: string; priceMxn: number | null; city: string | null; cover: { url: string; width: number; height: number } | null };
@@ -10,7 +10,7 @@ export type InvitePreview =
 export type IssuedInvite = { id: string; type: InviteType; founderSeries: "VF" | "EF" | null; founderNumber: number | null; folio: string | null; code: string; link: string; expiresAt: string };
 export type InviteRow = {
   id: string; type: InviteType; folio: string | null; inviteeName: string | null; carLabel: string | null; phone: string | null; messengerUrl: string | null;
-  internalNote: string | null; issuedAt: string; openedAt: string | null; acceptedAt: string | null; expiresAt: string; revokedAt: string | null; status: InviteStatus;
+  internalNote: string | null; issuedAt: string; openedAt: string | null; acceptedAt: string | null; expiresAt: string; revokedAt: string | null; renewalRequestedAt?: string | null; status: InviteStatus;
 };
 export type InviteResult<T> = { ok: true; data: T } | { ok: false; code: string };
 

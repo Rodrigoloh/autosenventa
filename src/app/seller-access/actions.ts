@@ -17,9 +17,9 @@ const formSchema = z.object({
   brand: z.string().trim().min(1).max(80),
   model: z.string().trim().min(1).max(80),
   year: z.coerce.number().int().min(1886).max(new Date().getUTCFullYear() + 1),
-  municipality_id: z.string().regex(/^\d{5}$/).optional(),
+  // Clave INEGI del selector; vacío (sin elegir) cuenta como ausente.
+  municipality_id: z.preprocess((value) => (value === "" ? undefined : value), z.string().regex(/^\d{5}$/).optional()),
   city: z.string().trim().min(1).max(100),
-  // TODO(BR-36): enviar municipality_id (el formulario ya lo manda) cuando apply_to_sell lo acepte.
   description: z.string().trim().min(20).max(600),
   photo: z.instanceof(File).refine((file) => file.size > 0 && file.size <= maxPhotoBytes),
 });

@@ -5,11 +5,15 @@ import { NEXT_COOKIE } from "@/lib/auth-next";
 
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
-  if (!code) return NextResponse.redirect(new URL("/login?error=confirmation", request.url));
+  // Confirmado en otro navegador (sin el verificador PKCE): el correo ya quedó confirmado, pero no hay sesión.
+  // Se pide entrar conservando `next` (p. ej. la bienvenida de una invitación, que canjea al llegar).
+  const requested = safeInternalPath(request.nextUrl.searchParams.get("next") ?? request.cookies.get(NEXT_COOKIE)?.value ?? null, "");
+  const toLogin = () => NextResponse.redirect(new URL(`/login?error=confirmation${requested ? `&next=${encodeURIComponent(requested)}` : ""}`, request.url));
+  if (!code) return toLogin();
 
   const supabase = await createClient();
   const { error } = await supabase.auth.exchangeCodeForSession(code);
-  if (error) return NextResponse.redirect(new URL("/login?error=confirmation", request.url));
+  if (error) return toLogin();
   const { data: authData } = await supabase.auth.getUser();
   const { data: profile } = authData.user
     ? await supabase.from("profiles").select("role").eq("id", authData.user.id).maybeSingle()
