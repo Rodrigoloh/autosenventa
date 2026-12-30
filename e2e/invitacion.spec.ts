@@ -55,7 +55,7 @@ test("invitaciones: staff crea, copia, reenvía y revoca; 4 estados; aceptación
     // Anuncio de ejemplo (publicado, sin «Tst»).
     const example = await admin.from("listings").insert({
       owner_id: owner.id, status: "published", published_at: new Date().toISOString(), year: 1982, brand_id: model.brand_id, model_id: model.id,
-      variant: "Ejemplo invitación", price_mxn: 285000, title: `Ejemplo invitación ${runId}`, city: "Guadalajara",
+      variant: `Ejemplo ${runId}`, price_mxn: 285000, title: "ignorado", city: "Guadalajara",
     }).select("id,folio").single();
     expect(example.error).toBeNull();
     listings.push(example.data!.id);
@@ -91,7 +91,7 @@ test("invitaciones: staff crea, copia, reenvía y revoca; 4 estados; aceptación
     await staffPage.screenshot({ path: `${CAPTURAS}/1440-staff-nueva.png`, fullPage: true });
 
     // Ejemplo: buscador por título (insertado ya publicado, sin folio: se asigna al enviar a revisión), solo publicados.
-    await staffPage.locator("input[name=ejemplo]").fill(`Ejemplo invitación ${runId}`);
+    await staffPage.locator("input[name=ejemplo]").fill(runId);
     await staffPage.getByRole("list", { name: "Anuncios publicados" }).getByRole("button", { name: new RegExp(runId) }).click();
     await expect(staffPage.getByRole("status").filter({ hasText: "Ejemplo:" })).toContainText(runId);
 
@@ -119,7 +119,7 @@ test("invitaciones: staff crea, copia, reenvía y revoca; 4 estados; aceptación
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("No encontramos esta invitación.");
     await expect(page.getByRole("link", { name: "Postula tu auto" })).toHaveAttribute("href", "/vender");
     const expired = await staffClient.rpc("issue_invite", { target_type: "seller_founder", car_label: "Datsun 240Z", invitee_name: "Lucía" });
-    await db.query("update seller_access_private.invites set expires_at=now()-interval '1 day' where id=$1", [expired.data.data.id]);
+    await db.query("update seller_access_private.invites set issued_at=now()-interval '15 days', expires_at=now()-interval '1 day' where id=$1", [expired.data.data.id]);
     await page.goto(expired.data.data.link);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Esta invitación venció.");
     await page.getByRole("button", { name: "Pedir otra invitación" }).click();
@@ -199,7 +199,8 @@ test("invitaciones: staff crea, copia, reenvía y revoca; 4 estados; aceptación
     await expect(page.getByText(assigned, { exact: true }).first()).toBeVisible();
     await capture(browser, `/u/${username}`, "perfil");
     await page.goto(`/autos/${own.data!.id}`);
-    await expect(page.getByText(assigned, { exact: true }).first()).toBeVisible();
+    // La tarjeta del vendedor existe para escritorio y móvil; a 390 se ve la de móvil.
+    await expect(page.getByText(assigned, { exact: true }).locator("visible=true").first()).toBeVisible();
     await capture(browser, `/autos/${own.data!.id}`, "ficha");
     await anon.close();
 
@@ -253,7 +254,7 @@ test("invitaciones: confirmar en otro navegador conserva el código; postulació
     users.push(created.id);
     const link = await mailpitLinkFor(email, { type: "signup" });
     // El link de confirmación lleva el regreso a la invitación en redirect_to.
-    expect(decodeURIComponent(link)).toContain(`next=/invitacion/${code}/bienvenida`);
+    expect(new URL(new URL(link).searchParams.get("redirect_to")!).searchParams.get("next")).toBe(`/invitacion/${code}/bienvenida`);
     await first.close();
 
     // Navegador B (sin cookies): confirma, entra y canjea.
