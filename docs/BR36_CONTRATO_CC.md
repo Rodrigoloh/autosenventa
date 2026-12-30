@@ -84,7 +84,7 @@ await supabase.rpc("manage_invite", { target_id: id, target_action: "revoke" })
 
 ## Postula tu auto
 
-`apply_to_sell(target_brand text, target_model text, target_year integer, target_city text, target_description text, target_photo text)` sirve con sesión y correo confirmado. Reutilizar `applyToSell(formData)` en `src/app/seller-access/actions.ts` para subir la foto privada. Campos brand, model, year, city, description (20–600 caracteres) y photo (hasta 4 MiB). Con sellerAccess habilitado ya existe `/vender/solicitud`. En main falta la página `/vender` con el CTA. `/staff/solicitudes` llama a `list_seller_applications('pending',0)`. Solo admin y superadmin tienen permiso de lectura y decisión. El rol staff básico queda fuera de esta cola.
+`apply_to_sell(target_brand text, target_model text, target_year integer, target_city text, target_description text, target_photo text, target_municipality_id text = null)` sirve con sesión y correo confirmado. Reutilizar `applyToSell(formData)` en `src/app/seller-access/actions.ts` para subir la foto privada. Desde `202612120005_br36_application_municipality.sql`, enviar `municipality_id` (clave INEGI de cinco cifras) en el formulario. La acción lo pasa como `target_municipality_id`. La RPC valida la clave, guarda la ciudad oficial y devuelve `municipalityId` en la cola. Sin clave conserva la ciudad anterior. Campos brand, model, year, city, description (20–600 caracteres) y photo (hasta 4 MiB). Con sellerAccess habilitado ya existe `/vender/solicitud`. En main falta la página `/vender` con el CTA. `/staff/solicitudes` llama a `list_seller_applications('pending',0)`. Solo admin y superadmin tienen permiso de lectura y decisión. El rol staff básico queda fuera de esta cola.
 
 ## Home
 

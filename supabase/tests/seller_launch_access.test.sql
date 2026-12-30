@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(46);
+select plan(48);
 
 insert into auth.users(id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
 select id,'00000000-0000-0000-0000-000000000000','authenticated','authenticated',username||'@example.test','x',now(),'{}',jsonb_build_object('username',username),now(),now()
@@ -33,7 +33,8 @@ select set_config('request.jwt.claim.sub','e5000000-0000-4000-8000-000000000001'
 select is(public.get_my_seller_access()->'data'->>'canCreateListing','false','unapproved user has no seller access');
 select throws_ok($$insert into public.listings(owner_id,title) values ('e5000000-0000-4000-8000-000000000001','Blocked')$$,'P0001','SELLER_ACCESS_REQUIRED','unapproved user cannot create draft through Data API');
 select is(public.list_seller_applications()->>'code','FORBIDDEN','applicant cannot browse the queue');
-insert into seller_test_values values ('application',public.apply_to_sell('Mazda','MX-5',1990,'Puebla','Texto suficiente para solicitar acceso.','e5000000-0000-4000-8000-000000000001/application.webp')->'data'->>'id');
+select is(public.apply_to_sell('Mazda','MX-5',1990,'Puebla','Texto suficiente para solicitar acceso.','e5000000-0000-4000-8000-000000000001/application.webp','99999')->>'code','INVALID','unknown municipality rejected');
+insert into seller_test_values values ('application',public.apply_to_sell('Mazda','MX-5',1990,'Puebla','Texto suficiente para solicitar acceso.','e5000000-0000-4000-8000-000000000001/application.webp','21114')->'data'->>'id');
 select is(public.get_my_seller_access()->'data'->'application'->>'status','pending','application created');
 select is(public.apply_to_sell('Mazda','MX-5',1990,'Puebla','Texto suficiente para solicitar acceso.','e5000000-0000-4000-8000-000000000001/application.webp')->>'code','PENDING','only one pending application permitted');
 select set_config('request.jwt.claim.sub','e5000000-0000-4000-8000-000000000002',true);
@@ -42,6 +43,7 @@ select is(public.list_seller_applications()->>'code','FORBIDDEN','moderator cann
 select is(public.review_seller_application((select value::uuid from seller_test_values where entry='application'),'approved','Motivo')->>'code','FORBIDDEN','moderator cannot approve seller applications');
 select is(public.get_seller_invite_stats()->>'code','FORBIDDEN','moderator cannot see invite stats');
 select set_config('request.jwt.claim.sub','e5000000-0000-4000-8000-000000000002',true);
+select ok((public.list_seller_applications()#>'{data,items,0}') @> '{"municipalityId":"21114","city":"Puebla, Puebla"}'::jsonb,'queue uses official municipality');
 select is(jsonb_array_length(public.list_seller_applications()->'data'->'items'),1,'admin reads pending applicant');
 select is(public.review_seller_application((select value::uuid from seller_test_values where entry='application'),'approved','')->>'code','INVALID','approval requires a reason');
 select is(public.review_seller_application((select value::uuid from seller_test_values where entry='application'),'rejected','Corto')->>'code','INVALID','rejection requires a detailed reason');
