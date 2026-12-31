@@ -10,6 +10,9 @@ select set_config('app.role_change','allowed',true);
 update public.profiles set role='superadmin' where id='5d97d998-572b-4f8f-b057-7257278e32ee';
 update public.profiles set role='admin' where id='e3600000-0000-4000-8000-000000000001';
 select set_config('app.role_change','',true);
+-- Isolate founder slots and invitations from prior local E2E runs until ROLLBACK.
+truncate seller_access_private.invites, seller_access_private.founders;
+update seller_access_private.access set founder_number=null where founder_number is not null;
 update seller_access_private.settings set founder_limit=2,staff_founder_limit=1,enabled=false;
 create temp table codes(k text primary key,d jsonb);
 grant all on codes to authenticated;

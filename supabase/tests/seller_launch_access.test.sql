@@ -17,7 +17,10 @@ update public.profiles set role='staff' where id='e5000000-0000-4000-8000-000000
 select set_config('app.role_change','',true);
 insert into storage.objects(bucket_id,name) values
  ('seller-applications','e5000000-0000-4000-8000-000000000001/application.webp');
-update seller_access_private.settings set enabled=true, active_limit=1, weekly_limit=1, registration_limit=1, message_limit=1;
+-- Isolate founder slots and invitations from prior local E2E runs until ROLLBACK.
+truncate seller_access_private.invites, seller_access_private.founders;
+update seller_access_private.access set founder_number=null where founder_number is not null;
+update seller_access_private.settings set founder_limit=1, enabled=true, active_limit=1, weekly_limit=1, registration_limit=1, message_limit=1;
 truncate seller_access_private.first_publications;
 create temp table seller_test_values (entry text primary key, value text);
 grant all on seller_test_values to authenticated;
