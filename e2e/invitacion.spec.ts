@@ -220,6 +220,11 @@ test("invitaciones: staff crea, copia, reenvía y revoca; 4 estados; aceptación
 const SUPERADMIN_ID = "5d97d998-572b-4f8f-b057-7257278e32ee";
 
 test("invitaciones: equipo fundador da staff (nunca admin); vendedor sin número; sin auto; Nueva invitación a 390", async ({ browser }) => {
+  // Guarda: toca al superadmin real (id fijo). Solo contra una pila local; con cualquier otra URL falla antes de conectar.
+  const local = (url: string) => ["localhost", "127.0.0.1"].includes(new URL(url).hostname);
+  if (!local(e2eEnv.supabaseUrl) || !local(e2eEnv.databaseUrl)) {
+    throw new Error(`Prueba de superadmin solo en local; Supabase=${new URL(e2eEnv.supabaseUrl).hostname}, DB=${new URL(e2eEnv.databaseUrl).hostname}.`);
+  }
   test.setTimeout(600_000);
   const admin = adminClient();
   const db = new pg.Client({ connectionString: e2eEnv.databaseUrl });
