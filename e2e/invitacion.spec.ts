@@ -215,6 +215,104 @@ test("invitaciones: staff crea, copia, reenvía y revoca; 4 estados; aceptación
   }
 });
 
+// Equipo fundador (solo superadmin), vendedor sin número e invitación sin auto: landings, «Nueva invitación» a 390,
+// bienvenida EF. El canje EF da rol staff; nunca admin (un admin que lo intenta recibe FORBIDDEN y conserva su rol).
+const SUPERADMIN_ID = "5d97d998-572b-4f8f-b057-7257278e32ee";
+
+test("invitaciones: equipo fundador da staff (nunca admin); vendedor sin número; sin auto; Nueva invitación a 390", async ({ browser }) => {
+  test.setTimeout(600_000);
+  const admin = adminClient();
+  const db = new pg.Client({ connectionString: e2eEnv.databaseUrl });
+  await db.connect();
+  const { rows: [settings] } = await db.query("select founder_limit, staff_founder_limit from seller_access_private.settings");
+  await db.query("update seller_access_private.settings set founder_limit=1000, staff_founder_limit=1000");
+  const rootPassword = `E2e-${randomUUID()}!`;
+  const existing = (await admin.auth.admin.getUserById(SUPERADMIN_ID)).data.user;
+  const root = existing
+    ? (await admin.auth.admin.updateUserById(SUPERADMIN_ID, { password: rootPassword })).data.user!
+    : (await admin.auth.admin.createUser({ id: SUPERADMIN_ID, email: `e2e-root-${runId}@example.test`, password: rootPassword, email_confirm: true, user_metadata: { username: "rodrigo" } })).data.user!;
+  const { rows: [rootProfile] } = await db.query("select role from public.profiles where id=$1", [SUPERADMIN_ID]);
+  const otherAdmin = await createConfirmedUser(admin, "inv3-admin");
+  const member = await createConfirmedUser(admin, "inv3-equipo");
+  const users = [otherAdmin.id, member.id];
+  const setRole = async (id: string, role: string) => {
+    await db.query("begin");
+    await db.query("select set_config('app.role_change','allowed',true)");
+    await db.query("update public.profiles set role=$1 where id=$2", [role, id]);
+    await db.query("commit");
+  };
+  try {
+    await setRolePrivileged(otherAdmin.id, "admin");
+    await setRole(SUPERADMIN_ID, "superadmin");
+
+    // ── «Nueva invitación» a 390 como superadmin: «Equipo fundador» visible y sin campo de auto.
+    const rootContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const rootPage = await rootContext.newPage();
+    await login(rootPage, root.email!, rootPassword);
+    await rootPage.goto("/staff/vendedores");
+    await rootPage.getByRole("radio", { name: "Equipo fundador" }).check();
+    await expect(rootPage.locator("[data-asignado]")).toHaveText(/^Equipo fundador No\. \d{2}$/);
+    const assigned = (await rootPage.locator("[data-asignado]").textContent())!;
+    await expect(rootPage.locator("input[name=auto]")).toHaveCount(0);
+    await rootPage.locator("input[name=nombre]").fill("Mariana");
+    await rootPage.getByRole("button", { name: "Crear invitación" }).click();
+    const share = rootPage.getByRole("region", { name: "Mensaje de invitación" });
+    await expect(share).toBeVisible();
+    const code = (await share.locator("[data-texto-mensaje]").textContent())!.match(/\/invitacion\/([0-9a-f]{48})/)![1];
+    await rootPage.screenshot({ path: `${CAPTURAS}/390-staff-nueva.png`, fullPage: true });
+    await rootPage.screenshot({ path: `${CAPTURAS}/390-staff-nueva-pantalla.png` });
+    await rootContext.close();
+
+    // ── Landings: EF, vendedor sin número, vendedor fundador sin auto.
+    const rootClient = anonymousClient();
+    expect((await rootClient.auth.signInWithPassword({ email: root.email!, password: rootPassword })).error).toBeNull();
+    const seller = await rootClient.rpc("issue_invite", { target_type: "seller", car_label: "VW Caribe", invitee_name: "Pablo" });
+    const noCar = await rootClient.rpc("issue_invite", { target_type: "seller_founder", invitee_name: "Inés" });
+    expect(seller.data).toMatchObject({ ok: true });
+    expect(noCar.data).toMatchObject({ ok: true });
+    const anon = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await anon.newPage();
+    await page.goto(`/invitacion/${code}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Te invitamos al equipo fundador de DRVN.");
+    await expect(page.getByRole("img", { name: `EQUIPO · ${assigned.slice(-2)}` })).toBeVisible();
+    await capture(browser, `/invitacion/${code}`, "ef-valida");
+    await page.goto(`/invitacion/${seller.data.data.code}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tu VW Caribe merece algo mejor que un post.");
+    await expect(page.getByText("Invitación · Vendedor", { exact: true })).toBeVisible();
+    await expect(page.getByRole("img", { name: /FUNDADOR|EQUIPO/ })).toHaveCount(0);
+    await capture(browser, `/invitacion/${seller.data.data.code}`, "v-valida");
+    await page.goto(`/invitacion/${noCar.data.data.code}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tu auto merece algo mejor que un post.");
+    await capture(browser, `/invitacion/${noCar.data.data.code}`, "vf-sin-auto");
+    await anon.close();
+
+    // ── Un admin no puede canjear EF: FORBIDDEN, sigue admin y el código sigue válido.
+    const adminUser = anonymousClient();
+    expect((await adminUser.auth.signInWithPassword({ email: otherAdmin.email, password: otherAdmin.password })).error).toBeNull();
+    expect((await adminUser.rpc("redeem_seller_invite", { target_code: code })).data).toMatchObject({ ok: false, code: "FORBIDDEN" });
+    expect((await db.query("select role from public.profiles where id=$1", [otherAdmin.id])).rows[0].role).toBe("admin");
+    expect((await anonymousClient().rpc("get_invite_preview", { code })).data).toMatchObject({ status: "valid" });
+
+    // ── Canje EF por un usuario normal: bienvenida al equipo y rol staff (no admin).
+    const memberContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const memberPage = await memberContext.newPage();
+    await login(memberPage, member.email, member.password);
+    await memberPage.goto(`/invitacion/${code}/bienvenida`);
+    await expect(memberPage.getByRole("heading", { level: 1 })).toHaveText(`Bienvenido al equipo fundador, No. ${assigned.slice(-2)}.`);
+    await expect(memberPage.getByRole("link", { name: "Ir al panel" })).toHaveAttribute("href", "/staff");
+    expect((await db.query("select role from public.profiles where id=$1", [member.id])).rows[0].role).toBe("staff");
+    await capture(browser, `/invitacion/${code}/bienvenida`, "bienvenida-ef", await memberContext.storageState());
+    await memberContext.close();
+  } finally {
+    await db.query("update seller_access_private.settings set founder_limit=$1, staff_founder_limit=$2", [settings.founder_limit, settings.staff_founder_limit]);
+    // Regresa al superadmin a su rol previo (o lo borra si lo creó esta prueba) antes de quitar al otro admin.
+    if (existing) await setRole(SUPERADMIN_ID, rootProfile?.role ?? "user").catch(() => undefined);
+    else { await setRole(SUPERADMIN_ID, "user").catch(() => undefined); await admin.auth.admin.deleteUser(SUPERADMIN_ID).catch(() => undefined); }
+    await db.end();
+    await deleteUsers(admin, users);
+  }
+});
+
 // Confirmar el correo en otro navegador (sin el verificador PKCE): pide entrar y, al hacerlo, canjea con el mismo código.
 // Postular con municipio: apply_to_sell guarda la clave INEGI y la ciudad oficial.
 test("invitaciones: confirmar en otro navegador conserva el código; postulación con municipio", async ({ browser }) => {
